@@ -2,8 +2,8 @@
 id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
 status: Approved # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 1.2
+plan_status: Approved # Draft | Approved
+version: 1.3
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -1043,3 +1043,4 @@ pnpm --filter web add -D @types/mdx @mdx-js/rollup
 | 1.0 | 2026-11-30 | Approved by Joao Izidoro, 2026-11-30, after the re-check of v0.7 (verdict APPROVE, no required changes). The non-blocking suggestions of both reviews are not applied; they stay follow-ups for the owner to pick. Q3 is still to be answered before release. |
 | 1.1 | 2026-11-30 | Implementation plan written by `/plan` (§11): contracts, API (new `GET /legal/versions`, registration checks), web (pages, MDX, registration flow), no migration, 43 scope paths, every criterion mapped to a test or a manual check (M-1 to M-4), decisions P-1 to P-12. P-7 proposes `rehype-slug` (which uses `github-slugger`) in place of adding `github-slugger` directly; P-12 makes the owner's text a precondition of `/done`. `plan_status` stays Draft. |
 | 1.2 | 2026-11-30 | Plan review fixes (§11), the five blocking items. `apps/web/tsconfig.json` joins the scope: its pinned `types` would keep `@types/mdx` out, so `mdx` is added (Web › Config, step 2). The scope lists `content/legal/registry.ts` and `published.json` instead of the whole folder, so the lock refuses agent-written `.mdx` texts; P-12 says `/done` reports the owner's texts as expected. `published.json` becomes append-only against `main` (P-8, P-9): a text changed or removed together with its entry now fails, only an unlisted text prints a hash, a missing `origin/main` ref fails the test, and the CI unit-test job fetches `main` (`.github/workflows/ci.yaml` joins the scope; new R-7). New web test for AC-0013-09: a first acceptance sends both versions. Step 1: the owner commits the dependency change before `/implement` locks the task. Owner picks for items 1 to 3: `tsconfig.json`, the narrow scope, the `main` comparison. Suggestions a to h not applied. |
+| 1.3 | 2026-11-30 | Plan approved by Joao Izidoro, 2026-11-30: §11 as revised in 1.2, after the plan review and its re-check (both 2026-11-30, re-check verdict APPROVE with no required changes), with P-1 to P-12 decided as written. The non-blocking suggestions of both plan reviews (a to h, i to iv) are not applied and stay follow-ups. Before `/implement`, the owner commits the dependency change (step 1); R-7 (`main` protected) is to be confirmed before relying on the append-only guard. |
