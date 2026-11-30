@@ -1,9 +1,9 @@
 ---
 id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
-status: Draft # Draft | Review | Approved | Implemented | Superseded
+status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.7
+version: 1.0
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -711,3 +711,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.5 | 2026-11-27 | Owner decisions, 2026-11-27: §9 Q4, Q7 and Q8 decided as proposed. Q4: only the current version is public in the MVP (R4, AC-0013-08). Q7: the registration links open in a new tab, and the back control is hidden when the tab has no earlier page (R10, AC-0013-05, -18 to -20). Q8 (a): the owner supplies both languages, with no fallback (R14, AC-0013-27); the `legal.untranslated` key and its §8 rows are dropped. R4, R10 and R14 are no longer assumptions. Still pending on the owner before Approved: Q1 (the documents' text, both languages). Q3 to answer before release. |
 | 0.6 | 2026-11-27 | Owner decision, 2026-11-27: §9 Q1 decided as proposed. The owner supplies both documents in pt-BR and en-US, reviewed by a lawyer, covering R7, with the real DPO address and the operators in use; agents never draft or edit the text; the pages are not released before the text exists, and the placeholder keys are removed (R7, §8). The text is a precondition of the release, not of approval. No §9 question blocks approval now; Q3 is to be answered before release. R8 stays an assumption. |
 | 0.7 | 2026-11-30 | Spec review fixes (review of v0.6) and owner decision, 2026-11-30. The review found that a tab loaded before a release stamps the version built into it, so after `terms.outdated` or `privacy.outdated` it would be refused again, and AC-0013-17 could not pass. New §9 Q21, decided as (a): the tab reads the current versions from a new public `GET /legal/versions` when the person accepts again (R3, R6, §2, §4.3 step 5, §5, §7; §8 adds the reading and read-failed states with `validation.unexpected`; AC-0013-17 now starts from a tab loaded before the release; new AC-0013-31 and -32). §6 check order now has criteria: new AC-0013-28 (neither version), -29 (`terms.required` before `termsVersion.required`), -30 (`terms.outdated` before `email.taken`); AC-0013-12 adds the empty `privacyVersion` row and AC-0013-13 the absent `termsVersion` row. New §9 Q20, not blocking: the RFC puts acceptance after the profile step, the as-built order and this spec put it before. R8 cites Q17 and is no longer an assumption. Should-fix items not applied. |
+| 1.0 | 2026-11-30 | Approved by Joao Izidoro, 2026-11-30, after the re-check of v0.7 (verdict APPROVE, no required changes). The non-blocking suggestions of both reviews are not applied; they stay follow-ups for the owner to pick. Q3 is still to be answered before release. |
