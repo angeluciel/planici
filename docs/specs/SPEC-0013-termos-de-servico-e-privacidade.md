@@ -3,7 +3,7 @@ id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
 status: Draft # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.6
+version: 0.7
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -43,7 +43,8 @@ the version of that document that its page shows. It does not write the document
 - The existing links to the documents: the two in the registration acceptance step and the one in the cookie banner
   (R9, R10).
 - The relation between a document's current version and the acceptance record stored at registration (R5, R6),
-  including the registration request field that carries the Privacy Policy version (§7).
+  including the registration request field that carries the Privacy Policy version and the public read of the current
+  versions that an already-open registration tab uses (§7).
 - Addresses under the documents that do not exist (R4).
 
 **Out of scope**
@@ -70,7 +71,8 @@ the version of that document that its page shows. It does not write the document
   current when the release that publishes it goes live (§4.5), not on the date in its label (§9 Q17, decided). The
   two documents are versioned independently. A version covers both languages: its pt-BR and en-US texts are
   published together and share the identifier (§9 Q8). The web app and the API take each document's current
-  identifier from one shared source, so they never disagree on which version is current (§9 Q17, decided).
+  identifier from one shared source, so they never disagree on which version is current (§9 Q17, decided). A
+  registration tab opened before a release does not know the new identifiers; it reads them from the API (R6).
 - **R4 — The page shows the current version only.** A document's page shows its title, the identifier of its current
   version and the full text of that version in the page's language. Earlier versions have no address; any address
   below a document's page shows the "page not found" screen (§9 Q4, decided).
@@ -79,12 +81,13 @@ the version of that document that its page shows. It does not write the document
   "Aceite registrado com timestamp e versão do documento"; RFC §6.2: "versão do documento aceito").
 - **R6 — An outdated acceptance does not count.** A registration whose acceptance names a version that is not the
   current one, for either document, is refused and no account is created. The person accepts the current versions
-  again before continuing. When the acceptance step is shown again after such a refusal, the new acceptance is
-  stamped with the current version of each document, not the version the tab held before, and the registration keeps
-  the password, the e-mail verification and the Google sign-in the person already gave (each still expires as
-  before), so it completes without repeating earlier steps. A registration in progress whose acceptance was given for
-  an earlier version of either document has its acceptance cleared: when the person next reaches the acceptance step,
-  its checkbox is unchecked (§9 Q2, decided).
+  again before continuing. When the acceptance step is shown again after such a refusal and the person accepts again,
+  the new acceptance is stamped with the versions the API reports as current at that moment (§7), not the versions
+  the tab was loaded with; if that read fails, the person stays on the acceptance step with an error message and can
+  try again (§8). The registration keeps the password, the e-mail verification and the Google sign-in the person
+  already gave (each still expires as before), so it completes without repeating earlier steps. A registration in
+  progress whose acceptance was given for an earlier version of either document has its acceptance cleared: when the
+  person next reaches the acceptance step, its checkbox is unchecked (§9 Q2, Q21, decided).
 - **R7 — The text comes from the owner.** Each version's text, in each language, is supplied by the owner, who is
   responsible for its legal review. No version is published without its text, and no placeholder text is shown in
   production (§9 Q1, decided). The RFC requires the owner's text to include:
@@ -98,7 +101,8 @@ the version of that document that its page shows. It does not write the document
 
   The owner's review of the text checks this list; automated tests do not.
 - **R8 — Published by a release.** A new version of a document reaches the pages only through a release of the
-  product. There is no screen to edit the documents. `assumption`
+  product. There is no screen to edit the documents (§9 Q17, decided: a version becomes current when its release goes
+  live).
 - **R9 — Links keep the language.** Every link to a document leads to its page in the language of the page that holds
   the link. An address without a language (`/terms`, `/privacy`) follows the platform's existing language rule: the
   visitor's saved language, else the browser's preferred language when it is supported, else pt-BR.
@@ -158,9 +162,10 @@ A visitor who opens `/terms` or `/privacy` is redirected to the same document un
    document with that document's version (R5). If either is not current, it refuses the registration (R6) and the
    web app shows the acceptance step again, unchecked, with a message saying which document changed (§8). If both
    changed, the message names the Terms of Service (§6, check order).
-5. The person checks the acceptance again and continues. This acceptance carries the current version of both
-   documents, and the registration completes with the password, e-mail verification or Google sign-in already given,
-   without repeating earlier steps (R6).
+5. The person checks the acceptance again and continues. The web app reads the current version of both documents
+   from the API (§7) and stamps them on this acceptance, so a tab opened before the release sends the new versions.
+   The registration completes with the password, e-mail verification or Google sign-in already given, without
+   repeating earlier steps (R6). If the read fails, the step stays with the error message of §8 and nothing is sent.
 
 ### 4.4 From the cookie banner
 
@@ -189,6 +194,7 @@ Any address below a document's page, such as `/pt-BR/terms/2026-08-26`, shows th
 | Read a document's page | 200, the page | 200, the same page; no redirect | n/a: the pages hold no tenant data |
 | Open an unknown address below a document | 404, "page not found" screen | 404, "page not found" screen | n/a |
 | Complete registration with current versions | 201 (registration rules unchanged) | n/a (registration is for visitors) | n/a |
+| Read the current version of each document (§7) | 200, both identifiers | 200, the same identifiers | n/a: no tenant data |
 
 The pages hold no tenant or personal data, so tenant isolation does not apply to them (R11). Acceptance records belong
 to a user, not to a tenant: they are created at registration, before any tenant exists, and as built each record
@@ -217,11 +223,12 @@ response:
 
 The version checks come before the proof, e-mail and slug checks because they need neither Google nor the database,
 and the person resolves them on the acceptance step without losing what they entered (R6). So:
-- a consent with neither version returns `termsVersion.required`;
-- a registration with both versions outdated returns `terms.outdated`; the person accepts again, which stamps the
-  current version of both documents (R6), so `privacy.outdated` does not follow;
-- a registration with an outdated Terms version and an e-mail that is already registered returns `terms.outdated`;
-  `email.taken`, which the web app sends to the account step, comes only on the next attempt.
+- a consent with neither version returns `termsVersion.required` (AC-0013-28);
+- a consent with `acceptedTerms` false and an empty Terms version returns `terms.required` (AC-0013-29);
+- a registration with both versions outdated returns `terms.outdated` (AC-0013-10); the person accepts again, which
+  stamps the current version of both documents (R6), so `privacy.outdated` does not follow;
+- a registration with an outdated Terms version and an e-mail that is already registered returns `terms.outdated`
+  (AC-0013-30); `email.taken`, which the web app sends to the account step, comes only on the next attempt.
 
 Keys and statuses follow `docs/architecture/api-convention.md`; all four follow §9 Q2 (decided). Each needs pt-BR and
 en-US copy (§8).
@@ -232,8 +239,14 @@ en-US copy (§8).
   its type and now names the Terms version only. Both `termsVersion` and `privacyVersion` get the error keys of §6.
 - `POST /auth/register`, response: unchanged.
 - Breaking: yes, for the registration request. Its only consumer is the web app; the release order goes in §11.
-- The document pages add no API endpoint. The current identifier of each document becomes a value shared by the web
-  app and the API (R3, §9 Q17); it is a constant, not a request or response shape.
+- `GET /legal/versions` (new, public; path proposed, `/plan` confirms it against `api-convention.md`): no parameters,
+  no sign-in. Response 200 `{ "termsVersion": "2026-12-01", "privacyVersion": "2026-12-15" }`: each document's current
+  identifier, the same ones the registration checks against (R3). It holds no personal or tenant data (R11). No error
+  of its own; an unexpected failure is the convention's 500 `unexpected`. Consumer: the web app's registration
+  acceptance step, when the person accepts again after a `terms.outdated` or `privacy.outdated` refusal (R6, §9 Q21).
+  Not breaking: new endpoint.
+- The document pages add no API endpoint. Within the web app and the API, the current identifier of each document is
+  one shared value (R3, §9 Q17); a tab opened before a release reads it from `GET /legal/versions` instead.
 
 ## 8. UI states
 
@@ -258,6 +271,8 @@ en-US copy (§8).
 | Terms changed during registration (API answered `terms.outdated`, also when both documents changed, §6) | Step shown again, checkbox unchecked, message; accepting again sends the current versions (R6) | `validation.terms.outdated` (proposed) |
 | Privacy Policy changed during registration (API answered `privacy.outdated`) | Step shown again, checkbox unchecked, message; accepting again sends the current versions (R6) | `validation.privacy.outdated` (proposed) |
 | Version missing (API answered `termsVersion.required` or `privacyVersion.required`; a defect, since the web app always sends both) | Step shown again, checkbox unchecked, message | `validation.termsVersion.required`, `validation.privacyVersion.required` (proposed) |
+| Reading the current versions (accepting again after a refusal, §7) | "Eu li e concordo" shows as busy and cannot be pressed again until the read ends | — |
+| Reading the current versions failed | Step stays, checkbox still checked, message; nothing is sent; pressing "Eu li e concordo" again retries the read | `validation.unexpected` (as built) |
 
 Proposed copy (UI copy only, not legal text):
 
@@ -295,6 +310,8 @@ Proposed copy (UI copy only, not legal text):
 | 17 | ~~How are versions identified and kept?~~ | **Decided (owner, 2026-11-27):** a date label `YYYY-MM-DD` per document, chosen by the owner; the version becomes current when its release goes live (R3). Every published version's text, in each language, is kept and never changes; any change is a new version (R13). The web app and the API read each document's current identifier from one shared source (R3). The owner also chose MDX files as the authoring format; that is recorded for `/plan` in §11. | — |
 | 18 | ~~How is a section heading's identifier formed?~~ | **Decided (owner, 2026-11-27):** derived from the heading's text with GitHub's heading-anchor rule (R15). The tool is recorded for `/plan` in §11. | — |
 | 19 | With identifiers derived from the heading text, a heading's address differs between pt-BR and en-US and changes when a later version rewords the heading, so a shared link such as `/pt-BR/privacy#cookies` may stop pointing at its section. Should headings that other pages link to get a fixed identifier written in the text, the same in both languages? | Not now: no page links to a section yet (§4.4 links the whole Privacy Policy). Revisit when one does, for example a cookie banner link to the cookies section. | No |
+| 20 | Step order conflicts with the RFC. RFC §4.2 puts "Registro — Passo 4: Informações Pessoais", whose actions end with "Criar a conta", before "Registro — Passo 5: Termos de Serviço", and RFC §4.3 steps 6-7 do the same: acceptance comes after the display name. As built, the acceptance step comes first and the profile step ("Criar conta") completes the registration; §4.3, AC-0013-15, AC-0013-17 and AC-0013-18 assume the as-built order. | Follow the as-built order: acceptance, then the profile step that creates the account. Align RFC §4.2 and §4.3 in an editorial change, as Q10. | No |
+| 21 | ~~Where does a registration tab opened before a release read the current versions from?~~ The tab stamps the version it was loaded with, so after `terms.outdated` or `privacy.outdated` it would stamp the old version again and be refused again, and reloading would lose the password, the e-mail proof and the Google credential (Q7). The error body cannot carry the versions: `api-convention.md` allows only `error` and `field`. Options: (a) the tab reads the current versions from a public API read when the person accepts again; (b) the web app reloads and the person repeats the e-mail code and password steps, or the Google sign-in. | **Decided (owner, 2026-11-30): (a).** `GET /legal/versions` (§7), read when the person accepts again after a refusal (R6, §4.3 step 5, §8, AC-0013-17, AC-0013-31, AC-0013-32). The API decides what is current, so the tab and the check agree even if the web app and the API are released apart. | — |
 
 ## 10. Acceptance criteria
 
@@ -440,18 +457,28 @@ And   no account exists for that e-mail
 
 ```gherkin
 AC-0013-12
-Given a registration request that is valid except that its consent has no Privacy Policy version
+Given a registration request that is valid except that its consent <privacy version>
 When  it is sent
 Then  the response is 422 with { "error": "privacyVersion.required", "field": "consent.privacyVersion" }
 And   no account exists for that e-mail
+
+Examples:
+  | privacy version                              |
+  | has no Privacy Policy version                |
+  | has an empty Privacy Policy version ("")     |
 ```
 
 ```gherkin
 AC-0013-13
-Given a registration request that is valid except that its consent has an empty Terms version
+Given a registration request that is valid except that its consent <terms version>
 When  it is sent
 Then  the response is 422 with { "error": "termsVersion.required", "field": "consent.termsVersion" }
 And   no account exists for that e-mail
+
+Examples:
+  | terms version                                |
+  | has an empty Terms version ("")              |
+  | has no Terms version                         |
 ```
 
 ```gherkin
@@ -493,9 +520,9 @@ Then  the heading, the version line and the whole text fit the window width with
 
 ```gherkin
 AC-0013-17
-Given the current Terms version is "2026-12-01" and the current Privacy Policy version is "2026-12-15"
-And   a visitor signing up with <provider> whose registration the API refused with <error>, because their acceptance named <document> version "2026-08-26"
-And   the acceptance step is shown again, unchecked
+Given a visitor signing up with <provider> in a registration tab loaded while <document> version "2026-08-26" was current
+And   a release has since made the current Terms version "2026-12-01" and the current Privacy Policy version "2026-12-15"
+And   the API refused their registration with <error>, and the acceptance step is shown again, unchecked
 When  they check the acceptance, press "Eu li e concordo" and then "Criar conta", entering nothing else
 Then  the registration request is answered 201
 And   the new account has a Terms of Service acceptance record with version "2026-12-01"
@@ -505,7 +532,8 @@ Examples:
   | provider | error            | document       |
   | e-mail   | terms.outdated   | Terms          |
   | Google   | privacy.outdated | Privacy Policy |
-# Follows R6: the password, e-mail verification and Google sign-in already given are kept.
+# Follows R6 and §9 Q21: the tab stamps the versions the API reports as current, not the ones it was loaded with;
+# the password, e-mail verification and Google sign-in already given are kept.
 ```
 
 ```gherkin
@@ -609,6 +637,53 @@ And   the failure names the Terms of Service, version "2026-12-01" and en-US
 # Follows R14 and §9 Q8 (a).
 ```
 
+```gherkin
+AC-0013-28
+Given a registration request that is valid except that its consent has neither a Terms version nor a Privacy Policy version
+When  it is sent
+Then  the response is 422 with { "error": "termsVersion.required", "field": "consent.termsVersion" }
+And   no account exists for that e-mail
+# Follows §6, check order 1: termsVersion.required comes before privacyVersion.required.
+```
+
+```gherkin
+AC-0013-29
+Given a registration request that is valid except that its consent has "acceptedTerms" false and an empty Terms version
+When  it is sent
+Then  the response is 422 with { "error": "terms.required", "field": "consent.acceptedTerms" }
+And   no account exists for that e-mail
+# Follows §6, check order 1: terms.required comes before termsVersion.required.
+```
+
+```gherkin
+AC-0013-30
+Given the current Terms version is "2026-12-01"
+And   an account already exists for the e-mail "ana@example.com"
+When  a registration request for "ana@example.com" states Terms version "2026-08-26" and the current Privacy Policy version
+Then  the response is 409 with { "error": "terms.outdated", "field": "consent.termsVersion" }
+And   the existing account for "ana@example.com" is unchanged
+# Follows §6, check order: the version checks (2) come before email.taken (4).
+```
+
+```gherkin
+AC-0013-31
+Given the current Terms version is "2026-12-01" and the current Privacy Policy version is "2026-12-15"
+When  a client that is not signed in sends GET /legal/versions
+Then  the response is 200 with { "termsVersion": "2026-12-01", "privacyVersion": "2026-12-15" }
+# Follows §7 and §9 Q21.
+```
+
+```gherkin
+AC-0013-32
+Given a visitor whose registration the API refused with "terms.outdated", on the acceptance step shown again
+And   reading the current versions from the API fails
+When  they check the acceptance and press "Eu li e concordo"
+Then  the acceptance step stays shown with the message `validation.unexpected`
+And   its acceptance checkbox is still checked
+And   no registration request is sent
+# Follows R6 and §8.
+```
+
 ## 11. Implementation plan
 
 Written by `/plan` after the spec is Approved. Empty until then.
@@ -635,3 +710,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.4 | 2026-11-27 | Owner decision, 2026-11-27: §9 Q2 decided as (a). The registration request states each document's version and the API refuses one that is not current (R5, R6), with the keys and check order of §6 and the `privacyVersion` field of §7; R6 is no longer an assumption, and §6 no longer marks its keys and check order as proposed. Still pending on the owner before Approved: Q1 (the documents' text). Q4, Q7 and Q8 keep their proposed answers, with the criteria written to them listed in their Blocks cells. |
 | 0.5 | 2026-11-27 | Owner decisions, 2026-11-27: §9 Q4, Q7 and Q8 decided as proposed. Q4: only the current version is public in the MVP (R4, AC-0013-08). Q7: the registration links open in a new tab, and the back control is hidden when the tab has no earlier page (R10, AC-0013-05, -18 to -20). Q8 (a): the owner supplies both languages, with no fallback (R14, AC-0013-27); the `legal.untranslated` key and its §8 rows are dropped. R4, R10 and R14 are no longer assumptions. Still pending on the owner before Approved: Q1 (the documents' text, both languages). Q3 to answer before release. |
 | 0.6 | 2026-11-27 | Owner decision, 2026-11-27: §9 Q1 decided as proposed. The owner supplies both documents in pt-BR and en-US, reviewed by a lawyer, covering R7, with the real DPO address and the operators in use; agents never draft or edit the text; the pages are not released before the text exists, and the placeholder keys are removed (R7, §8). The text is a precondition of the release, not of approval. No §9 question blocks approval now; Q3 is to be answered before release. R8 stays an assumption. |
+| 0.7 | 2026-11-30 | Spec review fixes (review of v0.6) and owner decision, 2026-11-30. The review found that a tab loaded before a release stamps the version built into it, so after `terms.outdated` or `privacy.outdated` it would be refused again, and AC-0013-17 could not pass. New §9 Q21, decided as (a): the tab reads the current versions from a new public `GET /legal/versions` when the person accepts again (R3, R6, §2, §4.3 step 5, §5, §7; §8 adds the reading and read-failed states with `validation.unexpected`; AC-0013-17 now starts from a tab loaded before the release; new AC-0013-31 and -32). §6 check order now has criteria: new AC-0013-28 (neither version), -29 (`terms.required` before `termsVersion.required`), -30 (`terms.outdated` before `email.taken`); AC-0013-12 adds the empty `privacyVersion` row and AC-0013-13 the absent `termsVersion` row. New §9 Q20, not blocking: the RFC puts acceptance after the profile step, the as-built order and this spec put it before. R8 cites Q17 and is no longer an assumption. Should-fix items not applied. |
