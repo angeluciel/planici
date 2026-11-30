@@ -1,6 +1,6 @@
+import { LEGAL_VERSIONS } from "@planici/schemas";
 import { z } from "zod";
 import { EMPTY_REGISTER_DATA, type RegisterData } from "@/types/register";
-import { TERMS_VERSION } from "../../../../../lib/legal";
 
 export const DRAFT_KEY = "planici_register_draft";
 
@@ -13,6 +13,7 @@ const DraftSchema = z.object({
 	acceptedTerms: z.boolean().default(false),
 	marketingOptIn: z.boolean().default(false),
 	termsVersion: z.string().default(""),
+	privacyVersion: z.string().default(""),
 	acceptedTermsAt: z.iso.datetime().nullable().default(null),
 	codeResendAt: z.iso.datetime().nullable().default(null),
 });
@@ -22,10 +23,15 @@ export function restoreRegisterDraft(raw: string | null): RegisterData {
 		const parsed = DraftSchema.safeParse(raw ? JSON.parse(raw) : {});
 		if (!parsed.success) return { ...EMPTY_REGISTER_DATA };
 		const data = { ...EMPTY_REGISTER_DATA, ...parsed.data };
-		if (data.termsVersion !== TERMS_VERSION) {
+		// an acceptance given for an earlier version of either document no longer counts (SPEC-0013 R6)
+		if (
+			data.termsVersion !== LEGAL_VERSIONS.terms ||
+			data.privacyVersion !== LEGAL_VERSIONS.privacy
+		) {
 			data.acceptedTerms = false;
 			data.acceptedTermsAt = null;
 			data.termsVersion = "";
+			data.privacyVersion = "";
 		}
 		return data;
 	} catch {

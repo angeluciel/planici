@@ -5,9 +5,12 @@ import type { PasswordHasher } from '@shared/crypto/password.hasher.js';
 import {
   EmailTakenError,
   InvalidTokenError,
+  PrivacyOutdatedError,
   SlugTakenError,
+  TermsOutdatedError,
 } from '@modules/auth/domain/errors/auth.errors.js';
 import { User } from '@modules/auth/domain/user.entity.js';
+import type { LegalVersions } from '@modules/legal/ports/legal-versions.js';
 import type { UserRepository } from '../../ports/repositories/user.repository.js';
 import type {
   GoogleAccount,
@@ -20,10 +23,16 @@ import { RegisterUserHandler } from './register-user.handler.js';
 
 const context = { ip: '203.0.113.7', userAgent: 'vitest' };
 
+const versions: LegalVersions = {
+  terms: '2026-12-01',
+  privacy: '2026-12-15',
+};
+
 const consent = {
   acceptedTerms: true as const,
   marketingOptIn: true,
-  termsVersion: '2026-01-01',
+  termsVersion: versions.terms,
+  privacyVersion: versions.privacy,
   acceptedAt: '2026-11-01T12:00:00.000Z',
 };
 
@@ -106,6 +115,7 @@ describe('RegisterUserHandler', () => {
       hasher,
       sessions,
       events,
+      versions,
     );
   });
 
@@ -189,15 +199,77 @@ describe('RegisterUserHandler', () => {
 
     const consents = vi.mocked(users.create).mock.calls[0]?.[1];
     const trail = {
-      version: '2026-01-01',
       acceptedAt: new Date('2026-11-01T12:00:00.000Z'),
       ip: '203.0.113.7',
       userAgent: 'vitest',
     };
     expect(consents).toEqual([
-      { ...trail, document: 'terms_of_service', granted: true },
-      { ...trail, document: 'privacy_policy', granted: true },
-      { ...trail, document: 'marketing', granted: true },
+      {
+        ...trail,
+        version: versions.terms,
+        document: 'terms_of_service',
+        granted: true,
+      },
+      {
+        ...trail,
+        version: versions.privacy,
+        document: 'privacy_policy',
+        granted: true,
+      },
+      {
+        ...trail,
+        version: versions.terms,
+        document: 'marketing',
+        granted: true,
+      },
     ]);
+  });
+
+  it("AC-0013-09 Google registration stores each document's current version on its record", async () => {
+    await register(googlePayload);
+
+    const consents = vi.mocked(users.create).mock.calls[0]?.[1];
+    expect(
+      consents?.find((row) => row.document === 'terms_of_service')?.version,
+    ).toBe('2026-12-01');
+    expect(
+      consents?.find((row) => row.document === 'privacy_policy')?.version,
+    ).toBe('2026-12-15');
+  });
+
+  it('AC-0013-30 checks the versions before the proof, the e-mail and the slug', async () => {
+    vi.mocked(users.emailExists).mockResolvedValue(true);
+    vi.mocked(users.slugExists).mockResolvedValue(true);
+    const outdated = {
+      ...googlePayload,
+      consent: { ...consent, termsVersion: '2026-08-26' },
+    };
+    const outdatedEmail = {
+      ...emailPayload,
+      consent: { ...consent, termsVersion: '2026-08-26' },
+    };
+
+    await expect(register(outdated)).rejects.toBeInstanceOf(TermsOutdatedError);
+    await expect(register(outdatedEmail)).rejects.toBeInstanceOf(
+      TermsOutdatedError,
+    );
+    expect(tokens.verifyEmailVerificationToken).not.toHaveBeenCalled();
+    expect(google.verify).not.toHaveBeenCalled();
+    expect(users.emailExists).not.toHaveBeenCalled();
+    expect(users.slugExists).not.toHaveBeenCalled();
+    expect(users.create).not.toHaveBeenCalled();
+  });
+
+  it('AC-0013-11 refuses an outdated Privacy Policy version and creates nothing', async () => {
+    const outdated = {
+      ...googlePayload,
+      consent: { ...consent, privacyVersion: '2026-08-26' },
+    };
+
+    await expect(register(outdated)).rejects.toBeInstanceOf(
+      PrivacyOutdatedError,
+    );
+    expect(google.verify).not.toHaveBeenCalled();
+    expect(users.create).not.toHaveBeenCalled();
   });
 });

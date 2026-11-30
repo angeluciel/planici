@@ -16,7 +16,7 @@ export default async function LegalLayout({
 
 	return (
 		<div className="min-h-screen flex flex-1 flex-col bg-surface px-4">
-			<Header />
+			<Header hideWithoutHistory />
 
 			<main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 py-8">
 				{children}

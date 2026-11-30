@@ -5,8 +5,14 @@ import { PasswordHasher } from '@shared/crypto/password.hasher.js';
 import {
   EmailTakenError,
   InvalidTokenError,
+  PrivacyOutdatedError,
   SlugTakenError,
+  TermsOutdatedError,
 } from '@modules/auth/domain/errors/auth.errors.js';
+import {
+  LEGAL_VERSIONS,
+  type LegalVersions,
+} from '@modules/legal/ports/legal-versions.js';
 import { UserRegisteredEvent } from '@modules/auth/domain/events/auth.events.js';
 import { Email } from '@modules/auth/domain/value-objects/email.vo.js';
 import { Password } from '@modules/auth/domain/value-objects/password.vo.js';
@@ -37,6 +43,7 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionFactory,
     private readonly events: EventBus,
+    @Inject(LEGAL_VERSIONS) private readonly versions: LegalVersions,
   ) {}
 
   async execute(command: RegisterUserCommand): Promise<SessionResponse> {
@@ -44,6 +51,15 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
 
     const email = Email.create(payload.email);
     const slug = Slug.create(payload.slug);
+
+    // SPEC-0013 §6: before the proof, e-mail and slug checks, so the person
+    // fixes it on the acceptance step without losing what they entered
+    if (payload.consent.termsVersion !== this.versions.terms) {
+      throw new TermsOutdatedError();
+    }
+    if (payload.consent.privacyVersion !== this.versions.privacy) {
+      throw new PrivacyOutdatedError();
+    }
 
     let passwordHash: string | null = null;
     let identity: GoogleIdentityData | undefined;
@@ -97,16 +113,32 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
   private consentRows(command: RegisterUserCommand): ConsentData[] {
     const { consent } = command;
     const base = {
-      version: consent.termsVersion,
       acceptedAt: new Date(consent.acceptedAt),
       ip: command.context.ip,
       userAgent: command.context.userAgent,
     };
 
+    // each document stores its own version (SPEC-0013 R5); marketing has
+    // no version of its own and keeps the Terms one (§9 Q13)
     return [
-      { ...base, document: 'terms_of_service', granted: true },
-      { ...base, document: 'privacy_policy', granted: true },
-      { ...base, document: 'marketing', granted: consent.marketingOptIn },
+      {
+        ...base,
+        version: consent.termsVersion,
+        document: 'terms_of_service',
+        granted: true,
+      },
+      {
+        ...base,
+        version: consent.privacyVersion,
+        document: 'privacy_policy',
+        granted: true,
+      },
+      {
+        ...base,
+        version: consent.termsVersion,
+        document: 'marketing',
+        granted: consent.marketingOptIn,
+      },
     ];
   }
 }

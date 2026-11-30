@@ -25,6 +25,10 @@ import {
 } from '@modules/services/ports/service-history.reader.js';
 import { CLIENT_CONSENT_VERSION } from '@modules/clients/ports/client-consent-version.js';
 import {
+  LEGAL_VERSIONS,
+  type LegalVersions,
+} from '@modules/legal/ports/legal-versions.js';
+import {
   SYSTEM_FIELD_PRESENCE,
   type SystemFieldPresence,
 } from '@modules/forms/ports/system-field-presence.js';
@@ -81,6 +85,8 @@ export type TestAppOptions = {
   serviceHistory?: ServiceHistoryReader;
   // replaces the current consent text version (SPEC-0004 R12); the shared constant applies when omitted
   consentTextVersion?: string;
+  // replaces the current legal document versions (SPEC-0013 P-1); the shared LEGAL_VERSIONS apply when omitted
+  legalVersions?: LegalVersions;
   // the TRUSTED_CALLERS value applied as `trust proxy` (SPEC-0009 P-5); 'loopback' when omitted
   trustedCallers?: string;
 };
@@ -133,6 +139,10 @@ export async function createTestApp(
     builder
       .overrideProvider(CLIENT_CONSENT_VERSION)
       .useValue(options.consentTextVersion);
+  }
+
+  if (options.legalVersions) {
+    builder.overrideProvider(LEGAL_VERSIONS).useValue(options.legalVersions);
   }
 
   const moduleRef = await builder.compile();

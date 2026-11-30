@@ -1,5 +1,7 @@
 import {
 	AccountStepSchema,
+	LEGAL_VERSIONS,
+	type LegalVersions,
 	PasswordStepSchema,
 	ProfileStepSchema,
 	TermsStepSchema,
@@ -10,7 +12,6 @@ import {
 	type RegisterData,
 	type RegisterStep,
 } from "@/types/register";
-import { TERMS_VERSION } from "../../../../../lib/legal";
 
 type StepMeta = {
 	translationKey: string;
@@ -86,7 +87,9 @@ export const STEP_META: Record<RegisterStep, StepMeta> = {
 		isSkipped: () => false,
 		isComplete: (data) =>
 			TermsStepSchema.safeParse(data).success &&
-			data.termsVersion === TERMS_VERSION &&
+			// stale acceptances are cleared on restore and on refusal (SPEC-0013 R6), so a stamped one is current
+			Boolean(data.termsVersion) &&
+			Boolean(data.privacyVersion) &&
 			Boolean(data.acceptedTermsAt),
 	},
 	profile: {
@@ -167,11 +170,13 @@ export function stampStep(
 	slug: RegisterStep,
 	previous: RegisterData,
 	values: Partial<RegisterData>,
+	versions: LegalVersions = LEGAL_VERSIONS,
 ): Partial<RegisterData> {
 	if (slug === "terms") {
 		return {
 			...values,
-			termsVersion: TERMS_VERSION,
+			termsVersion: versions.terms,
+			privacyVersion: versions.privacy,
 			acceptedTermsAt: new Date().toISOString(),
 		};
 	}

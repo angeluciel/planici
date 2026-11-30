@@ -8,6 +8,7 @@
 		"notifications": "Notificações",
 		"breadcrumb": "Trilha de navegação",
 		"footer": "{year} PLANICI, Todos os Direitos Reservados",
+		"new-tab": "(abre em nova aba)",
 		"inputs": {
 			"email": {
 				"label": "Seu e-mail",
@@ -105,7 +106,17 @@
 			"taken": "Esse apelido já está em uso."
 		},
 		"terms": {
-			"required": "Você precisa aceitar os termos para continuar."
+			"required": "Você precisa aceitar os termos para continuar.",
+			"outdated": "Os Termos de Serviço foram atualizados. Leia a nova versão e aceite novamente para continuar."
+		},
+		"privacy": {
+			"outdated": "A Política de Privacidade foi atualizada. Leia a nova versão e aceite novamente para continuar."
+		},
+		"termsVersion": {
+			"required": "Não foi possível registrar seu aceite. Aceite os termos novamente para continuar."
+		},
+		"privacyVersion": {
+			"required": "Não foi possível registrar seu aceite. Aceite os termos novamente para continuar."
 		},
 		"unexpected": "Não foi possível concluir agora. Tente novamente em instantes.",
 		"credentials": {
@@ -514,14 +525,13 @@
 	"legal": {
 		"terms": {
 			"title": "Termos de Serviço",
-			"updated": "Versão {version}",
-			"placeholder": "O conteúdo dos Termos de Serviço ainda será publicado."
+			"updated": "Versão {version}"
 		},
 		"privacy": {
 			"title": "Política de Privacidade",
-			"updated": "Versão {version}",
-			"placeholder": "O conteúdo da Política de Privacidade ainda será publicado."
-		}
+			"updated": "Versão {version}"
+		},
+		"heading-link": "Link para a seção {section}"
 	},
 	"emails": {
 		"password-reset": {

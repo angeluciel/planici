@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import {
+  LEGAL_VERSIONS,
   protectionLock,
   type FieldInput,
   type FormType,
@@ -65,7 +66,8 @@ export async function signUp(
       consent: {
         acceptedTerms: true,
         marketingOptIn: false,
-        termsVersion: '2026-01-01',
+        termsVersion: LEGAL_VERSIONS.terms,
+        privacyVersion: LEGAL_VERSIONS.privacy,
         acceptedAt: new Date().toISOString(),
       },
     })

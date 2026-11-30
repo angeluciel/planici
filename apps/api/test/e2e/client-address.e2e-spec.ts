@@ -1,6 +1,7 @@
 import { request as httpRequest } from 'node:http';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
+import { LEGAL_VERSIONS } from '@planici/schemas';
 import request from 'supertest';
 import {
   afterAll,
@@ -51,7 +52,8 @@ function consent() {
   return {
     acceptedTerms: true,
     marketingOptIn: false,
-    termsVersion: '2026-01-01',
+    termsVersion: LEGAL_VERSIONS.terms,
+    privacyVersion: LEGAL_VERSIONS.privacy,
     acceptedAt: new Date().toISOString(),
   };
 }

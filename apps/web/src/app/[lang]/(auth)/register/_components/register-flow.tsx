@@ -1,5 +1,6 @@
 "use client";
 
+import { LEGAL_VERSIONS, type LegalVersions } from "@planici/schemas";
 import { maskEmail } from "@planici/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,6 +21,7 @@ import { Logo } from "@/components/logo";
 import { Alert } from "@/components/ui/alert";
 import type { ApiFailure } from "@/lib/api/client";
 import { requestEmailCode } from "@/lib/api/email-verification";
+import { fetchLegalVersions } from "@/lib/api/legal";
 import { registerUser } from "@/lib/api/register";
 import { useFieldError } from "@/lib/form";
 import type { RegisterData, RegisterStep } from "@/types/register";
@@ -30,6 +32,37 @@ import {
 	TermsStep,
 } from "./steps/steps";
 import { VerifyEmailStep } from "./steps/verify-email-step";
+
+// Refusals that mean the acceptance must be given again (SPEC-0013 §6).
+const CONSENT_ERRORS = new Set([
+	"terms.required",
+	"terms.outdated",
+	"privacy.outdated",
+	"termsVersion.required",
+	"privacyVersion.required",
+]);
+const CONSENT_FIELDS = new Set([
+	"acceptedTerms",
+	"termsVersion",
+	"privacyVersion",
+]);
+const OUTDATED_ERRORS = new Set(["terms.outdated", "privacy.outdated"]);
+
+const CLEARED_ACCEPTANCE = {
+	acceptedTerms: false,
+	acceptedTermsAt: null,
+	termsVersion: "",
+	privacyVersion: "",
+} satisfies Partial<RegisterData>;
+
+function refusesConsent({ error, field = "" }: ApiFailure) {
+	return (
+		CONSENT_ERRORS.has(error) ||
+		CONSENT_FIELDS.has(field) ||
+		field === "consent" ||
+		field.startsWith("consent.")
+	);
+}
 
 const STEP_COMPONENTS = {
 	account: AccountStep,
@@ -56,8 +89,14 @@ export default function RegisterFlow() {
 	const [submitError, setSubmitError] = useState<ApiFailure | null>(null);
 	const [sendingFor, setSendingFor] = useState<string | null>(null);
 	const [sendError, setSendError] = useState<string | null>(null);
+	const [readingVersions, setReadingVersions] = useState(false);
 
 	const submitLock = useRef(false);
+	// The versions an acceptance is stamped with: the built-in ones until the API
+	// refuses them as outdated, then the ones it reports (SPEC-0013 R6, §7).
+	const versions = useRef<LegalVersions>(LEGAL_VERSIONS);
+	const refreshVersions = useRef(false);
+	const versionsLock = useRef(false);
 
 	const completedRef = useRef(false);
 	const pendingCodes = useRef(new Set<string>());
@@ -229,11 +268,9 @@ export default function RegisterFlow() {
 				result.field === "confirmPassword"
 			) {
 				go("password", true);
-			} else if (
-				result.error === "terms.required" ||
-				result.field === "consent" ||
-				result.field === "acceptedTerms"
-			) {
+			} else if (refusesConsent(result)) {
+				if (OUTDATED_ERRORS.has(result.error)) refreshVersions.current = true;
+				update(CLEARED_ACCEPTANCE);
 				go("terms", true);
 			}
 		} finally {
@@ -242,10 +279,38 @@ export default function RegisterFlow() {
 		}
 	}
 
-	function handleNext(values: Partial<RegisterData>) {
-		if (submitLock.current || completedRef.current) return;
+	async function readCurrentVersions(): Promise<boolean> {
+		versionsLock.current = true;
+		setReadingVersions(true);
+		try {
+			const current = await fetchLegalVersions();
+			if (!current) {
+				setSubmitError({ ok: false, error: "unexpected" });
+				return false;
+			}
+			versions.current = current;
+			refreshVersions.current = false;
+			return true;
+		} finally {
+			versionsLock.current = false;
+			setReadingVersions(false);
+		}
+	}
+
+	async function handleNext(values: Partial<RegisterData>) {
+		if (submitLock.current || completedRef.current || versionsLock.current)
+			return;
 		setSubmitError(null);
-		const data = update(stampStep(currentSlug, getData(), values));
+		if (
+			currentSlug === "terms" &&
+			refreshVersions.current &&
+			!(await readCurrentVersions())
+		) {
+			return;
+		}
+		const data = update(
+			stampStep(currentSlug, getData(), values, versions.current),
+		);
 		const next = nextStep(data, currentSlug);
 		if (next === null) void submit(data);
 		else go(next);
@@ -272,7 +337,7 @@ export default function RegisterFlow() {
 		onBack: handleBack,
 		isFirst,
 		isLast,
-		isSubmitting: submitting,
+		isSubmitting: submitting || readingVersions,
 		serverError: submitError,
 	};
 
@@ -282,7 +347,7 @@ export default function RegisterFlow() {
 	return (
 		<div
 			className="flex flex-col gap-8 justify-center items-center max-w-lg w-full"
-			aria-busy={submitting}
+			aria-busy={submitting || readingVersions}
 		>
 			<div className="flex flex-col gap-12 items-center">
 				<div className="flex flex-col gap-12 items-center">
