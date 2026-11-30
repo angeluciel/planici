@@ -3,7 +3,7 @@ id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 1.1
+version: 1.2
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -711,8 +711,10 @@ apps/api/test/e2e/tenants.e2e-spec.ts
 apps/api/test/e2e/client-address.e2e-spec.ts
 apps/web/next.config.ts
 apps/web/vitest.config.mts
+apps/web/tsconfig.json
 apps/web/src/mdx-components.tsx
-apps/web/src/content/legal/*
+apps/web/src/content/legal/registry.ts
+apps/web/src/content/legal/published.json
 apps/web/src/lib/legal.ts
 apps/web/src/lib/api/legal.ts
 apps/web/src/lib/api/register.ts
@@ -734,10 +736,12 @@ apps/web/tests/cookie-banner.test.tsx
 apps/web/tests/auth-header.test.tsx
 apps/web/tests/bff-legal-routes.test.ts
 apps/web/tests/bff-auth-routes.test.ts
+.github/workflows/ci.yaml
 ```
 
 `?lang?`, `?legal?` and `?auth?` match the folders `[lang]`, `(legal)` and `(auth)`: in the lock's glob match, `[…]`
-would be a character class.
+would be a character class. The texts (`apps/web/src/content/legal/<doc>/*.mdx`) are outside the lock on purpose:
+agents never write them (§9 Q1); the owner adds them in step 8 (P-12).
 
 ### What exists today (evidence, 2026-11-30)
 
@@ -819,12 +823,24 @@ would be a character class.
 - **P-8 Where texts live.** `apps/web/src/content/legal/<terms|privacy>/<version>.<pt-BR|en-US>.mdx`, written only by
   the owner. `content/legal/registry.ts` maps document → version → language → `() => import(…)`, and
   `content/legal/published.json` lists `{ document, version, locale, sha256 }` for every published text. For the
-  checks, a version is "published" from the commit that adds it to `published.json` (v0.6 suggestion 1, settled here
-  for the checks only).
-- **P-9 Text checks (R13, R14).** `apps/web/tests/legal-content-check.ts` is a pure function: files, manifest and
-  current versions in, failures out, each naming document, version and language. Fixture cases prove AC-0013-25 to
-  -27. One more test runs it on the real `content/legal` folder and `LEGAL_VERSIONS`, and also fails for a text missing
-  from the manifest (printing its hash), so no version ships unlisted.
+  checks, a text is "published" once its entry is in `published.json` on `main`, the branch releases come from
+  (v0.6 suggestion 1, settled here for the checks only). `published.json` is append-only: an entry that is on `main`
+  never changes and is never removed (P-9).
+- **P-9 Text checks (R13, R14).** `apps/web/tests/legal-content-check.ts` is a pure function. In: the text files,
+  this branch's `published.json`, `main`'s `published.json` and the current versions. Out: failures, each naming
+  document, version and language:
+  1. an entry on `main` that is missing or different in this branch's `published.json` (append-only, P-8);
+  2. a listed text whose file is missing or whose hash differs from its entry (R13);
+  3. a current version without its pt-BR or en-US text (R14);
+  4. a text file with no entry. Only this failure prints the file's hash, so a new version can be listed; a changed
+     or removed text never gets a hash to copy.
+
+  Fixture cases prove AC-0013-25 to -27, including a text changed together with its entry and a text removed
+  together with its entry: both fail on rule 1. One more test runs the check on the real `content/legal` folder,
+  `LEGAL_VERSIONS` and `main`'s manifest, read with `git show origin/main:apps/web/src/content/legal/published.json`.
+  No such file on `main` means no entries yet; a missing `origin/main` ref fails the test with a message naming the
+  ref, so the guard is never skipped silently. The CI unit-test job runs `git fetch --no-tags --depth=1 origin main`
+  before `pnpm test`, because its checkout is shallow.
 - **P-10 Back control.** The auth header gets a prop `hideWithoutHistory`, passed only by the `(legal)` layout, so the
   login and registration pages do not change. With it, the control stays hidden until mount and shows when
   `window.history.length > 1`.
@@ -832,7 +848,9 @@ would be a character class.
   `common.new-tab` text inside the link (AC-0013-19). The cookie banner's link does not change.
 - **P-12 The owner's text gates `/done`.** Step 8 is the owner's commit on this branch: the texts, `published.json`
   and the real identifiers in `LEGAL_VERSIONS`. Before it, the real-content test of P-9 fails by design, and only that
-  test. `/done` and the merge wait for it; §9 Q3 is answered before release.
+  test. `/done` and the merge wait for it; §9 Q3 is answered before release. The `.mdx` files are outside the scope
+  block, so `task-lock.sh check` lists them; `/done` reports them as the owner's expected step-8 files, and any other
+  file outside scope is still a finding.
 
 ### Contracts
 
@@ -879,7 +897,11 @@ carries `@ApiTags`, `@ApiOperation` and `@ApiResponse` with the response schema.
   `types/register.ts` (`privacyVersion`), `lib/api/register.ts` (sends `privacyVersion`), new `lib/api/legal.ts`;
   `lib/legal.ts` is deleted, its consumers import `LEGAL_VERSIONS`.
 - **Config:** `next.config.ts` wraps the config with `createMDX` (P-7); `vitest.config.mts` adds `@mdx-js/rollup` with
-  the same `rehype-slug` so tests compile `.mdx` fixtures.
+  the same `rehype-slug` so tests compile `.mdx` fixtures; `tsconfig.json` `types` gains `mdx`, because the pinned
+  list (`node`, `react`, `react-dom`) would otherwise keep `@types/mdx`'s `declare module "*.mdx"` out and the `.mdx`
+  imports would fail `pnpm typecheck`.
+- **CI:** `.github/workflows/ci.yaml`, unit-test job: `git fetch --no-tags --depth=1 origin main` before `pnpm test`
+  (P-9).
 - **States and keys:** page success (`legal.{doc}.title`, `legal.{doc}.updated`), heading link
   (`legal.heading-link`), unknown address (`not-found.*`), back control (`common.back`); registration: links
   (`auth.register.steps.third.accept-label`, `common.new-tab`), outdated and missing-version messages (`validation.*`
@@ -901,6 +923,7 @@ carries `@ApiTags`, `@ApiOperation` and `@ApiResponse` with the response schema.
 | | manual | M-3 (status 404 and the localized screen) |
 | AC-0013-09 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-09 e-mail registration stores each document's current version on its record` |
 | | `register-user.handler.spec.ts` | `AC-0013-09 Google registration stores each document's current version on its record` |
+| | `apps/web/tests/register-consent.test.tsx` | `AC-0013-09 a first acceptance sends LEGAL_VERSIONS.terms and LEGAL_VERSIONS.privacy` (it.each: e-mail, Google) |
 | AC-0013-10 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-10 refuses an outdated Terms version, also when both are outdated` |
 | AC-0013-11 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-11 refuses an outdated Privacy Policy version` |
 | AC-0013-12 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-12 refuses a missing or empty Privacy Policy version` |
@@ -918,10 +941,11 @@ carries `@ApiTags`, `@ApiOperation` and `@ApiResponse` with the response schema.
 | AC-0013-22 | manual | M-1 |
 | AC-0013-23 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-23 derives heading identifiers with GitHub's rule` (fixture with the three rows) |
 | AC-0013-24 | manual | M-1 (the `#` part never reaches the server; the page has no script that reads it) |
-| AC-0013-25 | `apps/web/tests/legal-content.test.ts` | `AC-0013-25 fails naming document, version and language when a published text changes` |
-| AC-0013-26 | `apps/web/tests/legal-content.test.ts` | `AC-0013-26 fails naming document, version and language when a published text is removed` |
+| AC-0013-25 | `apps/web/tests/legal-content.test.ts` | `AC-0013-25 fails naming document, version and language when a published text changes, also together with its entry` (it.each) |
+| AC-0013-26 | `apps/web/tests/legal-content.test.ts` | `AC-0013-26 fails naming document, version and language when a published text is removed, also together with its entry` (it.each) |
 | AC-0013-27 | `apps/web/tests/legal-content.test.ts` | `AC-0013-27 fails naming document, version and language when the current version lacks a language` |
-| R13, R14 | `apps/web/tests/legal-content.test.ts` | `the shipped texts match published.json and the current versions are complete` (P-9, P-12) |
+| R13, R14 | `apps/web/tests/legal-content.test.ts` | `the shipped texts match published.json, published.json keeps every entry on main, and the current versions are complete` (P-9, P-12) |
+| | `apps/web/tests/legal-content.test.ts` | `fails naming the ref when origin/main is not available` |
 | AC-0013-28 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-28 a consent with neither version answers termsVersion.required` |
 | AC-0013-29 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-29 terms.required comes before termsVersion.required` |
 | AC-0013-30 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-30 an outdated Terms version is refused before email.taken` |
@@ -948,18 +972,21 @@ Existing tests changed to send `privacyVersion` and the current versions (`LEGAL
 
 ### Sequence
 
-1. **Owner: dependencies.** Run the commands under New dependencies.
-2. **Spike (not committed).** With `@next/mdx` and `rehype-slug`, `pnpm --filter web build` (Turbopack) compiles one
-   `.mdx` import with heading ids, and a `[...rest]` page calling `notFound()` answers 404 with the localized screen.
-   If either fails, stop and revise P-6 or P-7 with the owner.
+1. **Owner: dependencies.** Run the commands under New dependencies and commit the result (`apps/web/package.json`,
+   `pnpm-lock.yaml`) before `/implement` locks the task, so `task-lock.sh check` does not report them as outside
+   scope. Neither file is in the scope block.
+2. **Spike (not committed).** With `@next/mdx`, `rehype-slug` and `mdx` in `tsconfig.json` `types`,
+   `pnpm --filter web build` (Turbopack) compiles one `.mdx` import with heading ids, `pnpm --filter web typecheck`
+   accepts the import, and a `[...rest]` page calling `notFound()` answers 404 with the localized screen. If any
+   fails, stop and revise P-6 or P-7 with the owner.
 3. **Contracts.** Schemas (`legal/*`, `requests.ts`, `errors.ts`, `index.ts`) and the i18n keys;
    `pnpm --filter @planici/schemas build && pnpm typecheck`.
 4. **Failing tests.** The API unit and e2e tests and the web tests of the table, with fixtures; existing tests updated
    to send `privacyVersion`. Confirm each new test fails for the missing behavior, not for setup.
 5. **API.** Errors, `LegalModule`, route root, handler checks and stored versions, `createTestApp({ legalVersions })`.
 6. **Web registration.** BFF route, `lib/api/legal.ts`, register flow, draft, terms step (P-5, P-11).
-7. **Web pages.** MDX config, registry (empty until step 8), components, catch-alls, header prop, content check
-   (P-6 to P-10). All tests pass except the real-content test of P-9.
+7. **Web pages.** MDX config, registry (empty until step 8), components, catch-alls, header prop, content check and
+   the CI fetch step (P-6 to P-10). All tests pass except the real-content test of P-9.
 8. **Owner: texts.** The MDX files in both languages, `published.json`, the registry entries and the real identifiers
    in `LEGAL_VERSIONS` (never `2026-08-26`, §9 Q3). Then `pnpm lint && pnpm typecheck && pnpm test`,
    `pnpm --filter api test:e2e`, and M-1 to M-4.
@@ -980,6 +1007,9 @@ Existing tests changed to send `privacyVersion` and the current versions (`LEGAL
   control shows there. Cheapest check: M-4.
 - **R-6 Owner text.** Until step 8, the branch cannot pass all checks (P-12). If the text is late, steps 3 to 7 can
   still be reviewed.
+- **R-7 Pushes straight to `main`.** The append-only guard compares a branch with `main`; on a push to `main`, CI
+  compares `main` with itself. The guard holds only if changes reach `main` through pull requests. Cheapest check:
+  the owner confirms that `main` is protected.
 
 ### New dependencies
 
@@ -1012,3 +1042,4 @@ pnpm --filter web add -D @types/mdx @mdx-js/rollup
 | 0.7 | 2026-11-30 | Spec review fixes (review of v0.6) and owner decision, 2026-11-30. The review found that a tab loaded before a release stamps the version built into it, so after `terms.outdated` or `privacy.outdated` it would be refused again, and AC-0013-17 could not pass. New §9 Q21, decided as (a): the tab reads the current versions from a new public `GET /legal/versions` when the person accepts again (R3, R6, §2, §4.3 step 5, §5, §7; §8 adds the reading and read-failed states with `validation.unexpected`; AC-0013-17 now starts from a tab loaded before the release; new AC-0013-31 and -32). §6 check order now has criteria: new AC-0013-28 (neither version), -29 (`terms.required` before `termsVersion.required`), -30 (`terms.outdated` before `email.taken`); AC-0013-12 adds the empty `privacyVersion` row and AC-0013-13 the absent `termsVersion` row. New §9 Q20, not blocking: the RFC puts acceptance after the profile step, the as-built order and this spec put it before. R8 cites Q17 and is no longer an assumption. Should-fix items not applied. |
 | 1.0 | 2026-11-30 | Approved by Joao Izidoro, 2026-11-30, after the re-check of v0.7 (verdict APPROVE, no required changes). The non-blocking suggestions of both reviews are not applied; they stay follow-ups for the owner to pick. Q3 is still to be answered before release. |
 | 1.1 | 2026-11-30 | Implementation plan written by `/plan` (§11): contracts, API (new `GET /legal/versions`, registration checks), web (pages, MDX, registration flow), no migration, 43 scope paths, every criterion mapped to a test or a manual check (M-1 to M-4), decisions P-1 to P-12. P-7 proposes `rehype-slug` (which uses `github-slugger`) in place of adding `github-slugger` directly; P-12 makes the owner's text a precondition of `/done`. `plan_status` stays Draft. |
+| 1.2 | 2026-11-30 | Plan review fixes (§11), the five blocking items. `apps/web/tsconfig.json` joins the scope: its pinned `types` would keep `@types/mdx` out, so `mdx` is added (Web › Config, step 2). The scope lists `content/legal/registry.ts` and `published.json` instead of the whole folder, so the lock refuses agent-written `.mdx` texts; P-12 says `/done` reports the owner's texts as expected. `published.json` becomes append-only against `main` (P-8, P-9): a text changed or removed together with its entry now fails, only an unlisted text prints a hash, a missing `origin/main` ref fails the test, and the CI unit-test job fetches `main` (`.github/workflows/ci.yaml` joins the scope; new R-7). New web test for AC-0013-09: a first acceptance sends both versions. Step 1: the owner commits the dependency change before `/implement` locks the task. Owner picks for items 1 to 3: `tsconfig.json`, the narrow scope, the `main` comparison. Suggestions a to h not applied. |
