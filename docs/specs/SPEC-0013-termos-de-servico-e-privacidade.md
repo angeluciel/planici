@@ -3,7 +3,7 @@ id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 1.0
+version: 1.1
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -686,19 +686,318 @@ And   no registration request is sent
 
 ## 11. Implementation plan
 
-Written by `/plan` after the spec is Approved. Empty until then.
+Written by `/plan` on 2026-11-30 for spec v1.0. `plan_status` stays Draft until the owner approves it.
 
-### Notes for /plan (owner decisions on tooling, not a plan)
-
-- Authoring format: the documents' texts are MDX files, one per document, version and language (owner,
-  2026-11-27, §9 Q17).
-- Heading identifiers: `github-slugger` (owner, 2026-11-27, §9 Q18). It is not a dependency of the web app today; the
-  owner adds it with pnpm.
-- The plan should confirm that the MDX setup works with the build used in production (Turbopack in Next.js 16), and
-  that the heading link is a component of the MDX rendering rather than markup written in each text.
+### Scope
 
 ```scope
+packages/schemas/src/legal/*
+packages/schemas/src/auth/requests.ts
+packages/schemas/src/auth/errors.ts
+packages/schemas/src/index.ts
+packages/i18n/messages/pt-BR.json
+packages/i18n/messages/en-US.json
+apps/api/src/config/app.routes.ts
+apps/api/src/app.module.ts
+apps/api/src/modules/legal/*
+apps/api/src/modules/auth/auth.module.ts
+apps/api/src/modules/auth/domain/errors/auth.errors.ts
+apps/api/src/modules/auth/commands/register-user/*
+apps/api/test/setup/test-app.ts
+apps/api/test/utils/forms-fixtures.ts
+apps/api/test/e2e/legal*
+apps/api/test/e2e/auth.e2e-spec.ts
+apps/api/test/e2e/tenants.e2e-spec.ts
+apps/api/test/e2e/client-address.e2e-spec.ts
+apps/web/next.config.ts
+apps/web/vitest.config.mts
+apps/web/src/mdx-components.tsx
+apps/web/src/content/legal/*
+apps/web/src/lib/legal.ts
+apps/web/src/lib/api/legal.ts
+apps/web/src/lib/api/register.ts
+apps/web/src/types/register.ts
+apps/web/src/app/api/_lib/http.ts
+apps/web/src/app/api/legal/*
+apps/web/src/app/?lang?/?legal?/*
+apps/web/src/app/?lang?/?auth?/_components/auth-header.tsx
+apps/web/src/app/?lang?/?auth?/register/_lib/register-flow.ts
+apps/web/src/app/?lang?/?auth?/register/_lib/register-draft.ts
+apps/web/src/app/?lang?/?auth?/register/_components/register-flow.tsx
+apps/web/src/app/?lang?/?auth?/register/_components/steps/steps.tsx
+apps/web/tests/legal-*
+apps/web/tests/fixtures/legal/*
+apps/web/tests/register-terms-step.test.tsx
+apps/web/tests/register-consent.test.tsx
+apps/web/tests/register-legal-versions.test.ts
+apps/web/tests/cookie-banner.test.tsx
+apps/web/tests/auth-header.test.tsx
+apps/web/tests/bff-legal-routes.test.ts
+apps/web/tests/bff-auth-routes.test.ts
 ```
+
+`?lang?`, `?legal?` and `?auth?` match the folders `[lang]`, `(legal)` and `(auth)`: in the lock's glob match, `[…]`
+would be a character class.
+
+### What exists today (evidence, 2026-11-30)
+
+- **No document page.** `apps/web/src/app/[lang]/(legal)/layout.tsx` exists (auth header, `<main>`, footer with
+  `CookieSettingsLink` and `common.footer`) but holds no page. `proxy.ts` already lists `/terms` and `/privacy` as
+  public with `whenAuthenticated: "allow"` (exact match, so `/terms/x` is not public but not protected either).
+- **Unknown addresses.** No catch-all route and no root `not-found`. An unknown path under `[lang]` falls to Next's
+  built-in `/_not-found` (404, English "This page could not be found."), not the localized `[lang]/not-found.tsx`
+  screen, which renders only when a route inside `[lang]` calls `notFound()`.
+- **Versions.** `apps/web/src/lib/legal.ts` holds `TERMS_VERSION` and `PRIVACY_VERSION` (both `"2026-08-26"`);
+  `PRIVACY_VERSION` has no consumer. `stampStep` (`register/_lib/register-flow.ts`) stamps `TERMS_VERSION`; the terms
+  step's `isComplete` requires `termsVersion === TERMS_VERSION`; `restoreRegisterDraft` (`register-draft.ts`) clears the
+  acceptance when the stored `termsVersion` differs. The draft lives in `sessionStorage` and drops the password, the
+  e-mail proof and the Google credential.
+- **Request.** `ConsentSchema` (`packages/schemas/src/auth/requests.ts`) has `termsVersion: z.string().min(1)`, which
+  answers a Zod sentence, not a key (422 `"Too small: expected string…"`, field `consent.termsVersion`). An extra
+  `privacyVersion` is stripped today. `ZodBody` returns the first issue, `field` = `path.join('.')`.
+- **Handler order** (`register-user.handler.ts`): `Email`/`Slug` value objects (422) → e-mail proof or Google
+  credential → `email.taken` → `slug.taken` → create. `consentRows` writes `terms_of_service`, `privacy_policy` and
+  `marketing` with `version: consent.termsVersion`.
+- **Storage.** `user_consents` has one `version text` per row and a `document` enum; a separate Privacy Policy version
+  needs no migration.
+- **Precedent for a shared version.** `CLIENT_CONSENT_TEXT_VERSION` (`packages/schemas/src/clients/consent.ts`) is read
+  by the API through the DI token `CLIENT_CONSENT_VERSION`, overridden in e2e by `createTestApp({ consentTextVersion })`,
+  and compared in the handler (`consentText.outdated`, 409). This plan copies that shape.
+- **Error routing in the web app** (`register-flow.tsx`): proof errors → verify/account; `email.taken` → account;
+  password fields → password; `terms.required` or `field` `consent`/`acceptedTerms` → terms. The new keys
+  (field `consent.termsVersion`/`consent.privacyVersion`) match none of these today.
+- **Links.** The terms step's links (`steps.tsx`) and the cookie banner's link use the locale-aware `Link` from
+  `@/i18n/navigation`, same tab, no `target`. The auth header's back control calls `router.back()` with no history
+  check and is hidden by CSS from `lg` up.
+- **Tooling.** No MDX package, no `.mdx` file, no `mdx-components`, no slug helper. `next.config.ts` has no `turbopack`
+  key; the build uses Turbopack. Web tests: Vitest + jsdom, flat `apps/web/tests/*.test.ts(x)`, no browser e2e. API:
+  co-located `*.spec.ts`, e2e in `apps/api/test/e2e` (Testcontainers). The e2e app does not fake the Google verifier,
+  so Google registration is proven in the handler's unit test. Existing tests register with `termsVersion:
+  "2026-01-01"` (API) and `"2026-09"` (web BFF test).
+- **Release unit.** The web app and the API run in the same ECS task and reach each other on `127.0.0.1`; one deploy
+  swaps both images.
+
+### Decisions (owner to confirm with the plan)
+
+- **P-1 One shared value.** `LEGAL_VERSIONS = { terms, privacy }` in `packages/schemas/src/legal/versions.ts`, read by
+  the web app directly and by the API through the DI token `LEGAL_VERSIONS` (provided by a new `LegalModule` with
+  `useValue: LEGAL_VERSIONS`, exported to `AuthModule`). `createTestApp` gains `legalVersions` to override it. The value
+  stays `"2026-08-26"` until the owner's step 8 sets the first real identifiers (§9 Q3).
+- **P-2 `GET /api/v1/legal/versions`.** New route root `legal`; `queries/get-legal-versions/` with query, handler and
+  `*.http.ts` controller, public (no guard), global throttle, `@Header('Cache-Control', 'no-store')` so a cached answer
+  cannot bring back the refusal loop (re-check suggestion 6, settled here without a spec change). The BFF route
+  `GET /api/legal/versions` forwards it with `api()` and `parseUpstream`; `route()` already sends `no-store`.
+- **P-3 Registration checks.** In `RegisterUserHandler`, right after the `Email`/`Slug` value objects and before the
+  proof or Google check: `termsVersion !== versions.terms` → `TermsOutdatedError` (409, `consent.termsVersion`), then
+  `privacyVersion !== versions.privacy` → `PrivacyOutdatedError` (409, `consent.privacyVersion`). No format check: any
+  other value is outdated (§6). The `privacy_policy` row stores `privacyVersion`; `marketing` keeps `termsVersion`
+  (§9 Q13).
+- **P-4 Request keys.** `termsVersion` and `privacyVersion` become `z.string({ error: "<k>" }).min(1, { error: "<k>" })`
+  with `termsVersion.required` / `privacyVersion.required`, declared after `acceptedTerms` and `termsVersion` in that
+  order, so the first issue follows §6 step 1.
+- **P-5 Registration flow.** `register-flow.tsx` keeps `currentVersions` in state, starting from `LEGAL_VERSIONS`;
+  `stampStep` and the terms step's `isComplete` take it as a parameter, so a tab that read new versions is not sent
+  back to the step. The draft gains `privacyVersion`; restore clears the acceptance when either stored version differs
+  from `LEGAL_VERSIONS` (AC-0013-14). Any of `terms.required`, `termsVersion.required`, `privacyVersion.required`,
+  `terms.outdated`, `privacy.outdated` clears the acceptance and shows the terms step with its message. After
+  `*.outdated`, the next "Eu li e concordo" first calls `GET /api/legal/versions` (`lib/api/legal.ts`): while it runs
+  the button is busy and disabled; on success the versions are stored and stamped and the flow continues; on failure
+  the step shows `validation.unexpected`, keeps the checkbox checked and sends nothing.
+- **P-6 Pages.** Server components `(legal)/terms/page.tsx` and `(legal)/privacy/page.tsx` render a shared
+  `(legal)/_components/legal-document.tsx`: `<h1>` from `legal.{doc}.title`, the line `legal.{doc}.updated`, then the
+  MDX of the current version in the page's language. `(legal)/terms/[...rest]/page.tsx` and
+  `(legal)/privacy/[...rest]/page.tsx` call `notFound()`, which renders the localized `[lang]/not-found.tsx` with 404
+  (AC-0013-08). The pages read no session, so every visitor gets the same page.
+- **P-7 MDX and heading addresses (owner choices of 2026-11-27, §9 Q17, Q18).** `@next/mdx` with
+  `rehypePlugins: [["rehype-slug"]]`: Turbopack only accepts plugins named by string. `rehype-slug` sets each heading's
+  `id` with `github-slugger`, GitHub's rule, at compile time, so duplicates get `-1`, `-2` in page order without
+  render-time state. This replaces adding `github-slugger` directly; the owner confirms. `src/mdx-components.tsx` maps
+  `h2`–`h6` to `(legal)/_components/legal-section-heading.tsx`, which renders the heading with its `id` and a link to
+  `#id` whose accessible name is `legal.heading-link` with the heading's text. The texts start their sections at `##`;
+  the page's `<h1>` is the title and has no link (R15). If the header covers a heading opened by address, the heading
+  gets a `scroll-margin-top` (checked in M-1).
+- **P-8 Where texts live.** `apps/web/src/content/legal/<terms|privacy>/<version>.<pt-BR|en-US>.mdx`, written only by
+  the owner. `content/legal/registry.ts` maps document → version → language → `() => import(…)`, and
+  `content/legal/published.json` lists `{ document, version, locale, sha256 }` for every published text. For the
+  checks, a version is "published" from the commit that adds it to `published.json` (v0.6 suggestion 1, settled here
+  for the checks only).
+- **P-9 Text checks (R13, R14).** `apps/web/tests/legal-content-check.ts` is a pure function: files, manifest and
+  current versions in, failures out, each naming document, version and language. Fixture cases prove AC-0013-25 to
+  -27. One more test runs it on the real `content/legal` folder and `LEGAL_VERSIONS`, and also fails for a text missing
+  from the manifest (printing its hash), so no version ships unlisted.
+- **P-10 Back control.** The auth header gets a prop `hideWithoutHistory`, passed only by the `(legal)` layout, so the
+  login and registration pages do not change. With it, the control stays hidden until mount and shows when
+  `window.history.length > 1`.
+- **P-11 Links.** The terms step's two links get `target="_blank"`, `rel="noopener noreferrer"` and a visually hidden
+  `common.new-tab` text inside the link (AC-0013-19). The cookie banner's link does not change.
+- **P-12 The owner's text gates `/done`.** Step 8 is the owner's commit on this branch: the texts, `published.json`
+  and the real identifiers in `LEGAL_VERSIONS`. Before it, the real-content test of P-9 fails by design, and only that
+  test. `/done` and the merge wait for it; §9 Q3 is answered before release.
+
+### Contracts
+
+- `packages/schemas/src/legal/versions.ts` (new): `LEGAL_VERSIONS` constant and its type.
+- `packages/schemas/src/legal/responses.ts` (new): `LegalVersionsResponseSchema` = `{ termsVersion: string,
+  privacyVersion: string }`, `LegalVersionsResponse` type.
+- `packages/schemas/src/auth/requests.ts`: `ConsentSchema` gains `privacyVersion` (required, non-empty) and keyed
+  errors on `termsVersion` (P-4). `RegisterRequestInput` and `ConsentInput` follow.
+- `packages/schemas/src/auth/errors.ts`: append `terms.outdated`, `privacy.outdated`, `termsVersion.required`,
+  `privacyVersion.required` to `AUTH_ERROR_CODES`.
+- `packages/schemas/src/index.ts`: re-export `legal/versions` and `legal/responses`.
+- `packages/i18n` (both locales): add `validation.terms.outdated`, `validation.privacy.outdated`,
+  `validation.termsVersion.required`, `validation.privacyVersion.required`, `common.new-tab`, `legal.heading-link`
+  with the §8 copy; remove `legal.terms.placeholder` and `legal.privacy.placeholder` (unused).
+- Breaking: the registration request (`privacyVersion` required). Consumers: the API controller, the web BFF route
+  (`readBody`) and `lib/api/register.ts`, all in this plan; one deploy swaps both apps (R-4 covers open tabs). The new
+  endpoint is additive.
+
+### Persistence
+
+None. `user_consents.version` is per row, so the `privacy_policy` row stores its own version with no migration. A
+rollback loses nothing; rows written after the deploy keep correct versions under the old code's reading.
+
+### API
+
+| Method and path | Status codes | Guards | ACs |
+| --- | --- | --- | --- |
+| `GET /api/v1/legal/versions` (new) | 200 `{ termsVersion, privacyVersion }`; 500 `unexpected` | none (public), global throttle; `Cache-Control: no-store` | AC-0013-31 |
+| `POST /api/v1/auth/register` (changed) | 201 as built; 409 `terms.outdated` / `privacy.outdated`; 422 `terms.required`, `termsVersion.required`, `privacyVersion.required`; the rest as built | none (public), `@Throttle` 5/60 s as built | AC-0013-09 to -13, -17, -28 to -30 |
+
+Files: `modules/legal/legal.module.ts`, `modules/legal/ports/legal-versions.ts` (token and type),
+`modules/legal/queries/get-legal-versions/get-legal-versions.{query,handler,http}.ts` and its `handler.spec.ts`;
+`TermsOutdatedError` and `PrivacyOutdatedError` in `auth.errors.ts`; `register-user.handler.ts` (P-3);
+`auth.module.ts` imports `LegalModule`; `app.module.ts` registers it; `app.routes.ts` gains `legal`. The new controller
+carries `@ApiTags`, `@ApiOperation` and `@ApiResponse` with the response schema.
+
+### Web
+
+- **Routes:** `/[lang]/terms`, `/[lang]/privacy`, and their `[...rest]` catch-alls (P-6). BFF `GET /api/legal/versions`
+  (`app/api/legal/versions/route.ts`; `http.ts` `resource` union gains `"legal"`).
+- **Components:** `legal-document.tsx`, `legal-section-heading.tsx`, `src/mdx-components.tsx`; the `(legal)` layout
+  passes `hideWithoutHistory` to the auth header (P-10); the terms step's links (P-11) and busy state (P-5).
+- **Register flow:** `register-flow.ts`, `register-draft.ts`, `register-flow.tsx`, `steps.tsx`,
+  `types/register.ts` (`privacyVersion`), `lib/api/register.ts` (sends `privacyVersion`), new `lib/api/legal.ts`;
+  `lib/legal.ts` is deleted, its consumers import `LEGAL_VERSIONS`.
+- **Config:** `next.config.ts` wraps the config with `createMDX` (P-7); `vitest.config.mts` adds `@mdx-js/rollup` with
+  the same `rehype-slug` so tests compile `.mdx` fixtures.
+- **States and keys:** page success (`legal.{doc}.title`, `legal.{doc}.updated`), heading link
+  (`legal.heading-link`), unknown address (`not-found.*`), back control (`common.back`); registration: links
+  (`auth.register.steps.third.accept-label`, `common.new-tab`), outdated and missing-version messages (`validation.*`
+  of §8), reading (busy button), read failed (`validation.unexpected`).
+
+### Tests
+
+| AC | Test file | Test name |
+| --- | --- | --- |
+| AC-0013-01 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-01 shows the heading, version line and text of the current version` (it.each, four rows) |
+| | `apps/web/tests/legal-proxy.test.ts` | `AC-0013-01 lets a visitor without a session open both document pages` |
+| AC-0013-02 | `apps/web/tests/legal-proxy.test.ts` | `AC-0013-02 does not redirect a signed-in user away from the document pages` |
+| AC-0013-03 | `apps/web/tests/legal-proxy.test.ts` | `AC-0013-03 redirects an address without a language by saved language, then browser, then pt-BR` (it.each, four rows; real next-intl middleware) |
+| AC-0013-04 | `apps/web/tests/register-terms-step.test.tsx` | `AC-0013-04 links each document in the registration's language` |
+| AC-0013-05 | `apps/web/tests/register-terms-step.test.tsx` | `AC-0013-05 opens the Terms page in a new tab and stays on the step` |
+| AC-0013-06 | `apps/web/tests/cookie-banner.test.tsx` | `AC-0013-06 links the Privacy Policy in the page's language and stays shown` |
+| AC-0013-07 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-07 shows the same identifier in both languages` |
+| AC-0013-08 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-08 an address below a document page calls notFound` |
+| | manual | M-3 (status 404 and the localized screen) |
+| AC-0013-09 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-09 e-mail registration stores each document's current version on its record` |
+| | `register-user.handler.spec.ts` | `AC-0013-09 Google registration stores each document's current version on its record` |
+| AC-0013-10 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-10 refuses an outdated Terms version, also when both are outdated` |
+| AC-0013-11 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-11 refuses an outdated Privacy Policy version` |
+| AC-0013-12 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-12 refuses a missing or empty Privacy Policy version` |
+| AC-0013-13 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-13 refuses an empty or missing Terms version` |
+| AC-0013-14 | `apps/web/tests/register-legal-versions.test.ts` | `AC-0013-14 restoring progress accepted for an earlier <document> version clears the acceptance` |
+| AC-0013-15 | `apps/web/tests/register-consent.test.tsx` | `AC-0013-15 after <error> shows the acceptance step unchecked with <copy key>` (it.each) |
+| AC-0013-16 | manual | M-2 |
+| AC-0013-17 | `apps/web/tests/register-consent.test.tsx` | `AC-0013-17 accepting again stamps the versions the API reports, not the loaded ones` |
+| | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-17 a registration refused as outdated succeeds when sent again with the current versions` |
+| AC-0013-18 | `apps/web/tests/register-consent.test.tsx` | `AC-0013-18 accepting after opening the Terms tab shows the profile step` |
+| AC-0013-19 | `apps/web/tests/register-terms-step.test.tsx` | `AC-0013-19 names each link with the new-tab hint` |
+| AC-0013-20 | `apps/web/tests/auth-header.test.tsx` | `AC-0013-20 hides the back control in a tab with no earlier page and shows it otherwise` |
+| | manual | M-4 |
+| AC-0013-21 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-21 links each section heading to its own address with a named link` |
+| AC-0013-22 | manual | M-1 |
+| AC-0013-23 | `apps/web/tests/legal-pages.test.tsx` | `AC-0013-23 derives heading identifiers with GitHub's rule` (fixture with the three rows) |
+| AC-0013-24 | manual | M-1 (the `#` part never reaches the server; the page has no script that reads it) |
+| AC-0013-25 | `apps/web/tests/legal-content.test.ts` | `AC-0013-25 fails naming document, version and language when a published text changes` |
+| AC-0013-26 | `apps/web/tests/legal-content.test.ts` | `AC-0013-26 fails naming document, version and language when a published text is removed` |
+| AC-0013-27 | `apps/web/tests/legal-content.test.ts` | `AC-0013-27 fails naming document, version and language when the current version lacks a language` |
+| R13, R14 | `apps/web/tests/legal-content.test.ts` | `the shipped texts match published.json and the current versions are complete` (P-9, P-12) |
+| AC-0013-28 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-28 a consent with neither version answers termsVersion.required` |
+| AC-0013-29 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-29 terms.required comes before termsVersion.required` |
+| AC-0013-30 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-30 an outdated Terms version is refused before email.taken` |
+| | `register-user.handler.spec.ts` | `AC-0013-30 checks the versions before the proof, the e-mail and the slug` |
+| AC-0013-31 | `apps/api/test/e2e/legal.e2e-spec.ts` | `AC-0013-31 GET /legal/versions answers the current versions without a session, not cached` |
+| | `get-legal-versions.handler.spec.ts` | `AC-0013-31 returns the provided versions` |
+| | `apps/web/tests/bff-legal-routes.test.ts` | `AC-0013-31 GET /api/legal/versions forwards the API's versions` |
+| AC-0013-32 | `apps/web/tests/register-consent.test.tsx` | `AC-0013-32 a failed read keeps the step and the checkbox and sends nothing` |
+
+Existing tests changed to send `privacyVersion` and the current versions (`LEGAL_VERSIONS`, or the test app's
+`legalVersions`): `register-user.handler.spec.ts`, `auth.e2e-spec.ts`, `tenants.e2e-spec.ts`,
+`client-address.e2e-spec.ts`, `test/utils/forms-fixtures.ts`, `apps/web/tests/bff-auth-routes.test.ts`.
+
+**Manual checks** (no browser e2e exists), on a production build (`pnpm --filter web build` then start), after step 8:
+- **M-1** (AC-0013-22, -24): `/pt-BR/privacy#cookies` shows the "Cookies" heading at the top of the view, not under
+  the header; `/pt-BR/terms#nao-existe` answers 200 and shows the page from the top.
+- **M-2** (AC-0013-16): at 360 px, `/pt-BR/privacy` has no horizontal scrolling.
+- **M-3** (AC-0013-08): `curl -s -o /dev/null -w '%{http_code}'` on `/pt-BR/terms/2026-08-26` and
+  `/en-US/privacy/archive` prints `404`, and the body is the localized "page not found" screen.
+- **M-4** (AC-0013-05, -20): on a phone-width window, following "Termos de Serviço" opens a new tab without the back
+  control; the registration tab keeps its step.
+
+**Deferred checks:** none. No criterion depends on another spec, and this plan verifies none deferred from one.
+
+### Sequence
+
+1. **Owner: dependencies.** Run the commands under New dependencies.
+2. **Spike (not committed).** With `@next/mdx` and `rehype-slug`, `pnpm --filter web build` (Turbopack) compiles one
+   `.mdx` import with heading ids, and a `[...rest]` page calling `notFound()` answers 404 with the localized screen.
+   If either fails, stop and revise P-6 or P-7 with the owner.
+3. **Contracts.** Schemas (`legal/*`, `requests.ts`, `errors.ts`, `index.ts`) and the i18n keys;
+   `pnpm --filter @planici/schemas build && pnpm typecheck`.
+4. **Failing tests.** The API unit and e2e tests and the web tests of the table, with fixtures; existing tests updated
+   to send `privacyVersion`. Confirm each new test fails for the missing behavior, not for setup.
+5. **API.** Errors, `LegalModule`, route root, handler checks and stored versions, `createTestApp({ legalVersions })`.
+6. **Web registration.** BFF route, `lib/api/legal.ts`, register flow, draft, terms step (P-5, P-11).
+7. **Web pages.** MDX config, registry (empty until step 8), components, catch-alls, header prop, content check
+   (P-6 to P-10). All tests pass except the real-content test of P-9.
+8. **Owner: texts.** The MDX files in both languages, `published.json`, the registry entries and the real identifiers
+   in `LEGAL_VERSIONS` (never `2026-08-26`, §9 Q3). Then `pnpm lint && pnpm typecheck && pnpm test`,
+   `pnpm --filter api test:e2e`, and M-1 to M-4.
+
+### Risks
+
+- **R-1 MDX under Turbopack.** If `@next/mdx` with a string-named `rehype-slug` fails in the production build, P-7
+  changes (for example compiling with `@mdx-js/mdx` at build time). Cheapest check: step 2.
+- **R-2 Status of `notFound()`.** If the catch-all's `notFound()` streams a 200 or skips the localized screen,
+  AC-0013-08 fails. Cheapest check: step 2, with `curl`.
+- **R-3 Two MDX compilers.** Tests compile with `@mdx-js/rollup`, the build with `@mdx-js/loader`. Both use
+  `@mdx-js/mdx` and the same `rehype-slug`, so ids match; M-1 confirms on the real build.
+- **R-4 Tabs open during the first release.** A tab loaded before this release does not send `privacyVersion`, gets
+  422 `privacyVersion.required`, and its old code does not route that key: it shows the raw key on the profile step
+  until the person reloads. After reload the draft is restored with the acceptance cleared. One-time; the owner
+  accepts it or schedules the release at a quiet time.
+- **R-5 `history.length` in a new tab.** If a browser reports more than 1 in a tab opened with `noopener`, the back
+  control shows there. Cheapest check: M-4.
+- **R-6 Owner text.** Until step 8, the branch cannot pass all checks (P-12). If the text is late, steps 3 to 7 can
+  still be reviewed.
+
+### New dependencies
+
+Owner choices of 2026-11-27 (MDX, §9 Q17; GitHub's heading rule, §9 Q18). The owner runs:
+
+```bash
+pnpm --filter web add @next/mdx @mdx-js/loader @mdx-js/react rehype-slug
+```
+
+```bash
+pnpm --filter web add -D @types/mdx @mdx-js/rollup
+```
+
+- `@next/mdx`, `@mdx-js/loader`, `@mdx-js/react`: Next's MDX integration and its peer packages.
+- `rehype-slug`: heading ids with `github-slugger` at compile time, named by string for Turbopack (P-7). It replaces
+  adding `github-slugger` directly, which then comes as its dependency.
+- `@types/mdx` (dev): types for `.mdx` imports.
+- `@mdx-js/rollup` (dev): Vitest compiles `.mdx` fixtures with the same plugin (R-3).
 
 ## 12. Changelog
 
@@ -712,3 +1011,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.6 | 2026-11-27 | Owner decision, 2026-11-27: §9 Q1 decided as proposed. The owner supplies both documents in pt-BR and en-US, reviewed by a lawyer, covering R7, with the real DPO address and the operators in use; agents never draft or edit the text; the pages are not released before the text exists, and the placeholder keys are removed (R7, §8). The text is a precondition of the release, not of approval. No §9 question blocks approval now; Q3 is to be answered before release. R8 stays an assumption. |
 | 0.7 | 2026-11-30 | Spec review fixes (review of v0.6) and owner decision, 2026-11-30. The review found that a tab loaded before a release stamps the version built into it, so after `terms.outdated` or `privacy.outdated` it would be refused again, and AC-0013-17 could not pass. New §9 Q21, decided as (a): the tab reads the current versions from a new public `GET /legal/versions` when the person accepts again (R3, R6, §2, §4.3 step 5, §5, §7; §8 adds the reading and read-failed states with `validation.unexpected`; AC-0013-17 now starts from a tab loaded before the release; new AC-0013-31 and -32). §6 check order now has criteria: new AC-0013-28 (neither version), -29 (`terms.required` before `termsVersion.required`), -30 (`terms.outdated` before `email.taken`); AC-0013-12 adds the empty `privacyVersion` row and AC-0013-13 the absent `termsVersion` row. New §9 Q20, not blocking: the RFC puts acceptance after the profile step, the as-built order and this spec put it before. R8 cites Q17 and is no longer an assumption. Should-fix items not applied. |
 | 1.0 | 2026-11-30 | Approved by Joao Izidoro, 2026-11-30, after the re-check of v0.7 (verdict APPROVE, no required changes). The non-blocking suggestions of both reviews are not applied; they stay follow-ups for the owner to pick. Q3 is still to be answered before release. |
+| 1.1 | 2026-11-30 | Implementation plan written by `/plan` (§11): contracts, API (new `GET /legal/versions`, registration checks), web (pages, MDX, registration flow), no migration, 43 scope paths, every criterion mapped to a test or a manual check (M-1 to M-4), decisions P-1 to P-12. P-7 proposes `rehype-slug` (which uses `github-slugger`) in place of adding `github-slugger` directly; P-12 makes the owner's text a precondition of `/done`. `plan_status` stays Draft. |
