@@ -1,0 +1,1 @@
+Planici · Portfólio de Engenharia de Software, Católica SC · [Licença MIT](https://github.com/angeluciel/planici/blob/main/LICENSE) · Esta wiki é mantida em [`docs/wiki/`](https://github.com/angeluciel/planici/tree/main/docs/wiki); para sugerir mudanças, veja [Como contribuir](Como-Contribuir#contribuindo-com-esta-wiki).
