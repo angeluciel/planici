@@ -1,8 +1,8 @@
 // @vitest-environment node
-// SPEC-0015 AC-0015-01 to AC-0015-08, AC-0015-11, AC-0015-12, AC-0015-13: the
-// proxy's as-built answers for unknown addresses. An unknown address under a
-// language passes through (the catch-all page answers 404), an address without
-// a language goes to the visitor's language, and the sign-in rule runs first.
+// SPEC-0015 AC-0015-01 to AC-0015-08, AC-0015-11, AC-0015-13, AC-0015-15: the
+// proxy's answers for unknown addresses. An unknown address under a language
+// passes through (the catch-all page answers 404), an address without a
+// language goes to the visitor's language first, then the sign-in rule runs.
 // The REAL next-intl middleware runs (see legal-proxy.test.ts).
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -179,15 +179,28 @@ describe("unknown address below an area that requires sign-in", () => {
 		expect(response.status).toBe(200);
 	});
 
-	it("AC-0015-12 sends an address without a language below an organization to the pt-BR sign-in page with next", async () => {
-		const response = await visit("/orgs/studio-ana-4f9k2m7x1q/no-such-page", {
-			acceptLanguage: "en-US",
-		});
+	it("AC-0015-15 sends an address without a language below an organization to the visitor's language, then to sign-in in that language with next", async () => {
+		const options = { acceptLanguage: "en-US" };
 
-		const url = redirectUrl(response);
-		expect(response.status).toBeGreaterThanOrEqual(300);
-		expect(response.status).toBeLessThan(400);
-		expect(url.pathname).toBe("/pt-BR/login");
+		const first = await visit(
+			"/orgs/studio-ana-4f9k2m7x1q/no-such-page",
+			options,
+		);
+		expect(first.status).toBeGreaterThanOrEqual(300);
+		expect(first.status).toBeLessThan(400);
+		expect(redirectedTo(first)).toBe(
+			"/en-US/orgs/studio-ana-4f9k2m7x1q/no-such-page",
+		);
+
+		const firstUrl = redirectUrl(first);
+		const second = await visit(
+			`${firstUrl.pathname}${firstUrl.search}`,
+			options,
+		);
+		const url = redirectUrl(second);
+		expect(second.status).toBeGreaterThanOrEqual(300);
+		expect(second.status).toBeLessThan(400);
+		expect(url.pathname).toBe("/en-US/login");
 		expect(url.searchParams.get("next")).toBe(
 			"/orgs/studio-ana-4f9k2m7x1q/no-such-page",
 		);

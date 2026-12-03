@@ -3,7 +3,7 @@ id: SPEC-0015
 title: Página não encontrada no idioma do endereço para endereços desconhecidos
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.2
+version: 1.3
 owner: Joao Izidoro
 satisfies: [] # §9 Q1: no RFC requirement covers it; the owner decided to proceed (2026-11-30)
 depends_on: [] # SPEC-0013 is related, not a dependency (§2 Dependencies, changelog 1.1)
@@ -36,7 +36,8 @@ data changes.
   any other (R1, R2). So are addresses under a supported language that name a missing image, such as
   `/pt-BR/missing.png`: they already carry a language (R2).
 - Addresses without a language, or with an unsupported one (`/fr-FR/inicio`): how they reach a language (as built,
-  restated here so the whole path to the screen is specified, including the pt-BR exception of R3).
+  restated here so the whole path to the screen is specified), and, since 1.3, the end of the pt-BR exception for
+  those below an area that requires sign-in (R3, §9 Q6).
 - Keeping every existing page, and the existing "page not found" answers of known pages, as they are.
 
 **Out of scope**
@@ -48,7 +49,7 @@ data changes.
   app's own API at `/api/…`, but also `/apiary`), addresses starting with `_next/static` or `_next/image`,
   `/favicon.ico`, `/robots.txt`, `/sitemap.xml`, and any other address ending in `.svg`, `.png`, `.jpg`, `.jpeg`,
   `.gif`, `.webp`, `.avif` or `.ico` (such as `/missing.png`).
-- Changing where an address without a language goes (R1, R3), including the pt-BR exception of R3 (§9 Q6).
+- Any other change to where an address without a language goes (R1).
 - Any API endpoint, contract, stored data or new copy.
 
 **Dependencies**
@@ -66,16 +67,17 @@ data changes.
 - **R1.** Every page address carries a supported language as its first part. An address without one is redirected to
   the same address under the visitor's language: the saved language, then the browser's preferred language, then
   pt-BR. An unsupported first part (`fr-FR`) is not a language: the address counts as one without a language, and the
-  unsupported part stays in it (`/fr-FR/inicio` → `/en-US/fr-FR/inicio`). Exceptions, as built: R3, and the
-  addresses listed as out of scope in §2. (as built; same rule as SPEC-0013 AC-0013-03; owner decision for the
-  unsupported part, §9 Q2)
+  unsupported part stays in it (`/fr-FR/inicio` → `/en-US/fr-FR/inicio`). Exception, as built: the addresses listed
+  as out of scope in §2. (as built outside the areas that require sign-in, and for every address since 1.3, §9 Q6;
+  same rule as SPEC-0013 AC-0013-03; owner decision for the unsupported part, §9 Q2)
 - **R2.** An address under a supported language that matches no page answers 404 and shows the "page not found"
   screen in that language, the same screen a known page shows when its content does not exist. The language of the
   page is the address's language, whatever the saved or browser language. (owner decision, §9 Q1)
-- **R3.** The sign-in rule runs first. An unknown address below an area that requires sign-in (`/@me`, `/orgs`,
-  `/create-tenant`) sends a visitor without a session to sign-in with `next` set to the address without its language,
-  as any address there does today. When that address had no language, the sign-in page is always the pt-BR one,
-  whatever the saved or browser language (as built; §9 Q6). With a session, R2 applies.
+- **R3.** An address without a language first gets one (R1). Then the sign-in rule runs, before R2. An unknown
+  address below an area that requires sign-in (`/@me`, `/orgs`, `/create-tenant`) sends a visitor without a session
+  to the sign-in page in the address's language, with `next` set to the address without its language, as any address
+  there does today. So an address there that had no language reaches the sign-in page in the visitor's language
+  (owner decision, §9 Q6, 1.3). With a session, R2 applies.
 - **R4.** The screen for an unknown address below an organization is the same whether the signed-in user belongs to
   that organization, does not belong to it, or the organization does not exist, and it shows no data of any
   organization. It does not tell a user whether an organization exists. (RN-02)
@@ -92,7 +94,8 @@ data changes.
    redirected to the same address under their language (`/en-US/no-such-page`, `/en-US/fr-FR/inicio`), which then
    answers as in step 1 (R1).
 4. The address is below an area that requires sign-in and the person has no session: they are sent to sign-in with
-   `next` set to the address, as today (R3). If the address had no language, that is the pt-BR sign-in page.
+   `next` set to the address, as today (R3). If the address had no language, it first gets the person's language
+   (step 3), and the sign-in page is in that language.
 5. The address is below an area that requires sign-in and the person is signed in: the screen of step 1. Below an
    organization (`/en-US/orgs/{tenant}/no-such-page`) the screen is the same for an organization they belong to, one
    they do not, and one that does not exist (R4).
@@ -138,7 +141,7 @@ No loading, empty, error or disabled state: the screen has no data. No new copy.
 | 3 | The addresses listed as out of scope in §2 skip the language rule, so no language is known for them, and `/api/…` is read by the app's own code, not by people. When nothing serves them they keep the framework's bare English 404. | Out of scope. | No |
 | 4 | The screen's content stays as built: "Ir ao perfil" leads a visitor without a session to sign-in, and the pt-BR text "A página que você procura foi roubada :O" stays. | Out of scope; a copy change is an editorial change on its own. | No |
 | 5 | The tab title stays "Planici" on the screen. | Out of scope. | No |
-| 6 | As built, three redirects ignore the saved and browser language and use pt-BR: an address without a language below `/@me`, `/orgs` or `/create-tenant` visited without a session (to `/pt-BR/login?next=…`), `/` (to `/pt-BR/login` or `/pt-BR/@me`), and `/login` with a session (to `/pt-BR/@me`). Changing them would be new behavior. | **Decided by the owner, 2026-11-30:** keep as built. R3 and AC-0015-12 state the first one, which is the one an unknown address can reach. | — |
+| 6 | As built, three redirects ignore the saved and browser language and use pt-BR: an address without a language below `/@me`, `/orgs` or `/create-tenant` visited without a session (to `/pt-BR/login?next=…`), `/` (to `/pt-BR/login` or `/pt-BR/@me`), and `/login` with a session (to `/pt-BR/@me`). Changing them would be new behavior. | ~~Decided by the owner, 2026-11-30: keep as built.~~ **Changed by the owner, 2026-12-03 (1.3):** all three follow R1. An address without a language is first redirected to the visitor's language; the sign-in redirect and the redirects of `/` and `/login` then use the address's language (`/` → `/en-US` → `/en-US/login`). R3 and AC-0015-15 state the first one, which is the one an unknown address can reach; AC-0015-12 is withdrawn. | — |
 
 ## 10. Acceptance criteria
 
@@ -263,12 +266,8 @@ Examples:
   | /en-US/create-tenant/extra  | English    |
 ```
 
-```gherkin
-AC-0015-12
-Given a visitor without a session, with no saved language and a browser that prefers en-US
-When  they open /orgs/studio-ana-4f9k2m7x1q/no-such-page
-Then  they are redirected to /pt-BR/login with next=/orgs/studio-ana-4f9k2m7x1q/no-such-page
-```
+_AC-0015-12 is withdrawn (v1.3): an address without a language no longer goes to the pt-BR sign-in page (owner,
+2026-12-03; §9 Q6). AC-0015-15 replaces it. Its ID is not reused._
 
 ```gherkin
 AC-0015-13
@@ -287,12 +286,21 @@ Then  the response status is 404
 And   the page shows the "page not found" screen in English (`not-found.h2`), as before this spec (SPEC-0013 AC-0013-08)
 ```
 
+```gherkin
+AC-0015-15
+Given a visitor without a session, with no saved language and a browser that prefers en-US
+When  they open /orgs/studio-ana-4f9k2m7x1q/no-such-page
+Then  they are redirected to /en-US/orgs/studio-ana-4f9k2m7x1q/no-such-page
+And   from there to /en-US/login with next=/orgs/studio-ana-4f9k2m7x1q/no-such-page
+```
+
 ## 11. Implementation plan
 
 ### Scope
 
 ```scope
 apps/web/src/app/?lang?/?...rest?/page.tsx
+apps/web/src/proxy.ts
 apps/web/tests/not-found-page.test.tsx
 apps/web/tests/not-found-proxy.test.ts
 ```
@@ -316,7 +324,8 @@ character class. The spec file itself is always editable under the lock.
   `pathLocale ?? routing.defaultLocale` (the pt-BR exception, §9 Q6); everything else goes to the next-intl middleware,
   which redirects an unprefixed path to `/{saved | browser | pt-BR}{path}` and passes a prefixed one through. The
   matcher skips `api…`, `_next/static`, `_next/image`, `favicon.ico`, `sitemap.xml`, `robots.txt` and image
-  extensions (§2 Out of scope). No proxy change is needed: AC-0015-04, -05, -07 and -12 are its current behavior.
+  extensions (§2 Out of scope). AC-0015-04, -05 and -07 are its behavior as built; the pt-BR exception changes in 1.3
+  (Web, Proxy).
 - **Routes** (production build, 2026-11-30): static `login`, `register`, `terms`, `privacy`, `orgs`, `%40me`,
   `create-tenant` and dynamic `orgs/[tenant]/…` under `[lang]`, plus the two legal catch-alls. No route under `[lang]`
   is a catch-all at its first level, and there is no `loading.tsx` at the `[lang]` level.
@@ -366,7 +375,9 @@ None.
 - **Route:** `/[lang]/[...rest]`, a server component with no params read and no data: `notFound()`.
 - **Screen:** unchanged `[lang]/not-found.tsx`; copy `not-found.h2`, `not-found.content`, `not-found.button`,
   `not-found.profile`. No new state, no new key.
-- **Proxy:** unchanged.
+- **Proxy (1.3):** a path without a supported language goes straight to the next-intl middleware, which redirects it
+  to `/{saved | browser | pt-BR}{path}`. `/`, the sign-in rule and the signed-in redirects run only on a path with a
+  language and use that language, replacing `pathLocale ?? routing.defaultLocale` (§9 Q6). The matcher is unchanged.
 
 ### Tests
 
@@ -398,11 +409,12 @@ imports the real catch-all page.
 | AC-0015-10 | manual | M-4 (signed-in member, client list) |
 | AC-0015-11 | `apps/web/tests/not-found-proxy.test.ts` | `AC-0015-11 lets a signed-in user through to an unknown address below /@me and /create-tenant (%s)` (it.each, two rows) |
 | | manual | M-2 |
-| AC-0015-12 | `apps/web/tests/not-found-proxy.test.ts` | `AC-0015-12 sends an address without a language below an organization to the pt-BR sign-in page with next` (asserts the pathname and `searchParams.get("next")`) |
+| AC-0015-12 | — | withdrawn (v1.3) |
 | AC-0015-13 | `apps/web/tests/not-found-proxy.test.ts` | `AC-0015-13 does not redirect an address in pt-BR when the saved language is en-US` |
 | | manual | M-1 (body in Portuguese with the `NEXT_LOCALE=en-US` cookie) |
 | AC-0015-14 | `apps/web/tests/legal-pages.test.tsx` (existing, unchanged) | `AC-0013-08 an address below a document page calls notFound` |
 | | manual | M-5 |
+| AC-0015-15 | `apps/web/tests/not-found-proxy.test.ts` | `AC-0015-15 sends an address without a language below an organization to the visitor's language, then to sign-in in that language with next` (follows both redirects; asserts each pathname and `searchParams.get("next")`) |
 
 Status codes, the rendered screen inside the real layout and route precedence are framework behavior that vitest
 cannot run; the manual checks cover them on a production build.
@@ -441,6 +453,9 @@ on a production build (`pnpm --filter web build`, then `JWT_SECRET=<secret> pnpm
 
 One commit: the page, the two tests and this spec.
 
+4. **Proxy (1.3).** AC-0015-15 replaces the AC-0015-12 test and fails against the as-built proxy (`/pt-BR/login`);
+   the proxy change makes it pass. Its own commit: `proxy.ts`, `not-found-proxy.test.ts` and this spec.
+
 ### Risks
 
 - **R-1 Status 404.** The framework returns 200 for a streamed `notFound()`. The catch-all throws before rendering
@@ -467,3 +482,4 @@ None.
 | 1.0 | 2026-11-30 | Approved by Joao Izidoro, 2026-11-30 |
 | 1.1 | 2026-11-30 | Owner-approved amendments from the plan review: `depends_on: []`, SPEC-0013 kept as a related spec (`/implement` refuses while a dependency is not Implemented, and SPEC-0015 needs nothing SPEC-0013 has yet to deliver); §2 limits the image-extension exception to addresses whose first part is not a supported language, so `/pt-BR/missing.png` gets the screen (row added to AC-0015-03). |
 | 1.2 | 2026-11-30 | Implementation plan written, plan review applied (image addresses under a language, M-2 by `curl` with a session on the production build, M-4 environment, `next` asserted for AC-0015-07 and -12, exact test files in scope). Plan approved by Joao Izidoro, 2026-11-30 |
+| 1.3 | 2026-12-03 | Owner-approved amendment (Joao Izidoro, 2026-12-03): §9 Q6 reversed. Keeping pt-BR for an address without a language below the sign-in areas ignored the visitor's saved and browser language, unlike every other address. Every address without a language now gets the visitor's language first (R1, R3, §4 step 4); `/` and `/login` follow. AC-0015-12 withdrawn (ID not reused), AC-0015-15 added. §11: `proxy.ts` added to the scope, Web and Tests updated, sequence step 4. |

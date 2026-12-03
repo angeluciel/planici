@@ -116,8 +116,11 @@ export async function proxy(request: NextRequest) {
 		return res;
 	};
 
-	const { locale: pathLocale, rest } = splitLocale(pathname);
-	const locale = pathLocale ?? routing.defaultLocale;
+	const { locale, rest } = splitLocale(pathname);
+
+	if (!locale) {
+		return withTrace(intlMiddleware(request));
+	}
 
 	const publicRoute = publicRoutes.find((r) => r.path === rest);
 
