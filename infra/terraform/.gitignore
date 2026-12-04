@@ -1,0 +1,18 @@
+# Terraform working directories and local state
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Per-account values (account ID, IPs, e-mails). Commit only the *.example files.
+*.tfvars
+!*.tfvars.example
+backend.hcl
+
+# Local-only overrides (used once, to bootstrap the state bucket)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
