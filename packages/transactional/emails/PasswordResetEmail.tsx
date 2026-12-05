@@ -137,5 +137,5 @@ PasswordResetEmail.PreviewProps = {
 	name: "John Doe",
 	link: "https://example.com/reset",
 	locale: "en-US",
-	baseUrl: "https://d34yicvl9up261.cloudfront.net",
+	baseUrl: "https://cdn.joaoizidoro.com",
 } satisfies PasswordResetEmailProps;
