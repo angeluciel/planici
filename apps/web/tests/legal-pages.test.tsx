@@ -11,6 +11,7 @@ import PrivacyPage from "@/app/[lang]/(legal)/privacy/page";
 import TermsPage from "@/app/[lang]/(legal)/terms/page";
 import cookies from "./fixtures/legal/cookies.mdx";
 import headingsPtBr from "./fixtures/legal/headings.pt-BR.mdx";
+import table from "./fixtures/legal/table.mdx";
 import { renderInLocale } from "./legal-harness";
 
 // The current versions, and a registry holding them plus an earlier Terms
@@ -221,5 +222,24 @@ describe("section heading links", () => {
 			`${origin}/pt-BR/terms#exemplos`,
 			`${origin}/pt-BR/terms#exemplos-1`,
 		]);
+	});
+});
+
+describe("tables in a text", () => {
+	it("P-14 shows a Markdown table as a table with header cells", () => {
+		renderInLocale(
+			"pt-BR",
+			<LegalDocument doc="privacy" version="2026-12-15" Content={table} />,
+		);
+
+		const grid = screen.getByRole("table");
+		expect(
+			within(grid)
+				.getAllByRole("columnheader")
+				.map((cell) => cell.textContent),
+		).toEqual(["Nome", "Duração"]);
+		expect(
+			within(grid).getByRole("cell", { name: "FIXTURE_COOKIE" }),
+		).toBeTruthy();
 	});
 });

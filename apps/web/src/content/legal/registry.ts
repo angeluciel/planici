@@ -14,6 +14,16 @@ export const LEGAL_TEXTS: Record<
 	LegalDocument,
 	Record<string, Partial<Record<Locale, LegalTextLoader>>>
 > = {
-	terms: {},
-	privacy: {},
+	terms: {
+		"2026-11-30": {
+			"pt-BR": () => import("./terms/2026-11-30.pt-BR.mdx"),
+			"en-US": () => import("./terms/2026-11-30.en-US.mdx"),
+		},
+	},
+	privacy: {
+		"2026-11-30": {
+			"pt-BR": () => import("./privacy/2026-11-30.pt-BR.mdx"),
+			"en-US": () => import("./privacy/2026-11-30.en-US.mdx"),
+		},
+	},
 };

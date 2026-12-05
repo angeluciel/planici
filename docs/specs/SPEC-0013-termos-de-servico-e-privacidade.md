@@ -1,9 +1,9 @@
 ---
 id: SPEC-0013
 title: Páginas públicas dos Termos de Serviço e da Política de Privacidade
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.6
 owner: Joao Izidoro
 satisfies: [RNF-12]
 depends_on: []
@@ -291,7 +291,7 @@ Proposed copy (UI copy only, not legal text):
 
 | # | Question | Proposed answer | Blocks |
 | --- | --- | --- | --- |
-| 1 | No text exists for either document. `docs/` and the copy catalog hold only the placeholders "O conteúdo … ainda será publicado" (`legal.*.placeholder`); the RFC lists required content (R7) but no text. ~~Who supplies it, in which languages, and does it ship before the pages?~~ Note for the text: RFC §6.2 names the operators "AWS (Amplify, Lambda, S3, SES), Google, Neon, Sentry", while SPEC-0009 §2 records the production entry chain as Cloudflare → load balancer → web app; the policy must name the operators actually in use. RFC §6.2 gives `dpo@planici.com.br` only as an example ("ex.:"). | **Decided (owner, 2026-11-27):** the owner supplies both documents in pt-BR and en-US, reviewed by a lawyer, covering R7, with the real DPO address and the operators in use. Agents never draft or edit the text. The pages are not released before the text exists; the placeholder keys are removed. The text is a precondition of the release, not of this spec's approval. | The release (the owner's text, both languages) |
+| 1 | No text exists for either document. `docs/` and the copy catalog hold only the placeholders "O conteúdo … ainda será publicado" (`legal.*.placeholder`); the RFC lists required content (R7) but no text. ~~Who supplies it, in which languages, and does it ship before the pages?~~ Note for the text: RFC §6.2 names the operators "AWS (Amplify, Lambda, S3, SES), Google, Neon, Sentry", while SPEC-0009 §2 records the production entry chain as Cloudflare → load balancer → web app; the policy must name the operators actually in use. RFC §6.2 gives `dpo@planici.com.br` only as an example ("ex.:"). | **Decided (owner, 2026-11-27):** the owner supplies both documents in pt-BR and en-US, covering R7, with the real DPO address and the operators in use. Agents never draft or edit the text. Amended (owner, 2026-12-03): no lawyer reviews the texts, because the owner has no access to one; the owner publishes them as supplied and keeps the responsibility for their legal review (R7). The pages are not released before the text exists; the placeholder keys are removed. The text is a precondition of the release, not of this spec's approval. | The release (the owner's text, both languages) |
 | 2 | ~~How do versions reach the acceptance records?~~ As built: the web app holds a Terms version and a Privacy Policy version (both "2026-08-26") but sends only the Terms one; the API stores it on the Terms, Privacy Policy and marketing records; it accepts any non-empty text; a missing version answers a message that is not an error key. Options: (a) the request states each document's version and the API refuses one that is not current; (b) the API ignores stated versions and records the current ones. | **Decided (owner, 2026-11-27): (a).** The request states each document's version and the API refuses one that is not current, as R5 and R6, with the keys and check order of §6 and the `privacyVersion` field of §7. (b) was not chosen because it would record a version the person may not have seen if a release lands mid-registration. The identifier format and the shared source are decided in Q17. | — |
 | 3 | Accounts registered so far have acceptance records with version "2026-08-26", a version whose text was never published. Does production hold real accounts? What happens to those records? | The first published version gets its own identifier (a new date label, R3), never "2026-08-26", so no record claims acceptance of a text that did not exist. The owner says whether production holds real accounts; if it does, how they accept is Q5. | No, but answer before release |
 | 4 | ~~Should earlier versions be readable publicly, so a person can see what they accepted?~~ The RFC asks for the version to be recorded, not published. | **Decided (owner, 2026-11-27): no, in the MVP.** Each published version's text stays kept and unchanged in the product (R13, decided with Q17), so the owner can produce the text of any recorded version through the DPO channel, and a public archive later needs only pages, not new storage. If the owner wants a public archive, add pages per version and an AC for an unknown version; until then AC-0013-08 applies. | — |
@@ -737,11 +737,16 @@ apps/web/tests/auth-header.test.tsx
 apps/web/tests/bff-legal-routes.test.ts
 apps/web/tests/bff-auth-routes.test.ts
 .github/workflows/ci.yaml
+apps/web/src/content/legal/terms/*
+apps/web/src/content/legal/privacy/*
+apps/web/package.json
+pnpm-lock.yaml
 ```
 
 `?lang?`, `?legal?` and `?auth?` match the folders `[lang]`, `(legal)` and `(auth)`: in the lock's glob match, `[…]`
-would be a character class. The texts (`apps/web/src/content/legal/<doc>/*.mdx`) are outside the lock on purpose:
-agents never write them (§9 Q1); the owner adds them in step 8 (P-12).
+would be a character class. Since 1.4 the text folders are in the lock only so an agent can transcribe the owner's final
+texts (P-13); agents still never write or change their wording (§9 Q1). `apps/web/package.json` and `pnpm-lock.yaml`
+are in the lock only for the owner's `pnpm add` of P-14; agents never edit them.
 
 ### What exists today (evidence, 2026-11-30)
 
@@ -850,7 +855,19 @@ agents never write them (§9 Q1); the owner adds them in step 8 (P-12).
   and the real identifiers in `LEGAL_VERSIONS`. Before it, the real-content test of P-9 fails by design, and only that
   test. `/done` and the merge wait for it; §9 Q3 is answered before release. The `.mdx` files are outside the scope
   block, so `task-lock.sh check` lists them; `/done` reports them as the owner's expected step-8 files, and any other
-  file outside scope is still a finding.
+  file outside scope is still a finding. Amended in 1.4: the text folders are in the scope block for P-13.
+- **P-13 Owner's text, transcribed (owner decision of 2026-11-30).** Once the owner supplies the final text of a
+  version in both languages, with no placeholder left and declared final by the owner (§9 Q1; no lawyer review, owner decision of 2026-12-03), an agent may convert it
+  into the `.mdx` files of P-8. The wording is copied exactly; only the markup is produced: sections start at `##`,
+  lists, bold, links and tables keep their structure. The document's title, its version or effective-date line and
+  any drafting note are not copied, because the page shows the title and the version line (R4). An agent never
+  drafts, translates, shortens or corrects the wording; a wording problem it notices is reported to the owner, who
+  changes the source. §9 Q1 stands.
+- **P-14 Tables (owner decision of 2026-11-30).** The Privacy Policy's source has tables. MDX reads Markdown tables
+  only with `remark-gfm`, so `next.config.ts` names it by string next to `rehype-slug` (`remarkPlugins:
+  [["remark-gfm"]]`, Turbopack), and `vitest.config.mts` adds it to the `.mdx` fixture compile. The legal document
+  view styles `table`, `th` and `td` with the design tokens and lets a wide table scroll sideways on a phone (R12).
+  Test: a fixture with a table renders a table whose first row is header cells (`legal-pages.test.tsx`).
 
 ### Contracts
 
@@ -989,7 +1006,9 @@ Existing tests changed to send `privacyVersion` and the current versions (`LEGAL
    the CI fetch step (P-6 to P-10). All tests pass except the real-content test of P-9.
 8. **Owner: texts.** The MDX files in both languages, `published.json`, the registry entries and the real identifiers
    in `LEGAL_VERSIONS` (never `2026-08-26`, §9 Q3). Then `pnpm lint && pnpm typecheck && pnpm test`,
-   `pnpm --filter api test:e2e`, and M-1 to M-4.
+   `pnpm --filter api test:e2e`, and M-1 to M-4. Amended in 1.4: the owner runs the P-14 `pnpm add`; an agent adds
+   table support (P-14), then, once the owner supplies the final texts in both languages, transcribes them (P-13) and
+   fills the registry, `published.json` and `LEGAL_VERSIONS`; the owner commits.
 
 ### Risks
 
@@ -1029,6 +1048,15 @@ pnpm --filter web add -D @types/mdx @mdx-js/rollup
 - `@types/mdx` (dev): types for `.mdx` imports.
 - `@mdx-js/rollup` (dev): Vitest compiles `.mdx` fixtures with the same plugin (R-3).
 
+Added in 1.4 (P-14). The owner runs:
+
+```bash
+pnpm --filter web add remark-gfm
+```
+
+- `remark-gfm`: Markdown tables (and GitHub's other extensions) in the `.mdx` texts, named by string for Turbopack.
+  Without it the Privacy Policy's tables would show as plain text.
+
 ## 12. Changelog
 
 | Version | Date | Change |
@@ -1044,3 +1072,6 @@ pnpm --filter web add -D @types/mdx @mdx-js/rollup
 | 1.1 | 2026-11-30 | Implementation plan written by `/plan` (§11): contracts, API (new `GET /legal/versions`, registration checks), web (pages, MDX, registration flow), no migration, 43 scope paths, every criterion mapped to a test or a manual check (M-1 to M-4), decisions P-1 to P-12. P-7 proposes `rehype-slug` (which uses `github-slugger`) in place of adding `github-slugger` directly; P-12 makes the owner's text a precondition of `/done`. `plan_status` stays Draft. |
 | 1.2 | 2026-11-30 | Plan review fixes (§11), the five blocking items. `apps/web/tsconfig.json` joins the scope: its pinned `types` would keep `@types/mdx` out, so `mdx` is added (Web › Config, step 2). The scope lists `content/legal/registry.ts` and `published.json` instead of the whole folder, so the lock refuses agent-written `.mdx` texts; P-12 says `/done` reports the owner's texts as expected. `published.json` becomes append-only against `main` (P-8, P-9): a text changed or removed together with its entry now fails, only an unlisted text prints a hash, a missing `origin/main` ref fails the test, and the CI unit-test job fetches `main` (`.github/workflows/ci.yaml` joins the scope; new R-7). New web test for AC-0013-09: a first acceptance sends both versions. Step 1: the owner commits the dependency change before `/implement` locks the task. Owner picks for items 1 to 3: `tsconfig.json`, the narrow scope, the `main` comparison. Suggestions a to h not applied. |
 | 1.3 | 2026-11-30 | Plan approved by Joao Izidoro, 2026-11-30: §11 as revised in 1.2, after the plan review and its re-check (both 2026-11-30, re-check verdict APPROVE with no required changes), with P-1 to P-12 decided as written. The non-blocking suggestions of both plan reviews (a to h, i to iv) are not applied and stay follow-ups. Before `/implement`, the owner commits the dependency change (step 1); R-7 (`main` protected) is to be confirmed before relying on the append-only guard. |
+| 1.4 | 2026-11-30 | Plan amended, approved by Joao Izidoro, 2026-11-30. The owner's draft texts showed two gaps: the Privacy Policy uses tables, which MDX does not read without `remark-gfm`, and the owner asked for the texts to be transcribed by an agent. New P-13: an agent may convert the owner's final text (both languages, no placeholders, after the lawyer's review) into `.mdx`, copying the wording exactly; §9 Q1 stands. New P-14: `remark-gfm` (new dependency, the owner runs `pnpm add`) and table styling in the document view. The scope adds the two text folders, `apps/web/package.json` and `pnpm-lock.yaml` (the last two for the owner's `pnpm add` only). P-12 and step 8 amended. No acceptance criterion changes. |
+| 1.5 | 2026-12-03 | Owner decision, 2026-12-03: §9 Q1 and P-13 amended. No lawyer reviews the texts (the owner has no access to one); the owner publishes them as supplied and keeps the responsibility for their legal review (R7, unchanged). P-13's precondition is now the owner declaring the text final, in both languages with no placeholder left. Everything else in Q1 stands. No acceptance criterion changes. |
+| 1.6 | 2026-12-03 | Implemented; the owner accepted the behavior on a running build, 2026-12-03. Built: the public Terms and Privacy Policy pages in pt-BR and en-US (current version only, heading anchors, localized not-found for other addresses), `GET /legal/versions`, the registration checks on both document versions, the consent step and its links, Markdown tables in the texts (P-14), and the first published texts, version `2026-11-30` in both languages, transcribed word for word from the owner's final text (P-13). Verified: AC-0013-01 to -15, -17 to -21, -23 and -25 to -32 by automated tests (web unit, API e2e), all passing; AC-0013-16, -22 and -24 by the owner's manual checks M-1 and M-2, with M-3 and M-4 also passed. Deferred ACs: none. Still open: §9 Q3 is to be answered before release. |

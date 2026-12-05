@@ -15,8 +15,12 @@ const withNextIntl = createNextIntlPlugin();
 
 // SPEC-0013 P-7: Turbopack accepts MDX plugins only by name. rehype-slug gives each heading
 // GitHub's id (github-slugger), so repeated headings get -1, -2 in page order.
+// P-14: remark-gfm reads the Markdown tables of the legal texts.
 const withMDX = createMDX({
-	options: { rehypePlugins: [["rehype-slug"]] },
+	options: {
+		remarkPlugins: [["remark-gfm"]],
+		rehypePlugins: [["rehype-slug"]],
+	},
 });
 
 export default withNextIntl(withMDX(nextConfig));

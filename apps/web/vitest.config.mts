@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
 import react from "@vitejs/plugin-react";
 import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
@@ -21,10 +22,13 @@ export default defineConfig({
 			),
 		},
 	},
-	// SPEC-0013 R-3: .mdx fixtures compile with the same rehype-slug the build uses (next.config.ts).
+	// SPEC-0013 R-3, P-14: .mdx fixtures compile with the same plugins the build uses (next.config.ts).
 	plugins: [
 		tsconfigPaths(),
-		{ enforce: "pre", ...mdx({ rehypePlugins: [rehypeSlug] }) },
+		{
+			enforce: "pre",
+			...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] }),
+		},
 		react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
 	],
 	test: {

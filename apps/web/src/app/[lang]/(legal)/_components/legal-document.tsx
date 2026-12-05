@@ -2,6 +2,9 @@ import type { LegalDocument as LegalDocumentKind } from "@planici/schemas";
 import type { MDXContent } from "mdx/types";
 import { useTranslations } from "next-intl";
 import { legalHeadingComponents } from "./legal-section-heading";
+import { legalTableComponents } from "./legal-table";
+
+const LEGAL_COMPONENTS = { ...legalHeadingComponents, ...legalTableComponents };
 
 /** One version of a legal document in one language (SPEC-0013 R4). */
 export function LegalDocument({
@@ -20,7 +23,7 @@ export function LegalDocument({
 				</p>
 			</header>
 			<div className="flex flex-col gap-4 font-body-md text-text-primary [&_a]:text-text-link [&_ol]:list-decimal [&_ol]:ps-6 [&_ul]:list-disc [&_ul]:ps-6">
-				<Content components={legalHeadingComponents} />
+				<Content components={LEGAL_COMPONENTS} />
 			</div>
 		</article>
 	);
