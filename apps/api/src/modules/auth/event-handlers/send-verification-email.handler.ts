@@ -17,7 +17,7 @@ export class SendVerificationEmailHandler implements IEventHandler<EmailCodeRequ
           code: event.code,
           expiresInMinutes: event.expiresInMinutes,
           locale: 'en-US', //TODO: CHANGE so the locale is infered from ip or whatever else
-          baseUrl: 'https://d34yicvl9up261.cloudfront.net',
+          baseUrl: 'https://cdn.joaoizidoro.com',
         }),
       );
     } catch (error) {
