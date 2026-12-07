@@ -53,18 +53,26 @@ Sign the CLI in to the old account: `aws login --profile $OLD` (IAM user preferr
    aws s3 sync s3://planici-imgs-prod ~/planici-imgs-backup --profile $OLD
    ```
 
-3. **Dev box disk.** Create an image (the instance reboots once):
+3. **Dev box disk.** Create an image with `--no-reboot`: if you run these commands on the dev box
+   itself, a reboot would cut your session. Flush the disk first. Work done on the box after this
+   point is not in the image: push it, or take a second image just before Phase 11.
 
    ```bash
-   aws ec2 create-image --profile $OLD --instance-id i-0ea5059970e66b773 \
-     --name planici-dev-migration --description "planici-dev before the account move"
-   aws ec2 wait image-available --profile $OLD --image-ids <AMI_ID>
+   sync
+   AMI=$(aws ec2 create-image --profile $OLD --region us-east-2 \
+     --instance-id i-0ea5059970e66b773 --no-reboot \
+     --name "planici-dev-migration-$(date +%Y%m%d-%H%M)" \
+     --description "planici-dev before the account move" \
+     --query ImageId --output text)
+   echo "$AMI"
+   aws ec2 wait image-available --profile $OLD --region us-east-2 --image-ids "$AMI"
    ```
 
+   The first snapshot of the 120 GB disk can take 15–60 minutes. If the waiter times out, run it again.
+
 4. **Origin certificate.** ACM never returns the private key of an imported certificate. If you do
-   not have the original `.pem` files, create a new one in Cloudflare: *SSL/TLS → Origin Server →
-   Create Certificate* (ECC, hostnames `*.<domain>` and `<domain>`). Save the certificate and key
-   outside the repository.
+   not have the original `.pem` files, create a new one in Cloudflare (Phase 3, step 1). A new
+   certificate does not revoke the old one, so the old load balancer keeps working.
 
 Optional, to stretch the credits: stop the dev box when you are not using it
 (`aws ec2 stop-instances --profile $OLD --instance-ids i-0ea5059970e66b773`).
@@ -87,32 +95,75 @@ Follow [README → One-time bootstrap](README.md#one-time-bootstrap-per-account)
 
 ## Phase 3: inputs for the prod stack
 
-1. **Import the origin certificate** into the new account:
+1. **Origin certificate.** Cloudflare encrypts the edge-to-ALB hop with a certificate only it trusts.
 
-   ```bash
-   aws acm import-certificate --profile $NEW \
-     --certificate fileb://origin-cert.pem --private-key fileb://origin-key.pem
-   ```
+   1. Cloudflare dashboard → your domain → *SSL/TLS → Origin Server → Create Certificate*:
+      *Generate private key and CSR with Cloudflare*, key type **ECC**, hostnames `*.<domain>` and
+      `<domain>`, validity 15 years. Create.
+   2. Format **PEM**. The private key is shown **once**: copy both boxes now into files outside the
+      repository, and the key into your password manager too:
 
-2. **Give the dev box image to the new account and copy it**, so it no longer depends on the old one:
+      ```bash
+      mkdir -m 700 -p ~/planici-secrets && cd ~/planici-secrets
+      (umask 077; cat > origin-cert.pem)   # paste the certificate, Enter, Ctrl-D
+      (umask 077; cat > origin-key.pem)    # paste the private key, Enter, Ctrl-D
+      ```
+
+   3. Check: the names and dates, and that the key belongs to the certificate (both hashes equal):
+
+      ```bash
+      openssl x509 -in origin-cert.pem -noout -subject -issuer -dates -ext subjectAltName
+      openssl x509 -in origin-cert.pem -noout -pubkey | openssl sha256
+      openssl pkey -in origin-key.pem -pubout | openssl sha256
+      ```
+
+   4. Import into the load balancer's region. No chain is needed: Cloudflare already trusts its CA.
+
+      ```bash
+      aws acm import-certificate --profile $NEW --region us-east-2 \
+        --certificate fileb://origin-cert.pem --private-key fileb://origin-key.pem \
+        --tags Key=Project,Value=planici Key=Name,Value=cloudflare-origin \
+        --query CertificateArn --output text
+      aws acm describe-certificate --profile $NEW --region us-east-2 --certificate-arn <ARN> \
+        --query 'Certificate.{status:Status,type:Type,key:KeyAlgorithm,names:SubjectAlternativeNames,until:NotAfter}'
+      ```
+
+      Expect `ISSUED`, `IMPORTED`, `EC_prime256v1` and both names. If ACM rejects the key format,
+      convert it (`openssl ec -in origin-key.pem -out origin-key-ec.pem`) and import that file.
+   5. Put the ARN in `origin_certificate_arn`. Delete the local files once the key is in your password
+      manager (`shred -u origin-*.pem`). Keep Cloudflare *SSL/TLS → Overview* on **Full (strict)**.
+
+2. **Give the dev box image to the new account and copy it**, so it no longer depends on the old one.
+   The old disk is unencrypted, so sharing needs no KMS grant. The copy is encrypted with the new
+   account's default EBS key.
 
    ```bash
    NEW_ID=<new account ID>; AMI=<AMI_ID from Phase 0>
-   SNAP=$(aws ec2 describe-images --profile $OLD --image-ids $AMI \
-     --query 'Images[0].BlockDeviceMappings[0].Ebs.SnapshotId' --output text)
-   aws ec2 modify-image-attribute --profile $OLD --image-id $AMI \
+   SNAP=$(aws ec2 describe-images --profile $OLD --region us-east-2 --image-ids "$AMI" \
+     --query 'Images[0].BlockDeviceMappings[?Ebs].Ebs.SnapshotId' --output text)
+   aws ec2 modify-image-attribute --profile $OLD --region us-east-2 --image-id "$AMI" \
      --launch-permission "Add=[{UserId=$NEW_ID}]"
-   aws ec2 modify-snapshot-attribute --profile $OLD --snapshot-id $SNAP \
-     --attribute createVolumePermission --operation-type add --user-ids $NEW_ID
+   aws ec2 modify-snapshot-attribute --profile $OLD --region us-east-2 --snapshot-id "$SNAP" \
+     --attribute createVolumePermission --operation-type add --user-ids "$NEW_ID"
 
-   aws ec2 copy-image --profile $NEW --source-region $AWS_REGION --source-image-id $AMI \
-     --name planici-dev-migrated --encrypted
-   aws ec2 wait image-available --profile $NEW --image-ids <NEW_AMI_ID>
+   # The new account sees the shared image:
+   aws ec2 describe-images --profile $NEW --region us-east-2 --image-ids "$AMI" \
+     --query 'Images[0].[ImageId,State,OwnerId]' --output text
+
+   NEW_AMI=$(aws ec2 copy-image --profile $NEW --region us-east-2 \
+     --source-region us-east-2 --source-image-id "$AMI" \
+     --name planici-dev-migrated --encrypted --query ImageId --output text)
+   echo "$NEW_AMI"
+   aws ec2 wait image-available --profile $NEW --region us-east-2 --image-ids "$NEW_AMI"
    ```
+
+   Put `$NEW_AMI` in `dev_ami_id`. The copy belongs to the new account: closing the old one does not
+   affect it.
 
 3. **Fill `prod/terraform.tfvars`** from the example: account ID, domain, repository, certificate ARN,
    `image_tag` = current release, `service_desired_count = 0`, `dev_ami_id` = the copied AMI,
-   `admin_cidrs`, `google_client_id`, `budget_alert_emails`.
+   `admin_cidrs`, `google_client_id`, `budget_alert_emails`. Keep `dev_enabled = false` until
+   Phase 11 if you work on the old dev box: its copy carries the same Tailscale identity.
 
 ## Phase 4: create the infrastructure (no tasks yet)
 
@@ -200,6 +251,15 @@ e-mails break until the templates use the new hostname (code change and release)
 5. Empty `alb_test_cidrs` and apply.
 
 ## Phase 11: dev box
+
+Switch machines in this order, so the two boxes never run at the same time:
+
+1. Push any work still on the old box. If it changed a lot since Phase 0, take a new image and repeat
+   Phase 3 step 2.
+2. Set `dev_enabled = true` and apply. Then stop the old box:
+   `aws ec2 stop-instances --profile $OLD --region us-east-2 --instance-ids i-0ea5059970e66b773`.
+3. If Tailscale on the new box does not reconnect, run `sudo tailscale up --force-reauth` in a Session
+   Manager shell.
 
 - Shell: `aws ssm start-session --profile $NEW --target "$(terraform output -raw dev_instance_id)"`
 - New Elastic IP: `terraform output -raw dev_public_ip`. Update anything that pointed at the old IP

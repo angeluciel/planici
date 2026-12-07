@@ -94,6 +94,11 @@ variable "nat_instance_type" {
 variable "origin_certificate_arn" {
   description = "ACM certificate in var.region for the HTTPS listener: the Cloudflare Origin CA certificate, imported outside Terraform so its private key never enters the state."
   type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]+$", var.origin_certificate_arn))
+    error_message = "origin_certificate_arn must be the ACM certificate ARN printed by aws acm import-certificate."
+  }
 }
 
 variable "alb_ssl_policy" {
@@ -264,6 +269,11 @@ variable "dev_ami_id" {
   description = "AMI for the dev box. Use the AMI copied from the old account to keep its disk. null uses the latest Ubuntu 26.04 amd64."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.dev_ami_id == null || can(regex("^ami-[0-9a-f]{8,17}$", var.dev_ami_id))
+    error_message = "dev_ami_id must be an AMI ID (ami-...) or null."
+  }
 }
 
 variable "dev_root_volume_size" {
