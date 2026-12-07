@@ -25,7 +25,7 @@ export class SendPasswordResetEmailHandler implements IEventHandler<PasswordRese
           name: event.name,
           link,
           locale: 'en-US',
-          baseUrl: 'https://d34yicvl9up261.cloudfront.net',
+          baseUrl: 'https://cdn.joaoizidoro.com',
         }),
       );
     } catch (error) {

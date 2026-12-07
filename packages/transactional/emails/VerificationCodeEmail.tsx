@@ -125,5 +125,5 @@ VerificationCodeEmail.PreviewProps = {
 	code: "012345",
 	expiresInMinutes: 10,
 	locale: "en-US",
-	baseUrl: "https://d34yicvl9up261.cloudfront.net",
+	baseUrl: "https://cdn.joaoizidoro.com",
 } satisfies VerificationCodeEmailProps;
