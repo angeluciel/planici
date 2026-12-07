@@ -87,6 +87,10 @@ because they hold the account ID, IPs and e-mail addresses.
 - IAM Identity Center profile (`aws configure sso`): `export AWS_PROFILE=...` and `aws sso login` is enough.
 - `aws login` profile (console credentials): if Terraform says it found no valid credentials, export them
   for the shell: `eval "$(aws configure export-credentials --profile planici-new --format env)"`.
+- `403 Forbidden` on `HeadObject` during `terraform init`: Terraform did not find your profile and fell
+  back to the machine's own role (on the old dev box, the old account's instance role). Run
+  `export AWS_PROFILE=<new-account profile>`, check `aws sts get-caller-identity`, then
+  `terraform init -backend-config=../backend.hcl` again.
 
 ## Day-to-day workflow
 

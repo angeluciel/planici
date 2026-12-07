@@ -3,6 +3,7 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 crash.log
 crash.*.log
 
@@ -10,6 +11,7 @@ crash.*.log
 *.tfvars
 !*.tfvars.example
 backend.hcl
+MIGRATION-STATUS.md
 
 # Local-only overrides (used once, to bootstrap the state bucket)
 override.tf
