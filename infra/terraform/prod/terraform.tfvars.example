@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars (gitignored) and fill in. Every other variable has a
+# default in variables.tf that matches the old account.
+
+aws_account_id    = "123456789012"
+region            = "us-east-2"
+domain            = "example.com"
+github_repository = "owner/repo"
+
+# Cloudflare Origin CA certificate imported into ACM (us-east-2), see MIGRATION.md.
+origin_certificate_arn = "arn:aws:acm:us-east-2:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+
+# Current release. Start with 0 tasks until the images and the runtime secret exist.
+image_tag             = "v1.0.0"
+service_desired_count = 0
+
+google_client_id = "000000000000-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+
+# Your IP while testing the load balancer before the DNS cutover. Empty it afterwards.
+alb_test_cidrs = []
+
+# Dev box: AMI copied from the old account (keeps its disk) and your admin IP.
+dev_ami_id  = null
+admin_cidrs = ["203.0.113.10/32"]
+
+# Optional: SES test address while in the sandbox, budget alerts, CDN hostname.
+ses_email_identities = []
+budget_alert_emails  = ["you@example.com"]
+cdn_domain           = null
