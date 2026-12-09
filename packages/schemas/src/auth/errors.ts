@@ -30,6 +30,12 @@ export const AUTH_ERROR_CODES = [
 
 	// fallback
 	"unexpected",
+
+	// legal documents' acceptance (SPEC-0013 §6)
+	"terms.outdated",
+	"privacy.outdated",
+	"termsVersion.required",
+	"privacyVersion.required",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];

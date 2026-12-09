@@ -26,10 +26,13 @@ export const VerifyEmailCodeSchema = z.object({
 	code: CodeSchema,
 });
 
+// Key order is the check order of SPEC-0013 §6: terms.required, then termsVersion.required,
+// then privacyVersion.required (the API reports the first issue).
 export const ConsentSchema = z.object({
 	acceptedTerms: z.literal(true, { error: "terms.required" }),
 	marketingOptIn: z.boolean(),
-	termsVersion: z.string().min(1),
+	termsVersion: z.string({ error: "termsVersion.required" }).min(1, { error: "termsVersion.required" }),
+	privacyVersion: z.string({ error: "privacyVersion.required" }).min(1, { error: "privacyVersion.required" }),
 	acceptedAt: z.iso.datetime(),
 });
 

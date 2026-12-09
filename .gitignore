@@ -60,6 +60,7 @@ docker/proxy/certs/
 .claude/settings.local.json
 .claude/agent-memory-local/
 .claude/state
+.claude/worktrees/
 
 # Docker
 docker/proxy/certs/*

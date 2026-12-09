@@ -39,6 +39,7 @@ export type RegisterData = {
 	acceptedTerms: boolean;
 	marketingOptIn: boolean;
 	termsVersion: string;
+	privacyVersion: string;
 	acceptedTermsAt: string | null;
 };
 
@@ -61,6 +62,7 @@ export const EMPTY_REGISTER_DATA: RegisterData = {
 	acceptedTerms: false,
 	marketingOptIn: false,
 	termsVersion: "",
+	privacyVersion: "",
 	acceptedTermsAt: null,
 };
 

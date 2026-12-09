@@ -1,0 +1,122 @@
+Esta Política explica como o Planici trata dados pessoais, em conformidade com a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados — LGPD). Ela vale para quem cria conta no Planici, para quem visita o site e para quem solicita horário pelo link público de um profissional.
+
+## 1. Quem somos e como falar conosco
+
+- **Controlador:** João Pedro Medeiros Izidoro, jpmizidoro@gmail.com
+- **Encarregado(a) pelo tratamento de dados (DPO):** João Pedro Medeiros Izidoro, jpmizidoro@gmail.com
+
+## 2. Dois papéis diferentes
+
+- **Dados da sua conta** (você, profissional que usa o Planici): o Planici é o **controlador** e decide como esses dados são tratados, conforme esta Política.
+- **Dados dos seus clientes** (pessoas que você cadastra ou que agendam pelo seu link): **você é o controlador** e o Planici é **operador**, tratando esses dados só para prestar o serviço, conforme a cláusula 6 dos Termos de Uso. Se você é cliente de um profissional e quer exercer seus direitos, fale primeiro com ele; se não conseguir, escreva para nosso Encarregado e ajudaremos a encaminhar o pedido.
+
+## 3. Dados que coletamos
+
+| Categoria | Dados | Origem |
+| --- | --- | --- |
+| Cadastro | nome, sobrenome, e-mail, apelido (nome de usuário), nome de exibição e foto de perfil (opcionais) | você |
+| Autenticação | senha (guardada apenas como hash bcrypt, nunca em texto), códigos de verificação e de redefinição de senha, tokens de sessão; se usar login do Google, o identificador da sua conta Google e o e-mail informado por ele | você e o Google |
+| Segurança e registros | endereço IP, navegador (user agent), data e hora de login, tentativas de login malsucedidas e bloqueios temporários | gerados pelo uso |
+| Aceites | versão dos Termos e da Política aceitos, data, hora, IP e navegador; consentimento ou revogação para comunicações de marketing | você |
+| Espaço de trabalho | nome e identificador do espaço, plano contratado, configurações e preferências de interface | você |
+| Conteúdo que você insere | clientes (nome, e-mail, telefone e campos personalizados), serviços, preços, agenda, formulários e lançamentos financeiros | você (como controlador) |
+| Link público de agendamento | nome, e-mail e telefone de quem solicita o horário | o cliente final |
+| Erros técnicos | relatórios de erro da aplicação, que podem conter identificadores e dados da requisição que falhou | gerados pelo uso |
+
+Não pedimos CPF, endereço ou dados de cartão para criar a conta. **Dados de pagamento são tratados diretamente pelo processador de pagamentos Stripe e não ficam armazenados no Planici.**
+
+**Dados sensíveis.** O Planici não pede dados sensíveis, mas profissionais como terapeutas e nutricionistas podem registrar informações de saúde de seus clientes em campos livres e formulários. Por isso: as respostas de formulários personalizados são criptografadas no banco (AES-256-GCM); o profissional precisa atestar que obteve consentimento específico do cliente antes de salvar o cadastro; e a Plataforma alerta quando um campo parece pedir dado protegido (CPF, saúde, endereço etc.).
+
+## 4. Para que usamos os dados e com qual base legal
+
+| Finalidade | Base legal (LGPD) |
+| --- | --- |
+| Criar e manter sua conta, autenticar, enviar e-mails de verificação e de redefinição de senha, prestar as funcionalidades e o suporte | execução de contrato (art. 7º, V) |
+| Proteger contas e a Plataforma: bloqueio por tentativas, registros de acesso, detecção de fraude e correção de erros | legítimo interesse (art. 7º, IX) e cumprimento de obrigação legal (art. 7º, II) |
+| Guardar registros de acesso à aplicação por 6 meses | obrigação legal (art. 15 do Marco Civil da Internet) |
+| Comprovar quais Termos e Política você aceitou | exercício regular de direitos (art. 7º, VI) |
+| Enviar novidades e comunicações de marketing | consentimento (art. 7º, I), que você pode revogar a qualquer momento |
+| Cookies de preferências e de análise | consentimento, dado no banner de cookies |
+| Dados dos clientes finais | base legal definida pelo profissional, como controlador; o Planici apenas executa o serviço |
+
+O aceite dos Termos e desta Política no cadastro não é um "consentimento" no sentido da LGPD: é a celebração do contrato de uso. Não usamos seus dados nem os de seus clientes para publicidade, não os vendemos e não tomamos decisões automatizadas que afetem seus interesses.
+
+## 5. Cookies e armazenamento local
+
+| Nome | Categoria | Para que serve | Duração |
+| --- | --- | --- | --- |
+| `token` | necessário | mantém você autenticado (cookie httpOnly) | até a sessão expirar |
+| `NEXT_LOCALE` | necessário | guarda o idioma escolhido | 1 ano |
+| `planici_consent` | necessário | guarda sua escolha de cookies | 12 meses |
+| `theme` (armazenamento local) | preferências | lembra o tema claro ou escuro | até você limpar os dados do site |
+
+Hoje não usamos cookies de análise, de publicidade ou de rastreamento entre sites. Se passarmos a usar cookies de análise, eles só serão ativados com sua permissão e esta tabela será atualizada. Você pode mudar sua escolha em "Preferências de cookies", no rodapé.
+
+## 6. Com quem compartilhamos
+
+Compartilhamos dados apenas com fornecedores necessários para operar o Planici (suboperadores), sob contrato com obrigações de segurança e confidencialidade:
+
+| Fornecedor | Para que | Onde |
+| --- | --- | --- |
+| Amazon Web Services (AWS) | hospedagem da aplicação, armazenamento de fotos de perfil (S3) e envio de e-mails transacionais (SES) | EUA regiões us-east-1 e us-east-2 |
+| Neon | banco de dados e backups | EUA |
+| Google | login com conta Google (opcional) | EUA |
+| NestJS Observe | monitoramento de erros | EUA |
+| Cloudflare | DNS, certificados TLS e proteção contra ataques | global |
+| Stripe | processamento de pagamentos dos planos pagos, quando houver cobrança | EUA |
+
+Também podemos compartilhar dados quando a lei exigir, por ordem judicial ou de autoridade competente, ou para defender direitos em processo. Se o Planici for vendido ou reorganizado, os dados podem ser transferidos ao sucessor, que ficará obrigado a esta Política.
+
+## 7. Transferência internacional
+
+Como parte da infraestrutura fica nos Estados Unidos, seus dados são transferidos para fora do Brasil. Essas transferências seguem os arts. 33 a 36 da LGPD e a Resolução CD/ANPD nº 19/2024, com base nas cláusulas-padrão contratuais aprovadas pela ANPD ou em outro mecanismo reconhecido por ela. Você pode pedir ao Encarregado uma cópia das cláusulas aplicáveis.
+
+## 8. Por quanto tempo guardamos
+
+| Dado | Prazo |
+| --- | --- |
+| Conta, espaço de trabalho e conteúdo | enquanto a conta estiver ativa; após o encerramento, eliminados ou anonimizados em até **30 dias** |
+| Códigos de verificação e redefinição de senha | até expirarem (15 a 60 minutos) ou serem usados |
+| Tokens de sessão | até 30 dias, ou até o logout ou a troca de senha |
+| Registros de acesso (IP, data e hora) | **6 meses**, como exige o Marco Civil da Internet |
+| Registros de auditoria e segurança | **90 dias** |
+| Registros de aceite dos Termos e da Política | 5 anos após o encerramento da conta, para defesa em eventual processo |
+| Backups | **7 dias**, quando são substituídos automaticamente |
+
+Cadastros com histórico de atendimentos ou pagamentos podem ser inativados em vez de apagados enquanto a conta existir, para manter a consistência financeira. Isso não impede a exclusão completa quando a conta é encerrada.
+
+## 9. Seus direitos
+
+Você pode, a qualquer momento e sem custo (art. 18 da LGPD):
+
+- confirmar se tratamos seus dados e acessá-los;
+- corrigir dados incompletos, inexatos ou desatualizados;
+- pedir anonimização, bloqueio ou eliminação de dados desnecessários ou tratados em desacordo com a lei;
+- pedir a portabilidade dos seus dados (exportação em formato legível, como JSON ou CSV);
+- saber com quem seus dados foram compartilhados;
+- revogar consentimentos e ser informado das consequências de não consentir;
+- se opor a tratamento feito com base em legítimo interesse;
+- pedir revisão de decisões automatizadas, se vierem a existir;
+- reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+
+**Como pedir:** escreva para jpmizidoro@gmail.com a partir do e-mail da sua conta. Podemos pedir confirmação de identidade. Respondemos de forma simplificada imediatamente e de forma completa em até **15 dias**. Você também pode editar seus dados, exportar e excluir a conta na página de Perfil.
+
+## 10. Como protegemos os dados
+
+- criptografia em trânsito (TLS 1.2 ou superior) em todas as conexões;
+- senhas guardadas apenas como hash bcrypt;
+- respostas de formulários personalizados criptografadas em repouso com AES-256-GCM;
+- isolamento dos dados de cada espaço de trabalho, inclusive no banco de dados;
+- bloqueio progressivo de login, limitação de requisições e tokens de sessão com rotação e revogação;
+- acesso interno restrito a quem precisa, com dever de confidencialidade;
+- backups diários automáticos.
+
+Nenhum sistema é totalmente imune a ataques. Se ocorrer um incidente de segurança que possa gerar risco ou dano relevante, comunicaremos a ANPD e as pessoas afetadas nos prazos da Resolução CD/ANPD nº 15/2024 (em regra, 3 dias úteis) e, quando envolver dados de clientes de um profissional, avisaremos esse profissional para que ele também possa agir.
+
+## 11. Crianças e adolescentes
+
+O Planici é destinado a profissionais maiores de 18 anos. Se um profissional cadastrar dados de crianças ou adolescentes atendidos por ele, deve fazê-lo no melhor interesse deles e com o consentimento de um dos pais ou responsável, quando exigido (art. 14 da LGPD).
+
+## 12. Alterações
+
+Quando esta Política mudar de forma relevante, avisaremos por e-mail e na Plataforma antes da mudança valer e, quando necessário, pediremos novo aceite. A data da versão fica no topo do documento.

@@ -1,4 +1,8 @@
-import { TENANT_ID_PATTERN, TenantResponseSchema } from '@planici/schemas';
+import {
+  LEGAL_VERSIONS,
+  TENANT_ID_PATTERN,
+  TenantResponseSchema,
+} from '@planici/schemas';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { codeFrom, createTestApp, TestContext } from '../setup/test-app.js';
@@ -28,7 +32,8 @@ async function signUp(email: string, slug: string): Promise<string> {
       consent: {
         acceptedTerms: true,
         marketingOptIn: false,
-        termsVersion: '2026-01-01',
+        termsVersion: LEGAL_VERSIONS.terms,
+        privacyVersion: LEGAL_VERSIONS.privacy,
         acceptedAt: new Date().toISOString(),
       },
     })

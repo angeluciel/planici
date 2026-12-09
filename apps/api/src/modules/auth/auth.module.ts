@@ -27,6 +27,7 @@ import { GoogleTokenVerifier } from './infrastructure/services/google-token.veri
 import { JwtTokenService } from './infrastructure/services/jwt-token.service.js';
 import { CqrsModule } from '@nestjs/cqrs';
 import { JwtModule } from '@nestjs/jwt';
+import { LegalModule } from '@modules/legal/legal.module.js';
 import { SessionFactory } from './ports/services/session.factory.js';
 import { PasswordHasher } from '@shared/crypto/password.hasher.js';
 import { TokenGenerator } from '@shared/crypto/token.generator.js';
@@ -105,7 +106,7 @@ const httpControllers = [
 ];
 
 @Module({
-  imports: [CqrsModule, JwtModule.register({})],
+  imports: [CqrsModule, JwtModule.register({}), LegalModule],
   controllers: [...httpControllers],
   providers: [
     ...commandHandlers,

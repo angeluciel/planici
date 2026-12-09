@@ -1,0 +1,26 @@
+[
+	{
+		"document": "terms",
+		"version": "2026-11-30",
+		"locale": "pt-BR",
+		"sha256": "65d2e071c7d740322cf4590c9f0ebdd3d1b5a3ebacaff95b07633c775a5afdce"
+	},
+	{
+		"document": "terms",
+		"version": "2026-11-30",
+		"locale": "en-US",
+		"sha256": "4058b6f1e24f61585b1b6078e7cc4d7a18b1f78b50a841f68d26fa1ee6f75a90"
+	},
+	{
+		"document": "privacy",
+		"version": "2026-11-30",
+		"locale": "pt-BR",
+		"sha256": "ec04c9a81722215c92b9884b133b989be875c524f74a2a7af480f5f8aff4d594"
+	},
+	{
+		"document": "privacy",
+		"version": "2026-11-30",
+		"locale": "en-US",
+		"sha256": "d3eddb094f5dba9db0851ea0b4d63bc66a880814e6ac95a2337c0e740515ac74"
+	}
+]

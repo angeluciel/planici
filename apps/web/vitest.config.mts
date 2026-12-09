@@ -1,5 +1,8 @@
 import { fileURLToPath } from "node:url";
+import mdx from "@mdx-js/rollup";
 import react from "@vitejs/plugin-react";
+import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
@@ -19,12 +22,23 @@ export default defineConfig({
 			),
 		},
 	},
-	plugins: [tsconfigPaths(), react()],
+	// SPEC-0013 R-3, P-14: .mdx fixtures compile with the same plugins the build uses (next.config.ts).
+	plugins: [
+		tsconfigPaths(),
+		{
+			enforce: "pre",
+			...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] }),
+		},
+		react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
+	],
 	test: {
 		environment: "jsdom",
 		include: ["tests/**/*.test.{ts,tsx}"],
 		setupFiles: ["./tests/setup.ts"],
 		clearMocks: true,
+		// next-intl imports `next/server` without an extension; inlining lets the real
+		// middleware and navigation load in tests (SPEC-0013 legal-proxy.test.ts).
+		server: { deps: { inline: ["next-intl"] } },
 		coverage: {
 			provider: "v8",
 			// @planici/schemas is aliased to its source above, so the web tests exercise it too.

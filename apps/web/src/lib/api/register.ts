@@ -31,6 +31,7 @@ export function toRegisterPayload(data: RegisterData): RegisterPayload {
 			acceptedTerms: data.acceptedTerms,
 			marketingOptIn: data.marketingOptIn,
 			termsVersion: data.termsVersion,
+			privacyVersion: data.privacyVersion,
 			acceptedAt: data.acceptedTermsAt ?? "",
 		},
 	};

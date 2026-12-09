@@ -7,6 +7,8 @@ export * from "./clients/index.js";
 export * from "./common.js";
 export * from "./forms/index.js";
 export * from "./forms/protected-terms.js";
+export * from "./legal/responses.js";
+export * from "./legal/versions.js";
 export * from "./pagination.js";
 export * from "./records/index.js";
 export * from "./services/index.js";

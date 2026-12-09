@@ -13,6 +13,28 @@ export class SlugTakenError extends DomainError {
   readonly field = 'slug';
 }
 
+/** The registration accepted a Terms version that is not the current one (SPEC-0013 R6). */
+export class TermsOutdatedError extends DomainError {
+  readonly code = 'terms.outdated';
+  readonly status = HttpStatus.CONFLICT;
+  readonly field = 'consent.termsVersion';
+
+  constructor() {
+    super('auth error: terms.outdated');
+  }
+}
+
+/** The registration accepted a Privacy Policy version that is not the current one (SPEC-0013 R6). */
+export class PrivacyOutdatedError extends DomainError {
+  readonly code = 'privacy.outdated';
+  readonly status = HttpStatus.CONFLICT;
+  readonly field = 'consent.privacyVersion';
+
+  constructor() {
+    super('auth error: privacy.outdated');
+  }
+}
+
 /**
  * Any failure of an auth query other than a taken e-mail or slug on register,
  * such as a Google account already linked to another user. Drizzle's own error

@@ -296,8 +296,14 @@ function PasswordStep({ defaultValues, onNext, onBack }: Readonly<StepProps>) {
 	);
 }
 
-function TermsStep({ defaultValues, onNext, onBack }: Readonly<StepProps>) {
+function TermsStep({
+	defaultValues,
+	onNext,
+	onBack,
+	isSubmitting,
+}: Readonly<StepProps>) {
 	const t = useTranslations("auth.register.steps.third");
+	const common = useTranslations("common");
 	const fieldError = useFieldError();
 
 	const { formState, register, handleSubmit } = useForm({
@@ -321,14 +327,25 @@ function TermsStep({ defaultValues, onNext, onBack }: Readonly<StepProps>) {
 					status={errors.acceptedTerms ? "error" : "default"}
 					help={fieldError(errors.acceptedTerms?.message)}
 					label={t.rich("accept-label", {
+						// opens in another tab so the registration in progress is kept (SPEC-0013 R10)
 						terms: (chunks) => (
-							<Link href="/terms" className={`link-colors`}>
-								{chunks}
+							<Link
+								href="/terms"
+								target="_blank"
+								rel="noopener noreferrer"
+								className={`link-colors`}
+							>
+								{chunks} <span className="sr-only">{common("new-tab")}</span>
 							</Link>
 						),
 						privacy: (chunks) => (
-							<Link href="/privacy" className={`link-colors`}>
-								{chunks}
+							<Link
+								href="/privacy"
+								target="_blank"
+								rel="noopener noreferrer"
+								className={`link-colors`}
+							>
+								{chunks} <span className="sr-only">{common("new-tab")}</span>
 							</Link>
 						),
 					})}
@@ -342,8 +359,17 @@ function TermsStep({ defaultValues, onNext, onBack }: Readonly<StepProps>) {
 			</div>
 
 			<div className="flex w-full flex-col gap-2">
-				<Button text={t("next-btn")} variant="primary" type="submit" />
-				<BackButton label={t("back-btn")} onBack={onBack} />
+				<Button
+					text={t("next-btn")}
+					variant="primary"
+					type="submit"
+					disabled={isSubmitting}
+				/>
+				<BackButton
+					label={t("back-btn")}
+					onBack={onBack}
+					disabled={isSubmitting}
+				/>
 			</div>
 		</form>
 	);

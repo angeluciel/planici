@@ -49,6 +49,9 @@ jobs:
       
       - run: pnpm ci
 
+      # SPEC-0013 P-9: the legal text checks compare published.json with main; the checkout is shallow
+      - run: git fetch --no-tags --depth=1 origin main
+
       - run: pnpm test
 
       - name: API Coverage

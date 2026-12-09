@@ -62,6 +62,7 @@ const REGISTER = {
 		acceptedTerms: true,
 		marketingOptIn: false,
 		termsVersion: "2026-09",
+		privacyVersion: "2026-10",
 		acceptedAt: "2026-11-01T12:00:00.000Z",
 	},
 	provider: "email",
@@ -329,6 +330,18 @@ describe("POST /api/auth/register", () => {
 		await expect(response.json()).resolves.toEqual({
 			error: "password.min",
 			field: "password",
+		});
+		expect(api).not.toHaveBeenCalled();
+	});
+
+	it("AC-0013-12 refuses a registration without a Privacy Policy version with 400 before calling the API", async () => {
+		const { privacyVersion: _omitted, ...consent } = REGISTER.consent;
+
+		const response = await signUp({ ...REGISTER, consent });
+
+		expect(response.status).toBe(400);
+		await expect(response.json()).resolves.toMatchObject({
+			error: "privacyVersion.required",
 		});
 		expect(api).not.toHaveBeenCalled();
 	});

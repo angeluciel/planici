@@ -1,3 +1,4 @@
+import { LEGAL_VERSIONS } from '@planici/schemas';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -9,7 +10,8 @@ import {
 
 const EMAIL = 'ana@planici.co';
 const PASSWORD = 'password123!';
-const TERMS_VERSION = '2026-01-01';
+const TERMS_VERSION = LEGAL_VERSIONS.terms;
+const PRIVACY_VERSION = LEGAL_VERSIONS.privacy;
 
 let ctx: TestContext;
 const api = () => request(ctx.app.getHttpServer());
@@ -19,6 +21,7 @@ function consent(marketingOptIn = false) {
     acceptedTerms: true,
     marketingOptIn,
     termsVersion: TERMS_VERSION,
+    privacyVersion: PRIVACY_VERSION,
     acceptedAt: new Date().toISOString(),
   };
 }
@@ -103,6 +106,12 @@ describe('register', () => {
       granted: true,
       version: TERMS_VERSION,
     });
+    expect(rows.find((row) => row.document === 'privacy_policy')).toMatchObject(
+      {
+        granted: true,
+        version: PRIVACY_VERSION,
+      },
+    );
     expect(rows.find((row) => row.document === 'marketing')).toMatchObject({
       granted: false,
     });
