@@ -28,6 +28,8 @@ locals {
     API_URL     = "http://127.0.0.1:5000/api/v1"
     WEB_APP_URL = local.app_url
     CORS_ORIGIN = local.app_url
+    # The load balancer's subnets, so the web app can tell visitors apart (SPEC-0009 P-8).
+    ENTRY_PROXY_RANGES = join(",", var.subnet_cidrs["edge"])
   }, var.web_extra_environment)
 
   log_options = {
