@@ -3,7 +3,7 @@ id: SPEC-0004
 title: Cadastro de clientes
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.9
+version: 1.10
 owner: Joao Izidoro
 satisfies: [RF-07, RF-08, RF-09, RN-02, RN-04, RN-05, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003]
@@ -63,7 +63,8 @@ information that professional needs (RFC §1, problem statement; §2.2.2, UC-07�
   client picker (scheduling), but remain viewable, editable and searchable with the filter. (RF-08, RN-05)
 - **R7.** A client can be deleted permanently only if it has no linked history (appointments, payments; later
   plans and extra forms). Otherwise the delete is rejected with 409 `client.has-history`, and the UI offers only
-  "Inativar". (RF-08, RN-05, RN-24; owner decision, §9 Q5)
+  "Inativar". (RF-08, RN-05, RN-24; owner decision, §9 Q5) _(amended by SPEC-0017 R4: "Excluir" shows disabled, described by the
+  hint)_
 - **R8.** Inactivating asks for confirmation. Deleting requires typing the client's name, and the server checks
   it: the typed name is compared with the client's name after trimming leading and trailing spaces, otherwise
   exactly, as for templates (SPEC-0001 R9). (RN-25; owner decision, §9 Q9)
@@ -111,7 +112,8 @@ information that professional needs (RFC §1, problem statement; §2.2.2, UC-07�
 6. "Carregar mais" at the end of the list loads the next page. If that fails, the loaded rows stay and the page
    says "Não foi possível carregar mais clientes." with a retry. _Amended by SPEC-0006 §4.5: infinite scroll
    replaces "Carregar mais"; the failure keeps the rows and offers a retry, and a closing block ends the list._
-7. Selecting a row opens the client view page (SPEC-0003 §4.2).
+7. Selecting a row opens the client view page (SPEC-0003 §4.2). _(amended by SPEC-0016 R4 for services on wide
+   screens: the first click selects the row)_
 
 ### 4.2 [Novo] dropdown
 1. The professional presses **[Novo]**. _Amended by SPEC-0006 §4.6 step 5: on narrow screens the trigger is a
@@ -130,7 +132,8 @@ wherever the template places it; e-mail and phone keep the template's position)_
 
 On the fill-in page for a **new** client, an unchecked checkbox with the attestation text (§9 Q8) appears above
 **[Salvar]** (R12). Saving without checking it shows an inline error under the checkbox, with the other field
-errors, and sends no request. The edit page does not show the checkbox.
+errors, and sends no request. The edit page does not show the checkbox. _(amended by SPEC-0017 R8: the checkbox
+comes after the last field; [Salvar] is in the header)_
 
 If the create is rejected with `consentText.outdated`, the page shows the current attestation text with the
 checkbox unchecked and the banner "O texto de consentimento foi atualizado. Leia e confirme novamente." Typed
@@ -148,14 +151,15 @@ values stay on screen.
 
 ### 4.5 Delete
 1. **"Excluir"** is offered only if the client has no linked history (R7). Otherwise only "Inativar" is offered,
-   with the hint "Clientes com histórico não podem ser excluídos".
+   with the hint "Clientes com histórico não podem ser excluídos". _(amended by SPEC-0017 R4: "Inativar" is
+   offered, and "Excluir" shows disabled, described by the hint)_
 2. The dialog asks the professional to type the client's name; **[Excluir]** is enabled only when it matches. The
    server checks the typed name too (R8). On confirm, the client and all its values are removed permanently and
    the professional returns to `/clients` with the toast "Cliente excluído".
 3. While the request runs, [Excluir] is disabled with a spinner. If it fails, a toast says "Não foi possível
    excluir o cliente." and the client is kept.
 4. If the client gained history since the page opened (409 `client.has-history`), the dialog closes and the page
-   reloads, offering only "Inativar" with the hint of step 1.
+   reloads, offering only "Inativar" with the hint of step 1. _(amended by SPEC-0017 R4: as step 1)_
 5. Clients are also deleted, without their own dialog, when the professional deletes their template and chooses
    "Sim, excluir tudo" (SPEC-0001 §4.6). That option is offered only when no client of the template has linked
    history (R7). If any of them has, the template can only be archived, and no client is deleted (SPEC-0001 R8).
@@ -272,8 +276,8 @@ New, non-breaking. Consumers: `apps/web`.
 | Delete dialog | confirm | Typed name enables [Excluir] | `clients.delete.confirm` |
 | Delete dialog | in progress | [Excluir] disabled with spinner | `clients.delete.inProgress` |
 | Delete dialog | failed | Error toast; client kept | `clients.delete.error` |
-| Delete dialog | history found on delete (409) | Dialog closes, page reloads with only "Inativar" + hint | `clients.delete.hasHistory` |
-| Delete action | disabled (history) | Hint (4.5 step 1) | `clients.delete.hasHistory` |
+| Delete dialog | history found on delete (409) | Dialog closes, page reloads with only "Inativar" + hint (amended by SPEC-0017 R4: "Excluir" disabled, described by the hint) | `clients.delete.hasHistory` |
+| Delete action | disabled (history) | Hint (4.5 step 1) (amended by SPEC-0017 R4: it describes the disabled "Excluir") | `clients.delete.hasHistory` |
 | Toasts | created / saved / inactivated / reactivated / deleted | — | `clients.toast.*` |
 
 ## 9. Open questions
@@ -519,6 +523,8 @@ When  the page renders
 Then  it shows an unchecked checkbox with copy key clients.form.consent above Salvar
 ```
 
+_AC-0004-29 is superseded by AC-0017-30 (amended by SPEC-0017 R8)._
+
 ```gherkin
 AC-0004-30
 Given the owner on the fill-in page for a new client, with valid fields and the consent checkbox unchecked
@@ -549,6 +555,8 @@ When  the owner opens the client's view page
 Then  no "Excluir" action is offered
 And   "Inativar" is offered with the hint with copy key clients.delete.hasHistory
 ```
+
+_AC-0004-33 is amended by SPEC-0017 R4: "Excluir" is shown disabled and described by the hint, and "Inativar" is offered._
 
 ```gherkin
 AC-0004-34
@@ -831,6 +839,8 @@ And   an appointment is then linked to the client
 When  the owner confirms the delete dialog
 Then  the dialog closes and the page offers only "Inativar" with the hint with copy key clients.delete.hasHistory
 ```
+
+_AC-0004-71 is amended by SPEC-0017 R4: the page offers "Inativar", and shows "Excluir" disabled and described by the hint._
 
 ```gherkin
 AC-0004-72
@@ -1383,3 +1393,4 @@ None. The cursor, search normalisation and SQL function use what the code alread
 | 1.7 | 2026-11-20 | Amended by SPEC-0006 v1.7 (approved by Joao Izidoro, 2026-11-20). Rewritten notes: R10 (three sorts `name`, `-name`, `-updatedAt`), §4.1 step 2 (rows and cards with a template badge, template filter on wide screens), §7 "List" (`sort` values), §8 "success" row. New notes: §4.1 step 6 and §8 "loading more" and "loading more failed" rows (infinite scroll), §4.2 step 1 (floating [Novo] on narrow screens), §7 "Client" (`updatedAt` is the last update time, changed on inactivation and reactivation), §7 "ClientSummary" (adds `updatedAt`), §11 Decision 9. AC-0004-63 superseded by AC-0006-45. Status stays Approved. |
 | 1.8 | 2026-11-20 | Status Implemented: Joao Izidoro accepts the behavior on a running system, 2026-11-20, as implemented per §11 (1.5), so SPEC-0006, which `depends_on` this spec, can start `/implement` (SPEC-0006 §11, G-5). The parts marked "amended by SPEC-0006" (v1.6, v1.7) describe SPEC-0006's behavior and are built and verified by SPEC-0006. |
 | 1.9 | 2026-11-25 | Amended by SPEC-0007 (approved by Joao Izidoro, 2026-11-25): the record's name is the page heading input of the fill-in and edit pages (§4.3). |
+| 1.10 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the consent checkbox comes after the last field (§4.3; AC-0004-29 superseded by AC-0017-30), and a client with history shows "Excluir" disabled (R7, §4.5 steps 1 and 4, §8, AC-0004-33, AC-0004-71). Amended by SPEC-0016 (approved the same day): §4.1 step 7, for services on wide screens |

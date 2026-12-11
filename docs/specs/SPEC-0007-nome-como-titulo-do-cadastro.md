@@ -3,7 +3,7 @@ id: SPEC-0007
 title: Nome do cadastro como título da página de preenchimento
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.5
+version: 1.6
 owner: Joao Izidoro
 satisfies: [RF-40, RF-41, RN-04, RN-06, RNF-18]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005]
@@ -95,11 +95,13 @@ This spec changes no API, contract or stored data.
    - the heading input, empty, with the name field's label as placeholder (in default templates, "Nome completo"
      for a client and "Nome" for a service);
    - the name field's help text, if it has one;
-   - the subtitle "Modelo: <template name>";
+   - the subtitle "Modelo: <template name>" _(amended by SPEC-0017 R1, R2: a tag in the header, with the heading
+     input)_;
    - every banner of SPEC-0003 §8 and SPEC-0004 §8, when present (error summary, template changed, save error,
      revision conflict, consent text updated);
    - the other fields, in the version's order, with required fields marked "*" (SPEC-0003 §4.1 step 2);
-   - for a new client, the consent checkbox above **[Salvar]** (SPEC-0004 §4.3).
+   - for a new client, the consent checkbox above **[Salvar]** (SPEC-0004 §4.3) _(amended by SPEC-0017 R8: after the
+     last field)_.
 
    No visible "Novo cliente" / "Novo serviço" title is shown (R5). The loading, load error, unavailable and
    not-found states are unchanged and show no heading input.
@@ -166,7 +168,7 @@ Amends the fill-in rows of SPEC-0003 §8. `{entity}` is `clients` or `services`.
 | Fill-in, edit | name has help text | Help text under the heading input, as its accessible description | field help text (template data) |
 | Fill-in, edit | name error | Message under the heading input; input in error colour, announced invalid; counted in the summary | `validation.clientName.*`, `validation.serviceName.*`, `{entity}.form.errorSummary` |
 | Fill-in, edit | saving | Heading input not editable | `{entity}.form.saving` |
-| Fill-in, edit | subtitle | "Modelo: <name>" under the heading input | `{entity}.form.subtitle` |
+| Fill-in, edit | subtitle | "Modelo: <name>" under the heading input (amended by SPEC-0017 R2: a tag in the header) | `{entity}.form.subtitle` |
 | Fill-in, edit | loading, load error, unavailable, not found | Unchanged (SPEC-0003 §8); no heading input | as SPEC-0003 §8 |
 
 ## 9. Open questions
@@ -205,6 +207,8 @@ Then  the first input of the main content, above the subtitle, is the heading in
 And   it is announced as required and shows no "*"
 ```
 
+_AC-0007-01 is amended by SPEC-0017 R1: "above the subtitle" reads "in the header"._
+
 ```gherkin
 AC-0007-02
 Given an active client template "Ficha" with custom field "Profissão" after the system fields
@@ -212,6 +216,8 @@ When  the owner opens the fill-in page for "Ficha"
 Then  below the subtitle "Modelo: Ficha" the field inputs appear in the order E-mail, Telefone, Profissão
 And   no input other than the heading input is named "Nome completo"
 ```
+
+_AC-0007-02 is amended by SPEC-0017 R2: "below the subtitle "Modelo: Ficha"" reads "below the header"._
 
 ```gherkin
 AC-0007-03
@@ -229,6 +235,8 @@ Then  the heading input is named "Nome" with placeholder "Nome"
 And   the page's only level-1 heading reads "Novo serviço"
 And   below the subtitle the field inputs start with Duração, then Preço
 ```
+
+_AC-0007-04 is amended by SPEC-0017 R2: "below the subtitle" reads "below the header"._
 
 ```gherkin
 AC-0007-05
@@ -284,6 +292,8 @@ When  the owner opens its fill-in page
 Then  the heading input is named "Nome completo"
 And   below the subtitle the field inputs appear in the order E-mail, Telefone
 ```
+
+_AC-0007-11 is amended by SPEC-0017 R2: "below the subtitle" reads "below the header"._
 
 ```gherkin
 AC-0007-12
@@ -553,3 +563,4 @@ None.
 | 1.3 | 2026-11-25 | Plan approved by Joao Izidoro, 2026-11-25: §11 as revised in 1.2, after the plan review, with P-1 to P-5 decided as written. `plan_status` Approved. `/implement` waits for SPEC-0005 to be Implemented (Sequence step 0). |
 | 1.4 | 2026-11-25 | Implemented per §11; `status` stays Approved until the owner accepts the behavior on a running system and records the browser check of the Deferred checks table. Built: `titleField` on the record adapter (clients `client.name`, services `service.name`); the heading input (`FieldMessage` for help and error, `role="alert"` on error); the hidden level-1 heading (typed name or new-record title on create, stored name on edit); the name left out of the field list; the name first in the focus order; focus after a server rejection once the inputs are enabled again. The focus outline needed `focus-visible:outline-solid` as well as the classes §11 Web step 2 names, because `outline-none` sets the outline style to none (found at review, 2026-11-25). All 21 criteria have passing tests in clients and services runs, with the amended AC-0003-01 test and R6. Partly verified, per Deferred checks: AC-0007-20 (the `sr-only` class in jsdom; on screen by hand) and P-2 (the focus outline, by hand). |
 | 1.5 | 2026-11-25 | Status Implemented: Joao Izidoro accepts the behavior on a running system and reports the browser check of the Deferred checks table as done, 2026-11-25, so AC-0007-20 (heading not visible on screen) and P-2 (keyboard focus outline) are verified. No criterion is deferred. |
+| 1.6 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the heading input is in the page's header, the subtitle becomes a tag there and the consent checkbox comes after the last field (§4.1 step 2, §8, AC-0007-01, -02, -04, -11) |

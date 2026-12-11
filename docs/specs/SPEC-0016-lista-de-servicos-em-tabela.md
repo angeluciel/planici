@@ -1,9 +1,9 @@
 ---
 id: SPEC-0016
 title: Lista de serviços em tabela
-status: Draft # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 0.3
+status: Approved # Draft | Review | Approved | Implemented | Superseded
+plan_status: Approved # Draft | Approved
+version: 1.3
 owner: Joao Izidoro
 satisfies: [RF-12, RF-13, RN-02, RN-25, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006]
@@ -66,9 +66,8 @@ The service's own pages (new, details, edit) are in SPEC-0017.
 - **R3.** **Groups.** Under "Por modelo", a group row with the template's name and the number of its services comes
   before that template's first service. The number counts every service matching the search, the status filter and the
   template filter, loaded or not. The group row is not repeated when the next page continues the same template. With
-  a single template chosen in the filter, its group row still shows (`assumption`, §9 Q8). Under any other sort there
-  are no group rows, and each row shows its template badge after the name. (owner design; owner decision, 2026-12-11,
-  §9 Q2 and Q4)
+  a single template chosen in the filter, its group row still shows. Under any other sort there are no group rows, and
+  each row shows its template badge after the name. (owner design; owner decisions, 2026-12-11, §9 Q2, Q4 and Q8)
 - **R4.** **Selection.** The first click on a row selects it and opens the details card. It does not leave the list. A
   click on the selected row opens the service's view page. At most one row is selected. The selected row shows an
   "Abrir página" link. Opening a row's menu does not select it. (owner design)
@@ -84,7 +83,9 @@ The service's own pages (new, details, edit) are in SPEC-0017.
   (owner decision, 2026-12-11, §9 Q5)
 - **R8.** **Closing the card.** The card closes, and no row stays selected, when the professional closes it or presses
   Esc, when the search, a filter, the sort or the layout changes (SPEC-0006 R8), or when its service leaves the list.
-  It stays in view while the list scrolls, and loading more rows keeps it. (`assumption`, §9 Q8)
+  Esc does not close it from the search box, nor from an open menu, picker or dialog, which it closes instead. The card
+  stays in view while the list scrolls, and loading more rows keeps it. (owner decisions, 2026-12-11, §9 Q8 and §11
+  P-2)
 - **R9.** **Where the card fits.** The card needs a viewport at least 64rem wide (RNF-16, breakpoint `lg`). Between
   48rem and 64rem the table shows with no selection and no card, and a click on a row opens the view page. (RNF-16;
   owner decision, 2026-12-11, §9 Q3)
@@ -186,7 +187,7 @@ New copy (pt-BR / en-US):
 | 5 | ~~The ⋮ menus on the row and the card are not drawn.~~ | **Decided (owner, 2026-12-11):** The same actions as a narrow row (R7). | — |
 | 6 | ~~With "first click selects, second click opens", how does a keyboard user work the row, and is it fine that the name is no longer a plain link (no "open in new tab" until the row is selected)?~~ | **Decided (owner, 2026-12-11):** Yes: Enter on the name selects, Enter again opens; "Abrir página" is a real link on the selected row (R10). | — |
 | 7 | ~~The empty state says "Serviços são a base para criar agendas, planos e estimativas." Plans are post-MVP (RF-15) and "estimativas" is not in the RFC.~~ | **Decided (owner, 2026-12-11):** "Cadastre os serviços que você oferece para usá-los na agenda." / "Add the services you offer to use them in your schedule." | — |
-| 8 | Details the design leaves open, filled in here: when the card closes and that it stays in view (R8); focus returns to the row (§4.2 step 3); a single chosen template still shows its group row (R3); the list returns to "Por modelo" on each visit (§4.1 step 2). | **Waiting for the owner.** | Approval |
+| 8 | ~~Details the design leaves open, filled in here: when the card closes and that it stays in view (R8); focus returns to the row (§4.2 step 3); a single chosen template still shows its group row (R3); the list returns to "Por modelo" on each visit (§4.1 step 2).~~ | **Decided (owner, 2026-12-11):** As written. | — |
 
 ## 10. Acceptance criteria
 
@@ -516,10 +517,210 @@ Then  the response is 200 with no services, total 0 and formCounts []
 
 ## 11. Implementation plan
 
-Written by `/plan` after the spec is Approved. Empty until then.
+_Written by `/plan`, 2026-12-11. Approved by the owner, 2026-12-11 (v1.3)._
+
+The table, the card and the base components already exist with their stories (approved by the owner, 2026-12-11). What
+is left: the API's three fields and the page that puts the components together. Bracketed route segments (`[lang]`,
+`[tenant]`) are written as `*` in the scope block, because the lock reads `[...]` as a character class.
+
+### Approved with the plan
+
+- **P-1. The card at 64rem.** With the sidebar open, a 64rem screen leaves about 48rem for the table and the card. The
+  component's 24rem card would leave the name column under 5rem. So, while the area is that narrow: the card is 20rem
+  wide, the Duração and Preço columns are tighter, and the selected row's "Abrir página" link shows only its icon (the
+  name stays for screen readers). From 80rem up it looks as designed.
+- **P-2. Esc.** Esc closes the card wherever focus is, with two exceptions. In an open menu, picker or dialog it
+  closes that instead, and the next Esc closes the card. In the search box it is left to the browser, where it may
+  clear the text: one press would otherwise clear the search and move focus to the table.
+
+### Scope
 
 ```scope
+packages/schemas/src/services/responses.ts
+apps/api/src/modules/services/domain/service-requests.spec.ts
+apps/api/src/modules/services/ports/service.repository.ts
+apps/api/src/modules/services/infrastructure/persistence/service.drizzle.repository.ts
+apps/api/src/modules/services/queries/list-services/*
+apps/api/test/e2e/services-list.e2e-spec.ts
+apps/api/test/utils/services-fixtures.ts
+docs/architecture/api-convention.md
+apps/web/src/app/*/orgs/*/_components/list/use-list-query.ts
+apps/web/src/app/*/orgs/*/services/_components/services-list.tsx
+apps/web/src/app/*/orgs/*/services/_components/services-wide-list.tsx
+apps/web/src/app/*/orgs/*/services/_components/services-toolbar.tsx
+apps/web/src/app/*/orgs/*/services/_components/services-pickers.tsx
+apps/web/src/app/*/orgs/*/services/_components/services-table.tsx
+apps/web/src/app/*/orgs/*/services/_components/services-table.stories.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-details-card.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-details-card.stories.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-fixtures.ts
+apps/web/src/app/*/orgs/*/services/_components/service-row-menu.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-rows.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-badges.tsx
+apps/web/src/app/*/orgs/*/services/_components/new-service-menu.tsx
+apps/web/src/app/*/orgs/*/services/_components/use-service-list.ts
+apps/web/src/app/*/orgs/*/services/_components/use-service-selection.ts
+apps/web/tests/services-table.test.tsx
+apps/web/tests/services-list.test.tsx
+apps/web/tests/services-narrow.test.tsx
+apps/web/tests/services-v2-components.test.tsx
+apps/web/tests/services-harness.tsx
+apps/web/tests/clients-harness.tsx
+docs/specs/SPEC-0016-lista-de-servicos-em-tabela.md
 ```
+
+### Contracts (`packages/schemas/src/services/responses.ts`)
+
+Additive. Consumer: `apps/web` (the BFF route and `lib/api/services.ts` parse with these schemas; neither changes).
+
+- `ServiceSummarySchema` gains `formVersion` (positive int) and `customFieldCount` (int ≥ 0), both required.
+- `ServiceListResponseSchema` gains `formCounts`, optional: an array of `{ formId: uuid, count: positive int }`.
+- No change to the request, the error keys or the copy: every key of §8 is already in both languages (commit 4a8d918).
+- `docs/architecture/api-convention.md`, Pagination: one line saying a list may also carry counts per group when its
+  spec asks for them, with the rules of `total` (same filters, same on every page), and `formCounts` as the example.
+
+### Persistence
+
+None. No table, column, index or migration. Rollback loses nothing.
+
+### API
+
+`GET /services`, same path, guards and status codes. ACs 36 to 42.
+
+1. **Port** (`ServiceRepository`): `ServiceListRow` gains `formVersion` and `customFieldCount`. New
+   `countByForm(tenantId, filter: ServiceCountFilter)`, which returns `{ formId, count }[]`.
+2. **Repository**: `list` also joins `form_versions` (through `form_records.form_version_id`) for the number, and
+   counts in a subquery the version's fields whose `system_key` is null. Both filter `tenant_id`, as every join of the
+   query does. `countByForm` runs the query of `count` grouped by template, on the shared `filterConditions`, so list,
+   total and counts cannot disagree. No field label or value is selected (R6).
+3. **Handler**: under sort `form` it calls `countByForm` instead of `count`, sends the result as `formCounts`, and the
+   total is the sum of the counts. Under any other sort nothing changes and `formCounts` is left out.
+
+### Web (`apps/web/src/app/[lang]/(private)/orgs/[tenant]/`)
+
+1. **List query** (`_components/list/use-list-query.ts`): a page may carry `formCounts`, and the hook returns the last
+   page's, as it does with `total`. The clients list sends none and is unchanged. `use-service-list.ts` passes it on.
+2. **Page** (`services-list.tsx`, new `services-wide-list.tsx`): `ServicesList` still picks narrow or wide; the wide
+   list moves to its own file. Its sort starts at `form` (R2) and every state is the component's own, so leaving the
+   page resets it (§4.1 step 2). Today's 48rem cap on the page's width goes, or the card has no room. Order on the page:
+   title with the total, and [Novo]; search, status and pickers; the table with the card beside it; the closing block.
+   No total while loading, empty or in error.
+3. **Controls** (`services-toolbar.tsx`, `services-pickers.tsx`): rebuilt on `SearchField`, `SegmentedControl` and
+   `Picker`, with today's rules: the 2-character hint, the template picker only from two templates, archived ones
+   marked. The sorts are `form`, `name`, `-name`, `-updatedAt`, in that order. The shared toolbar and pickers stay for
+   clients and the narrow list.
+4. **Selection** (new `use-service-selection.ts`): holds the selected id and clears it for good, not just hides it,
+   when the search, status, template or sort changes, below 64rem (`useWideScreen`), and when the service is no longer
+   among the rows (R8). So changing the sort and back, or "Desfazer", does not open the card again. Esc per P-2;
+   closing returns focus to the row's name (§4.2 step 3).
+5. **Table and card**: `ServicesTable` gets `groupCounts` only under sort `form` and `onSelect` only from 64rem (R9).
+   The card is sticky beside it (R8). `ServicesTable` gains the hook for the focus and P-1's narrow form.
+6. **Menu** (new `service-row-menu.tsx`): "Arquivar" or "Reativar", and "Excluir", over the existing
+   `useServiceActions`, for the row and the card. Its dialog renders once, in the page.
+7. **States**: `ServicesTableSkeleton` while loading; `StateMessage` with the illustrations when there is no service at
+   all and on error. `NewServiceMenu` takes an optional label, for "Adicionar serviço". Filtered-empty and no-results
+   keep their text. Before the screen's width is known, today's plain skeleton rows stay, so a phone does not flash a
+   table.
+8. **Removed**: `service-rows.tsx`, and `service-badges.tsx`, which only it used.
+
+### Tests
+
+`E-slist` = `apps/api/test/e2e/services-list.e2e-spec.ts`; `W-stable` = `apps/web/tests/services-table.test.tsx` (new);
+`W-slist` = `apps/web/tests/services-list.test.tsx`. Every name starts with its AC.
+
+| AC | Test | Name |
+| --- | --- | --- |
+| 0016-01 | W-stable | shows the columns, and "1h" and "R$ 150,00" with no initials in the row |
+| 0016-02 | W-stable | opens under "Por modelo" with each group before its services |
+| 0016-03 | W-stable | a second page of the same template adds no second group row |
+| 0016-04 | W-stable | the group shows 60, from the server, with 50 rows loaded |
+| 0016-05 | W-stable | under "Nome (A–Z)" shows no group row and a template badge in each row |
+| 0016-06 | W-stable | starts again from "Por modelo", with nothing selected, when reopened |
+| 0016-07 | W-stable | only the archived service has the "Arquivado" badge under "Todos" |
+| 0016-08 | W-stable | a first click selects the row, opens the card and does not navigate |
+| 0016-09 | W-stable | the card shows name, template and version, duration, price and 5 more fields |
+| 0016-10 | W-stable | the card says nothing about more fields when there are none |
+| 0016-11 | W-stable | the card says "Mais 1 campo" for one |
+| 0016-12 | W-stable | a click on the selected row opens its page |
+| 0016-13 | W-stable | "Abrir página" on the card leads to the page |
+| 0016-14 | W-stable | "Editar" on the card leads to the edit page |
+| 0016-15 | W-stable | a click on another row moves the selection and the card |
+| 0016-16 | W-stable | the close control closes the card and focuses the row's name |
+| 0016-17 | W-stable | Esc closes the card and focuses the row's name; not from an open menu, picker or delete dialog, nor from the search box (P-2, four cases) |
+| 0016-18 | W-stable | changing search, status, template or sort closes the card, and changing it back does not reopen it (four cases) |
+| 0016-19 | W-stable | archiving removes the row and its group, the total becomes 2, the card closes, and "Desfazer" is offered |
+| 0016-20 | W-stable | a failed archive shows the error toast and keeps the row |
+| 0016-21 | W-stable | a 409 on archive reloads the list and says the status had changed |
+| 0016-22 | W-stable | reactivating removes the row from "Arquivados" |
+| 0016-23 | W-stable | deleting with the typed name removes the row and stays on the list |
+| 0016-24 | W-stable | "Excluir" on a service with history opens no dialog, sends nothing and offers "Arquivar" |
+| 0016-25 | W-stable | Enter on the name selects and keeps focus; Enter again opens the page |
+| 0016-26 | W-stable | the name is announced as selected and the card is a region with the service's name |
+| 0016-27 | W-stable | opening a row's menu selects nothing |
+| 0016-28 | W-stable | on an 800 px screen a click on the row opens its page, with no card |
+| 0016-29 | W-narrow `apps/web/tests/services-narrow.test.tsx` | shows the narrow list, with no table |
+| 0016-30 | W-stable | narrowing below 64rem and widening again leaves nothing selected |
+| 0016-31 | W-slist | while loading shows the column names and skeleton rows, with no total |
+| 0016-32 | W-slist | with no services shows the text and hint, and "Adicionar serviço" opens the [Novo] menu |
+| 0016-33 | W-slist | a search with no result shows the message, with no table or card |
+| 0016-34 | W-slist | a failed list shows the text and hint with no total, and "Tentar novamente" asks again |
+| 0016-35 | W-stable | a failed next page keeps the rows, the selection and the card |
+| 0016-36 | E-slist | formCounts has only the tenant's own template |
+| 0016-37 | E-slist | formCounts follows status and search |
+| 0016-38 | E-slist | sort "name" has no formCounts |
+| 0016-39 | E-slist | a service on an older version keeps that version's number and field count |
+| 0016-40 | E-slist | the list carries neither a protected value nor its field's label |
+| 0016-41 | E-slist | answers 401 without a session, with sort "form" |
+| 0016-42 | E-slist | another tenant's template as filter gives no services, total 0 and formCounts [] |
+| 0016-43 | W-stable | with one template chosen its group row still shows, with 2 |
+
+`E-slist` also checks, under the number of the AC it supports: formCounts is the same on the second page (04), and the
+total equals the sum of formCounts (37).
+
+Existing tests that change:
+- `W-slist`: AC-0005-18 and AC-0005-57 (superseded, replaced by 32 and 01; the "R$ 0,00" and under-an-hour formats
+  move to W-stable), AC-0005-13 (the badge no longer precedes a template badge), AC-0005-48 and -49 (same copy, new
+  markup), and AC-0005-75 (it counts list items; they are table rows now).
+- `apps/api/src/modules/services/domain/service-requests.spec.ts`: AC-0005-111, whose example service needs the two
+  new required fields.
+- Harness: `services-harness.tsx` gives its services the two new fields, serves `formCounts`, and its `rowOf` also
+  finds table rows; `clients-harness.tsx` gains an 800 px screen.
+- AC-0005-12's API test stays as it is.
+
+**Deferred checks.** AC-0016-24 with a real linked appointment: SPEC-0014. Until then nothing in the app gives a
+service history, and the test uses a service the API reports as having it.
+
+**Checks.** `pnpm lint && pnpm typecheck && pnpm test`, `pnpm --filter api test:e2e`, and
+`pnpm --filter web test:storybook`, which neither `pnpm test` nor CI runs.
+
+### Sequence
+
+0. Before the lock: the owner commits the pending files. The page imports the illustrations, and the lock would report
+   the rest as out of scope.
+1. Contracts, the convention's line, and the fixtures that need the new fields (schemas build). The API does not
+   typecheck until step 2.
+2. Failing `E-slist` tests, then the API (api and web typecheck).
+3. Failing web tests, then the page: list query, controls, table and states; then selection and card; then menus.
+4. Removals, stories for P-1, screenshots in both themes at 1440, 1024 and 800 px against the Figma frames (1335:7441,
+   1360:11179, 1335:7617, 1335:7728, 1335:7855).
+
+Commits: steps 1 and 2 together as `feat(api): … [SPEC-0016]`, since the contracts alone do not typecheck; steps 3 and
+4 as `feat(web): … [SPEC-0016]`.
+
+### Risks
+
+- **P-1's room.** The only layout not drawn in Figma. Check first in step 4, with the table and card stories in a
+  48rem frame.
+- **Deploy order.** The web refuses a list without the new fields, so the API must be live first. Both ship from the
+  same tag today; if that changes, deploy the API first.
+- **Cost of `formCounts`.** One grouped count per request under sort `form`, which the narrow list also uses. Today's
+  count is skipped when the first page holds everything; this one is not. It reads the same rows as that count.
+- **Illustration credit.** The two drawings are from Streamline's free set, which asks for a credit (streamlinehq.com).
+  Where it goes is the owner's call, before release; it does not hold this plan.
+
+### New dependencies
+
+None.
 
 ## 12. Changelog
 
@@ -528,3 +729,7 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.1 | 2026-12-11 | Draft |
 | 0.2 | 2026-12-11 | Owner accepted the proposed answers to §9 Q1–Q7; the rules they support are no longer assumptions. Q8 is confirmed at approval |
 | 0.3 | 2026-12-11 | Spec review (2026-12-11), required changes 1–4: the SPEC-0005 and SPEC-0006 rules and criteria this spec replaces are all listed; `formCounts` is `[]` when nothing matches (AC-0016-42 added); AC-0016-37 names its archived service and filters by status; the group row of a single chosen template moved from §9 Q8 to R3 (AC-0016-43 added). Q8 still waits for the owner |
+| 1.0 | 2026-12-11 | Approved by Joao Izidoro, 2026-12-11, after the spec review and its re-check (both 2026-12-11), confirming §9 Q8 and the new `formCounts` field of the list response (§7). The review's non-blocking items stay follow-ups |
+| 1.1 | 2026-12-11 | Implementation plan written (§11); waiting for the owner's approval |
+| 1.2 | 2026-12-11 | Plan review (2026-12-11): the required change (the API test AC-0005-111 joins the scope and the changed tests) and all its notes applied. Nothing outside §11 changed |
+| 1.3 | 2026-12-11 | Plan approved by Joao Izidoro, 2026-12-11, after the plan review and its re-check (both 2026-12-11), with P-1 and P-2. R8 gains P-2's exceptions |

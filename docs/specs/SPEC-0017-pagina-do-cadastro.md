@@ -1,9 +1,9 @@
 ---
 id: SPEC-0017
 title: Página do cadastro
-status: Draft # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 0.3
+status: Approved # Draft | Review | Approved | Implemented | Superseded
+plan_status: Approved # Draft | Approved
+version: 1.3
 owner: Joao Izidoro
 satisfies: [RF-40, RF-41, RF-42, RN-02, RN-20, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007]
@@ -85,8 +85,9 @@ breakpoint `md`).
   "Excluir" is shown disabled with today's hint as its description. (owner design; RF-12, RN-24; owner
   decision, 2026-12-11, §9 Q3)
 - **R5.** **Leaving.** The way back and [Cancelar] lead to the same place: the list, or from an edit page the record's
-  details page. With unsaved changes (R3) both ask "Descartar cadastro?" first. (SPEC-0003 §4.1 step 6;
-  owner decision, 2026-12-11, §9 Q7)
+  details page. With unsaved changes (R3) both ask "Descartar cadastro?" first. On the edit page of a record that was
+  not found, the way back leads to the list. (SPEC-0003 §4.1 step 6 and §8; owner decisions, 2026-12-11, §9 Q7 and §11
+  P-2)
 - **R6.** **Fields.** Fields keep the order the professional set: "A ordem dos campos definida pelo profissional deve
   ser preservada na exibição do formulário." Each field is one row with an icon for its type, its label and its value or
   input: side by side on wide screens, the label above on narrow ones. A long-text field shows its label above its
@@ -108,7 +109,8 @@ breakpoint `md`).
    template tag and [Cancelar] / [Salvar] (R1, R4). Below come the banners when present, the required note (R7), the
    fields (R6) and, for a client, the consent checkbox (R8).
 2. An empty input shows a hint of what goes in it: "Vazio", "Escreva aqui…" for long text, "Escolher opção" for a
-   select, or the format for dates, CPF, phone and e-mail. A yes/no field with no value shows "Não" (SPEC-0003 §3.1).
+   select, "1h 30" for a duration, "0,00" for a price (§11 P-3), or the format for dates, CPF, phone and e-mail. A
+   yes/no field with no value shows "Não" (SPEC-0003 §3.1).
 3. Once something is typed, "Alterações não salvas" shows (R3). Restoring every value removes it. A failed save keeps
    it.
 4. **[Salvar]** works as in SPEC-0003 §4.1 steps 3–5. While saving, the header's actions are disabled. Pressing Enter
@@ -183,7 +185,7 @@ No longer used: `{entity}.form.subtitle`, `{entity}.view.version`.
 | 6 | ~~[Salvar] moves to the top and the consent checkbox stays at the bottom, so the professional can press [Salvar] without having seen it.~~ | **Decided (owner, 2026-12-11):** Accept: the save is refused, the error shows under the checkbox and focus goes to it, as today. | — |
 | 7 | ~~Today [Cancelar] on an edit page goes to the list.~~ | **Decided (owner, 2026-12-11):** Go to the record's details page, where the professional came from (R5). | — |
 | 8 | ~~Rows show an icon, but a template field has none.~~ | **Decided (owner, 2026-12-11):** One icon per field type. A chosen icon comes with the forms redesign. | — |
-| 9 | Details the design leaves open, filled in here: the edit page looks like the new one, with the version tag; the header stays on top while scrolling; the Tab order follows the screen (way back, name, actions, fields); the notices and badges of R9 stay. | Confirm at approval. | No |
+| 9 | ~~Details the design leaves open, filled in here: the edit page looks like the new one, with the version tag; the header stays on top while scrolling; the Tab order follows the screen (way back, name, actions, fields); the notices and badges of R9 stay.~~ | **Decided (owner, 2026-12-11):** As written. | — |
 
 ## 10. Acceptance criteria
 
@@ -464,10 +466,189 @@ And   the template's name and fields appear nowhere on the page
 
 ## 11. Implementation plan
 
-Written by `/plan` after the spec is Approved. Empty until then.
+_Written by `/plan`, 2026-12-11. Approved by the owner, 2026-12-11 (v1.3)._
+
+Web only. The header, its actions and the field rows already exist with their stories (approved by the owner,
+2026-12-11). What is left is to put them in the pages of both entities. Bracketed route segments (`[lang]`,
+`[tenant]`) are written as `*` in the scope block, because the lock reads `[...]` as a character class. To be
+implemented after SPEC-0016, in a run of its own.
+
+### Approved with the plan
+
+- **P-1. One way back per page.** The "not found" and "unavailable" messages have their own "Voltar" link today. The
+  header now has one on every page, so theirs goes.
+- **P-2. Where the edit page's way back leads before it loads.** While loading and on a load error: the details page,
+  as R5. When the record was not found: the list (SPEC-0003 §8, "back to the list"). R5 gained this
+  exception with the approval.
+- **P-3. Hints for duration and price.** §4.1 step 2 does not name them, so read to the letter they would show
+  "Vazio". They keep today's "1h 30" and "0,00"; step 2 gained them with the approval.
+
+### Scope
 
 ```scope
+apps/web/src/app/*/orgs/*/_components/records/*
+apps/web/src/app/*/orgs/*/clients/_components/client-actions.tsx
+apps/web/src/app/*/orgs/*/clients/_components/client-adapter.ts
+apps/web/src/app/*/orgs/*/clients/_components/client-system-inputs.tsx
+apps/web/src/app/*/orgs/*/clients/_components/client-view-page.tsx
+apps/web/src/app/*/orgs/*/clients/_components/consent-field.tsx
+apps/web/src/app/*/orgs/*/clients/_components/new-client-page.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-actions.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-adapter.ts
+apps/web/src/app/*/orgs/*/services/_components/service-system-inputs.tsx
+apps/web/src/app/*/orgs/*/services/_components/service-view-page.tsx
+apps/web/src/components/ui/breadcrumb.tsx
+apps/web/tests/record-form.test.tsx
+apps/web/tests/record-view.test.tsx
+apps/web/tests/record-title.test.tsx
+apps/web/tests/record-v2-components.test.tsx
+apps/web/tests/record-harness.tsx
+apps/web/tests/clients-form.test.tsx
+apps/web/tests/clients-view.test.tsx
+apps/web/tests/clients-harness.tsx
+apps/web/tests/services-form.test.tsx
+apps/web/tests/services-view.test.tsx
+apps/web/tests/services-harness.tsx
+packages/i18n/messages/pt-BR.json
+packages/i18n/messages/en-US.json
+docs/specs/SPEC-0017-pagina-do-cadastro.md
 ```
+
+### Contracts
+
+None (§7). Copy: every new key of §8 is already in both languages (commit 4a8d918). `form.subtitle` and `view.version`
+are removed from `clients` and `services` (§8, "No longer used"), and `common.breadcrumb` with its component (Web, item 8).
+
+### Persistence
+
+None. Rollback loses nothing.
+
+### API
+
+None. §5 is already enforced and tested: `apps/api/test/e2e/{services,clients}-records.e2e-spec.ts` (AC-0003-22) for a
+record and `forms.e2e-spec.ts` (AC-0001-15) for a template.
+
+### Web (`apps/web/src/app/[lang]/(private)/orgs/[tenant]/`)
+
+1. **Page frame** (new `_components/records/record-page.tsx`): the sticky header across the full width, the content
+   centered below, and the loading, load error and "nothing here" states with only the way back in the header.
+   `RecordForm`, `RecordView` and `NewClientPage` (which waits for the consent text) all use it, so the five states of
+   §8 are written once. It is one element of its own around header and content, which grows with the content: the app's
+   `<main>` is about one screen tall, so in a fragment or a fixed height the header would stop sticking. Inputs get a
+   scroll margin as tall as the header, so one focused under it scrolls into view.
+2. **Details** (`record-view.tsx`): header with the heading, the tags (the template's links to its editor) and the
+   entity's actions; the older-version notice; the fields as rows, without the name. The breadcrumb, `trail` and
+   `backHref` go, from `service-view-page.tsx` and `client-view-page.tsx` too: the way back is always
+   `adapter.listHref`.
+3. **Details actions** (`service-actions.tsx`, `client-actions.tsx`): `RecordViewActions` over the calls, dialogs and
+   toasts they have today. The badge moves to the header's tags. A 409 for history closes the dialog and reloads, and
+   the reloaded page has "Excluir" disabled (§2).
+4. **Form** (`record-form.tsx`): the `<form>` wraps the header and the fields, so Enter in an input still saves (§4.1
+   step 4). Header: the heading input at size `sm`, the template tag, on the edit page "Versão N" and, when the record
+   is inactive, "Arquivado" or "Inativo" (R2; `use-record-form.ts` exposes the record's status, which it does not
+   today), the unsaved text and the actions. Below: banners and error summary, the required note, the field rows, then
+   the entity's extra fields (R8; `consent-field.tsx` changes only its comment, "above [Salvar]"). The way back is a
+   link, which the leave guard already intercepts when something changed, so `RecordHeader` loses its unused callback
+   form of `back`.
+5. **Leaving** (`use-record-form.ts`): [Cancelar] and the way back lead to the list on a new record, and to the
+   details page on an edit (R5, P-2).
+6. **Unsaved changes** (`use-record-form.ts`, adapters): the status is the form's own "differs from how it opened",
+   which the leave guard uses. Today it stays on after a value is typed back, in two cases, and R3 needs it off: a
+   system value opens in its stored form (90, 15000, "11987654321") but is typed as text ("1h 30min"), and an empty one
+   opens as null but is cleared to "". So `SystemFieldConfig` gains an optional `toInput`, and each value opens as its
+   input shows it. What is sent does not change: the schemas already read both forms.
+7. **Field rows**: custom fields use `FieldInputRow`. A system input becomes only the control inside a `FieldRow` that
+   the form draws, so `SystemInputProps` loses `label`, `status` and `help`. Hints as §4.1 step 2 and P-3,
+   in the address's inputs too, which have none today.
+8. **Removed**: `field-input.tsx` and the five inputs under `field-inputs/` that the rows replace; `CONFIG` moves
+   beside `FieldInputRow`. Also `components/ui/breadcrumb.tsx` and its copy key, which nothing else uses.
+
+### Tests
+
+In `apps/web/tests/`: `W-form` = `record-form`, `W-view` = `record-view`, `W-title` = `record-title`, `W-cform` /
+`W-cview` = `clients-form` / `-view`, `W-sform` / `W-sview` = `services-form` / `-view`. `SB` =
+`_components/records/record-page.stories.tsx` (new): play tests in a real browser, for what depends on layout, over the
+real header and rows. Cases in W-form and W-view run for both entities, which is how "also holds for a client" is
+checked. Every name starts with its AC.
+
+| AC | Test | Name |
+| --- | --- | --- |
+| 0017-01 | W-view | the header shows the name as the only level-1 heading, and the template and version tags |
+| 0017-02 | W-view | the template tag links to the template's editor |
+| 0017-03 | W-view | "Voltar" leads to the list and there is no breadcrumb, wide and narrow |
+| 0017-04 | W-view | a record on version 1 shows "Versão 1" and the older-version notice |
+| 0017-05 | W-sview | an archived service shows "Arquivado" and "Reativar", and no "Arquivar" |
+| 0017-06 | W-cview | an inactive client shows "Inativo" and "Reativar", and no "Inativar" |
+| 0017-07 | SB | the header, with "Editar", stays in view at the last field |
+| 0017-08 | W-sview, W-cview | the menu offers only "Excluir", which opens the typed-name dialog |
+| 0017-09 | W-sview, W-cview | with history "Excluir" is disabled and described by the hint |
+| 0017-10 | W-sview, W-cview | on a narrow screen the status change is in the menu and "Editar" in the header |
+| 0017-11 | W-cview | "Inativar" in the narrow menu asks for confirmation |
+| 0017-12 | W-form | the header has the heading input, the template tag, "Cancelar" and the page's only "Salvar"; no "Modelo:" |
+| 0017-13 | W-form | a page where nothing was typed does not say it has unsaved changes |
+| 0017-14 | W-form | typing a name announces unsaved changes and keeps focus |
+| 0017-15 | W-form, W-sform, W-cform | typing a value back removes the unsaved text: name; duration and price; phone |
+| 0017-16 | W-form | a failed save shows the banner and keeps the unsaved text |
+| 0017-17 | W-form | the edit page has the name, the template and version tags, "Cancelar" and "Salvar" |
+| 0017-17 | W-form | the edit page of an inactive record also has its "Arquivado" or "Inativo" tag (R2) |
+| 0017-18 | SB | on a narrow screen the header has "Salvar" and the way back, and no "Cancelar" |
+| 0017-19 | W-form | the way back asks before discarding changes |
+| 0017-20 | W-form | the way back with nothing typed goes to the list |
+| 0017-21 | W-form | "Cancelar" on an unchanged edit page goes to the details page |
+| 0017-21 | W-form | the way back of an unchanged edit page goes to the details page (R5) |
+| 0017-22 | W-form | while saving the header's actions are disabled and "Salvar" says so |
+| 0017-23 | W-title | a blank name shows its error in the header and takes focus |
+| 0017-24 | W-view | the fields keep the template's order, without the name |
+| 0017-25 | SB | a value is beside its label when wide and below when narrow; a long text's is always below |
+| 0017-26 | W-form | each input has its field's label as name, and icons are hidden |
+| 0017-27 | W-form | an unanswered yes/no shows "Não" |
+| 0017-28 | W-form | an address shows its seven inputs in its place |
+| 0017-29 | W-view | "Preenchimento pendente" shows in its field's row |
+| 0017-30 | W-cform | the consent checkbox comes after the last field, unchecked |
+| 0017-31 | W-form | the required note comes before the first field |
+| 0017-32 | W-view | the name is in the header and in no row |
+| 0017-33 | W-view, W-form, W-cform | while loading the header has only the way back, above skeleton rows |
+| 0017-33 | W-view, W-form, W-cform | after a load error the header has only the way back, and "Tentar novamente" loads again (§8); on the edit page it leads to the details page, also while loading (P-2) |
+| 0017-34 | W-form | on the edit page of a record not found, the way back leads to the list (P-2) |
+| 0017-34 | W-view | a 404 shows "Cadastro não encontrado." with only the way back |
+| 0017-35 | W-form | an archived template is unavailable, with only the way back |
+| 0017-36 | SB, W-form | Tab goes through the way back, name, "Cancelar", "Salvar" and first field, each with an outline (W-form: the same order on the whole page) |
+| 0017-37 | W-form | another tenant's template (404) is unavailable, and nothing of it shows |
+
+Existing tests that change. Kept under a new name: the duration and price formats in W-view, now named after
+AC-0003-46, join 24. Superseded: AC-0003-46, -97, -98 (W-view, W-cview, W-sview) and AC-0004-29 (W-cform),
+replaced by 01, 03 and 30. Reworded by §2: AC-0007-01, -02, -11 (W-title; none is named after AC-0007-04), AC-0004-33,
+-71 and AC-0005-55, -84. Same criterion, new place: the delete and status tests of W-cview and W-sview (the header
+and its menu), AC-0001-10 (the tag), AC-0003-47, -53 (P-1), -49, -90, -92.
+
+**Deferred checks.** AC-0017-09 with a real linked appointment: SPEC-0014.
+
+**Checks.** `pnpm lint && pnpm typecheck && pnpm test`, and `pnpm --filter web test:storybook`, which neither
+`pnpm test` nor CI runs: without it 07, 18 and 25 are untested.
+
+### Sequence
+
+1. Failing tests for the details page, with `SB` 07 and 25; then page frame, details page, actions (clients and
+   services).
+2. Failing tests for the form, with `SB` 18 and 36; then adapters' `toInput`, rows, header, leaving.
+3. Failing tests for the new client page; then that page and the removals, copy keys included.
+4. Screenshots in both themes at 1440 and 375 px against the Figma frames (1335:7979, 1335:8112).
+
+Commits: one `feat(web): … [SPEC-0017]` for each of steps 1 to 3. Step 4 only checks.
+
+### Risks
+
+- **Sticky in the app shell.** The story cannot show whether a parent of the real page stops the header from sticking.
+  Reading the shell, none does as long as the page frame grows with its content (Web, item 1). Check it in the running
+  app at the end of step 1, before the form is built on it.
+- **Screen sizes in browser tests.** No story sets one yet. If the Storybook test runner ignores the story's screen
+  size, AC-18 and -25 need the browser's own resize. Check with one story at the start of step 1.
+- **Wide change in old tests.** About 25 tests move to the menu or the header. Each keeps its AC number; a test may
+  only be dropped if its criterion is superseded in the list above.
+
+### New dependencies
+
+None.
 
 ## 12. Changelog
 
@@ -476,3 +657,7 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.1 | 2026-12-11 | Draft |
 | 0.2 | 2026-12-11 | Owner accepted the proposed answers to §9 Q1–Q8; the rules they support are no longer assumptions. Q9 is confirmed at approval |
 | 0.3 | 2026-12-11 | Spec review (2026-12-11), required changes 1–3: wide and narrow defined as in SPEC-0006 R10 (`depends_on` gains SPEC-0006); every rule, §8 row and criterion this spec replaces in SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0007 and draft SPEC-0014 is listed with its new wording; AC-0017-37 added for another tenant's template |
+| 1.0 | 2026-12-11 | Approved by Joao Izidoro, 2026-12-11, after the spec review and its re-check (both 2026-12-11), confirming §9 Q9. The review's non-blocking items stay follow-ups |
+| 1.1 | 2026-12-11 | Implementation plan written (§11); waiting for the owner's approval |
+| 1.2 | 2026-12-11 | Plan review (2026-12-11): the required change (the "Arquivado" / "Inativo" tag of R2 on the edit page, with its test) and all its notes applied. Nothing outside §11 changed |
+| 1.3 | 2026-12-11 | Plan approved by Joao Izidoro, 2026-12-11, after the plan review and its re-check (both 2026-12-11), with P-1 to P-3. R5 gains P-2's exception and §4.1 step 2 the hints of P-3. After the re-check, three of its small notes were added to §11 |

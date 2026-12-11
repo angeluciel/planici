@@ -3,7 +3,7 @@ id: SPEC-0003
 title: Preenchimento de cadastro a partir de modelo
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.11
+version: 1.12
 owner: Joao Izidoro
 satisfies: [RF-40, RF-41, RF-42, RN-01, RN-02, RN-20, RN-21, RNF-07]
 depends_on: [SPEC-0001, SPEC-0002]
@@ -130,27 +130,35 @@ decision, §9 Q4). A `yes_no` field is never required (SPEC-0002 R8), so having 
    the page says "Não foi possível carregar o modelo." with a retry button. _(amended by SPEC-0007 §4.1: no
    visible title; the name is the page heading input, above the subtitle, with no "*", and a visually hidden
    level-1 heading reads the typed name or "Novo cliente" / "Novo serviço")_
+   _(amended by SPEC-0017 R1, R2: the name input is in the page's header, where the template's name is a tag; no
+   subtitle)_
 3. The professional fills in the fields and presses **[Salvar]**.
 4. The page validates every field with the §3.1 rules and shows **all** errors at once, focusing the first.
    The server re-validates and returns only the first issue (`api-convention.md`, Validation).
 5. On success the system stores the record and opens its view page with the toast "Cliente cadastrado".
 6. **[Cancelar]** returns to the list. If anything was typed, it asks "Descartar cadastro?" first.
+   _(amended by SPEC-0017 R4, R5: the way back asks too, narrow screens have no [Cancelar], and an edit page leads
+   back to the record's details page)_
 7. If the save is rejected because the template was archived (409 `form.archived`) or deleted (400
    `formId.invalid`) since the page opened, the page says "Este modelo não está disponível." with a way back.
 
 ### 4.2 View a record
 1. The view page lists the fields of the record's linked version, in that version's order, as label and value.
-   Fields with no value show "—", except `yes_no` fields, which show "Não" (§3.1).
+   Fields with no value show "—", except `yes_no` fields, which show "Não" (§3.1). _(amended by SPEC-0017
+   R6: the name is the page's heading and is not listed)_
 2. Protected values show as "••••••" with a **"Mostrar"** control per field. Revealing lasts until the page is
    left (R9).
 3. The template name and "Versão N" are shown, and the name links to the template editor. If the record is on an
-   older version than the latest, the page also says "Este cadastro usa uma versão anterior do modelo".
+   older version than the latest, the page also says "Este cadastro usa uma versão anterior do modelo". _(amended
+   by SPEC-0017 R2: the name and the version are two tags in the header)_
 4. An unknown record id shows "Cadastro não encontrado." If the record cannot be loaded, the page says "Não foi
    possível carregar o cadastro." with a retry button.
 5. Once the record has loaded, the page shows the way back. On screens 768 px wide or wider, a breadcrumb above the
    header shows the pages above the record, each a link (for clients: "Clientes", to the client list), then the
    record's name as the current page. On narrower screens a **"Voltar"** link to the page above the record (for
    clients, the client list) replaces it. The loading, error and not-found states are unchanged.
+   _(amended by SPEC-0017 R1: no breadcrumb; the header's way back, named "Voltar", shows on every width and in
+   every state)_
 
 ### 4.3 Edit a record
 1. **[Editar]** opens the fill-in page pre-filled with current values. Protected values are shown in plain text.
@@ -277,10 +285,10 @@ heading input's states (blank, typed, help text, error, saving)._
 | View | empty value | "—"; a `yes_no` shows "Não" | — |
 | View | protected value hidden / shown | "••••••" + "Mostrar" / value + "Ocultar" | `{entity}.view.reveal`, `{entity}.view.hide` |
 | View | older version | "Este cadastro usa uma versão anterior do modelo" | `{entity}.view.olderVersion` |
-| View | version badge | "Modelo: <name> · Versão N" | `{entity}.view.version` |
+| View | version badge | "Modelo: <name> · Versão N" (amended by SPEC-0017 R2: two tags) | `{entity}.view.version` |
 | View | required field missing | "Preenchimento pendente" badge | `{entity}.view.missingRequired` |
-| View | loaded, 768 px or wider | Breadcrumb "Clientes › <nome>" labelled "Trilha de navegação"; the name is the current page | `clients.list.title`, `common.breadcrumb` |
-| View | loaded, narrower than 768 px | "Voltar" link to the page above the record | `{entity}.form.back` |
+| View | loaded, 768 px or wider | Breadcrumb "Clientes › <nome>" labelled "Trilha de navegação"; the name is the current page (amended by SPEC-0017 R1: no breadcrumb) | `clients.list.title`, `common.breadcrumb` |
+| View | loaded, narrower than 768 px | "Voltar" link to the page above the record (amended by SPEC-0017 R1: on every width) | `{entity}.form.back` |
 
 ## 9. Open questions
 
@@ -646,6 +654,8 @@ Given a client on version 2 of template "Ficha"
 When  the owner opens the client's view page
 Then  it shows "Modelo: Ficha · Versão 2" with copy key clients.view.version
 ```
+
+_AC-0003-46 is superseded by AC-0017-01 (amended by SPEC-0017 R2)._
 
 ```gherkin
 AC-0003-47
@@ -1032,6 +1042,8 @@ When  the owner opens the client's view page on a screen narrower than 768 px
 Then  a link with copy key clients.form.back leads to the client list
 And   the breadcrumb is not shown
 ```
+
+_AC-0003-97 and AC-0003-98 are superseded by AC-0017-03 (amended by SPEC-0017 R1)._
 
 ## 11. Implementation plan
 
@@ -1723,3 +1735,4 @@ None. Masks, CPF check digits and the DDD list are written here. next-intl, `nod
 | 1.9 | 2026-11-20 | Amendment approved by Joao Izidoro, 2026-11-20: once the record has loaded, the view page shows a breadcrumb from 768 px and a "Voltar" link below it (§4.2 item 5, §8, AC-0003-97 and -98). Both live in the shared `RecordView`, which takes the breadcrumb's links (`trail`) and the back page (`backHref`) as props (§11 point 7); `ClientViewPage` passes the client list. View page only; the edit page is unchanged. New copy key `common.breadcrumb` ("Trilha de navegação" / "Breadcrumb"). AC-0003-97 and -98 have passing W-view and W-cview tests, partly verified: jsdom applies no CSS, so which one shows at each width is a browser check (Deferred checks). Status stays Implemented |
 | 1.10 | 2026-11-25 | Service side of AC-0003-02 to -14, -17, -19, -20, -22 to -24, -26, -30 to -45, -54 to -60, -62 to -69, -71, -72, -75, -76, -79, -81, -82 and -86 to -89 verified with SPEC-0005, 2026-11-25 (`services-records.e2e-spec.ts` and `services-lifecycle.e2e-spec.ts` through `/v1/services`); with 1.8 they are verified for both entities (AC-0003-73 and -74 are client-only). This closes G-9. §11 "What SPEC-0004 and SPEC-0005 rely on" now points to SPEC-0005 R12 and §4.3 for duration and price formatting (was §4.1; SPEC-0005 G-7) |
 | 1.11 | 2026-11-25 | Amended by SPEC-0007 (approved by Joao Izidoro, 2026-11-25): the record's name is the page heading input of the fill-in and edit pages (R2, §4.1 step 2, §4.3 step 1, §8 and AC-0003-01). |
+| 1.12 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the new, details and edit pages share one header (§4.1 steps 2 and 6, §4.2 steps 1, 3 and 5, §8). AC-0003-46 is superseded by AC-0017-01, and AC-0003-97 and -98 by AC-0017-03 |
