@@ -76,5 +76,10 @@ export const LongText = meta.story({
 });
 
 export const Disabled = meta.story({
-	args: { disabled: true },
+	args: { disabled: true, leadingIcon: Plus },
+});
+
+// Every variant has the same disabled look.
+export const DisabledSecondary = meta.story({
+	args: { disabled: true, variant: "secondary", leadingIcon: Plus },
 });

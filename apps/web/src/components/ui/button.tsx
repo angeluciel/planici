@@ -4,12 +4,14 @@ import { tv, type VariantProps } from "tailwind-variants";
 export const buttonVariants = tv({
 	slots: {
 		root: [
-			"w-full flex gap-1.5 px-2 items-center rounded-sm transition-all duration-100 ease-out",
+			"group/button w-full flex gap-1.5 px-2 items-center rounded-sm transition-all duration-100 ease-out",
 			"text-center font-body-sm font-medium cursor-pointer",
+			"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focused",
+			"disabled:cursor-not-allowed disabled:border-transparent disabled:bg-background-accent-disabled",
 		],
-		leading: "",
-		label: "",
-		trailing: "",
+		leading: "shrink-0 group-disabled/button:text-icon-disabled",
+		label: "group-disabled/button:text-text-disabled",
+		trailing: "shrink-0 group-disabled/button:text-icon-disabled",
 	},
 	variants: {
 		size: {
@@ -33,23 +35,20 @@ export const buttonVariants = tv({
 			},
 			secondary: {
 				root: [
-					"group border-[1.5px] border-border",
-					"hover:border-border-bold hover:bg-surface-hovered",
-					"active:border-border-focused active:bg-surface-pressed",
+					"border-[1.5px] border-border",
+					"hover:border-border-bold hover:bg-background-accent-inverse-subtle-hovered",
+					"active:border-border-focused active:bg-background-accent-inverse-subtle-pressed",
 				],
 				label:
-					"text-icon group-hover:text-text-primary group-active:text-text-bold",
+					"text-icon group-hover/button:text-text-primary group-active/button:text-text-bold",
 				leading: "text-icon-brand",
 				trailing: "text-icon-brand",
 			},
 			subtle: {
-				root: "hover:bg-surface-hovered active:bg-surface-pressed group",
-				label:
-					"text-text-secondary group-hover:text-text-primary group-active:text-text-bold",
-				leading:
-					"text-icon-subtle group-hover:text-icon group-active:text-icon",
-				trailing:
-					"text-icon-subtle group-hover:text-icon group-active:text-icon",
+				root: "hover:bg-background-accent-inverse-subtle-hovered active:bg-background-accent-inverse-subtle-pressed",
+				label: "text-text-primary",
+				leading: "text-icon",
+				trailing: "text-icon",
 			},
 			warning: {
 				root: [
@@ -61,14 +60,14 @@ export const buttonVariants = tv({
 			},
 			danger: {
 				root: [
-					"group bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed",
+					"bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed",
 				],
 				label:
-					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 				leading:
-					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 				trailing:
-					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 			},
 		},
 	},

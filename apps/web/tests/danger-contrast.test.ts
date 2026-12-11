@@ -68,8 +68,8 @@ function tokenFor(
 
 const STATES = [
 	["idle", "", ""],
-	["hovered", "group-hover:", "hover:"],
-	["pressed", "group-active:", "active:"],
+	["hovered", "group-hover/button:", "hover:"],
+	["pressed", "group-active/button:", "active:"],
 ] as const;
 
 describe("danger button contrast", () => {
