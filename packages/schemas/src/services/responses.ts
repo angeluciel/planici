@@ -26,6 +26,10 @@ export const ServiceSummarySchema = z.object({
 	currency: z.literal(SERVICE_CURRENCY),
 	formId: z.string(),
 	formName: z.string(),
+	// SPEC-0016 R5: the template version the service is linked to, and how many
+	// of its fields are not service system fields
+	formVersion: z.number().int().positive(),
+	customFieldCount: z.number().int().nonnegative(),
 	status: ServiceStatusSchema,
 	// R11: the service's last update time
 	updatedAt: z.iso.datetime(),
@@ -33,11 +37,19 @@ export const ServiceSummarySchema = z.object({
 	hasHistory: z.boolean(),
 });
 
+// how many services of the whole list have this template (SPEC-0016 R3)
+export const ServiceFormCountSchema = z.object({
+	formId: z.uuid(),
+	count: z.number().int().positive(),
+});
+
 export const ServiceListResponseSchema = z.object({
 	services: z.array(ServiceSummarySchema),
 	nextCursor: z.string().nullable(),
 	// R11: matching services, regardless of limit and after
 	total: z.number().int().nonnegative(),
+	// only when the sort is `form`; a template with no matching service is left out
+	formCounts: z.array(ServiceFormCountSchema).optional(),
 });
 
 // GET /services/templates: the narrow chips (R14)
@@ -55,5 +67,6 @@ export const ServiceTemplateSummarySchema = z.object({
 
 export type ServiceResponse = z.infer<typeof ServiceSchema>;
 export type ServiceSummary = z.infer<typeof ServiceSummarySchema>;
+export type ServiceFormCount = z.infer<typeof ServiceFormCountSchema>;
 export type ServiceListResponse = z.infer<typeof ServiceListResponseSchema>;
 export type ServiceTemplateSummary = z.infer<typeof ServiceTemplateSummarySchema>;

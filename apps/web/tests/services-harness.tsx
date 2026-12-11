@@ -17,6 +17,7 @@
 import { getMessages } from "@planici/i18n";
 import type {
 	FormTemplate,
+	ServiceFormCount,
 	ServiceResponse,
 	ServiceSummary,
 	ServiceTemplateSummary,
@@ -200,6 +201,8 @@ export function serviceRow(
 		currency: "BRL",
 		formId: FORM_ID,
 		formName: "Serviço",
+		formVersion: 1,
+		customFieldCount: 0,
 		status: "active",
 		updatedAt: "2026-11-01T12:00:00.000Z",
 		hasHistory: false,
@@ -211,6 +214,8 @@ export type ListReply = {
 	services: ServiceSummary[];
 	nextCursor: string | null;
 	total: number;
+	// SPEC-0016 §7: only under sort `form`
+	formCounts?: ServiceFormCount[];
 };
 
 export const EMPTY_LIST: ListReply = {
@@ -224,8 +229,17 @@ export function listReply(
 	services: ServiceSummary[],
 	nextCursor: string | null = null,
 	total: number = services.length,
+	formCounts?: ServiceFormCount[],
 ): ListReply {
-	return { services, nextCursor, total };
+	return { services, nextCursor, total, ...(formCounts && { formCounts }) };
+}
+
+/** The `formCounts` of all the services that match, not just one page's. */
+export function formCountsOf(services: ServiceSummary[]): ServiceFormCount[] {
+	const counts = new Map<string, number>();
+	for (const { formId } of services)
+		counts.set(formId, (counts.get(formId) ?? 0) + 1);
+	return [...counts].map(([formId, count]) => ({ formId, count }));
 }
 
 /**
@@ -328,7 +342,7 @@ function fullService(b: Backend, row: ServiceSummary): ServiceResponse {
 
 /**
  * Serves the whole service API from `b`: list (status, formId, q, sort, limit,
- * after; cursors "c50", "c100"), the template summary, and per service the
+ * after; cursors "c50", "c100"; `formCounts` under sort `form`), the template summary, and per service the
  * read, inactivate, reactivate and delete.
  */
 export function serveBackend(b: Backend) {
@@ -362,6 +376,7 @@ export function serveBackend(b: Backend) {
 				rows.slice(start, end),
 				end < rows.length ? `c${end}` : null,
 				rows.length,
+				sort === "form" ? formCountsOf(rows) : undefined,
 			),
 		};
 	});
@@ -431,11 +446,12 @@ export function menuEntries(menu: HTMLElement): string[] {
 	);
 }
 
-/** The row (wide) or card (narrow) of a service: the list item that shows the name. */
+/** The row (wide) or card (narrow) of a service: the table row or list item that shows the name. */
 export function rowOf(name: string): HTMLElement {
-	const row = screen
-		.getAllByRole("listitem")
-		.find((r) => within(r).queryByText(name));
+	const row = [
+		...screen.queryAllByRole("row"),
+		...screen.queryAllByRole("listitem"),
+	].find((r) => within(r).queryByText(name));
 	if (!row) throw new Error(`no row for ${name}`);
 	return row;
 }
