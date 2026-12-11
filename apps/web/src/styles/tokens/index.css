@@ -314,6 +314,7 @@
 	--color-text-accent-orange-bolder: var(--text-accent-orange-bolder);
 	--color-text-status-danger: var(--text-status-danger);
 	--color-text-status-danger-bolder: var(--text-status-danger-bolder);
+	--color-text-status-danger-inverse: var(--text-status-danger-inverse);
 	--color-text-status-information: var(--text-status-information);
 	--color-text-status-information-bolder: var(--text-status-information-bolder);
 	--color-text-status-warning: var(--text-status-warning);

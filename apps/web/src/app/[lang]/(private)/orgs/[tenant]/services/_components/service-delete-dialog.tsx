@@ -7,9 +7,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SpinnerIcon } from "../../forms/_components/spinner-icon";
 
-const DANGER =
-	"w-auto bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed";
-
 // The typed-name dialog of a permanent delete (SPEC-0005 R8); the server checks
 // the name again. [Excluir] stays disabled until the typed name matches.
 export function ServiceDeleteDialog({
@@ -45,9 +42,9 @@ export function ServiceDeleteDialog({
 						onPress={onClose}
 					/>
 					<Button
-						variant="primary"
+						variant="danger"
 						text={busy ? t("delete.inProgress") : t("delete.action")}
-						className={DANGER}
+						className="w-auto"
 						leadingIcon={busy ? SpinnerIcon : undefined}
 						disabled={!canDelete}
 						aria-busy={busy}

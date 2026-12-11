@@ -19,9 +19,6 @@ import { SpinnerIcon } from "../../forms/_components/spinner-icon";
 type Busy = "inactivate" | "reactivate" | "delete" | null;
 type OpenDialog = "inactivate" | "delete" | null;
 
-const DANGER =
-	"w-auto bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed";
-
 // Status and delete actions on a client's view page (SPEC-0004 §4.4, §4.5),
 // rendered through RecordView's `actions` (G-1). `reload` re-reads the client.
 export function ClientActions({
@@ -184,13 +181,13 @@ export function ClientActions({
 								onPress={close}
 							/>
 							<Button
-								variant="primary"
+								variant="danger"
 								text={
 									busy === "delete"
 										? t("delete.inProgress")
 										: t("delete.action")
 								}
-								className={DANGER}
+								className="w-auto"
 								leadingIcon={busy === "delete" ? SpinnerIcon : undefined}
 								disabled={!canDelete}
 								aria-busy={busy === "delete"}

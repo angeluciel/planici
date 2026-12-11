@@ -64,11 +64,11 @@ export const buttonVariants = tv({
 					"group bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed",
 				],
 				label:
-					"text-text-bold group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
 				leading:
-					"text-text-bold group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
 				trailing:
-					"text-text-bold group-hover:text-text-inverse group-active:text-text-inverse",
+					"text-text-status-danger-inverse group-hover:text-text-inverse group-active:text-text-inverse",
 			},
 		},
 	},

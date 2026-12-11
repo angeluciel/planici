@@ -174,9 +174,9 @@ export function DeleteDialog({
 					)}
 					{confirmStep && (
 						<Button
-							variant="primary"
+							variant="danger"
 							text={t("actions.delete")}
-							className="w-auto bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed"
+							className="w-auto"
 							leadingIcon={busy === "delete" ? SpinnerIcon : undefined}
 							disabled={!canDelete}
 							aria-busy={busy === "delete"}
