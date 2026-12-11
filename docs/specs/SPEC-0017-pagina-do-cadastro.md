@@ -3,7 +3,7 @@ id: SPEC-0017
 title: Página do cadastro
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.4
 owner: Joao Izidoro
 satisfies: [RF-40, RF-41, RF-42, RN-02, RN-20, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0007]
@@ -661,3 +661,4 @@ None.
 | 1.1 | 2026-12-11 | Implementation plan written (§11); waiting for the owner's approval |
 | 1.2 | 2026-12-11 | Plan review (2026-12-11): the required change (the "Arquivado" / "Inativo" tag of R2 on the edit page, with its test) and all its notes applied. Nothing outside §11 changed |
 | 1.3 | 2026-12-11 | Plan approved by Joao Izidoro, 2026-12-11, after the plan review and its re-check (both 2026-12-11), with P-1 to P-3. R5 gains P-2's exception and §4.1 step 2 the hints of P-3. After the re-check, three of its small notes were added to §11 |
+| 1.4 | 2026-12-11 | Implemented: AC-0017-01 to -37, each tested, reviewed on 2026-12-11 with no blocking items. AC-0017-09 with a real linked appointment is left for SPEC-0014. Beyond the plan: the consent checkbox lines up with the rows, and after a save refused because the template or the record is gone the way back works (it did nothing before). Waiting for the owner to accept it in the running app |
