@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
-// Help or error line under an input that has none of its own (Select, address).
-// Same look as the hint of `Input`.
+// Help or error line under the heading input, which has none of its own. Same
+// look as the hint of `Input`.
 export function FieldMessage({
 	id,
 	message,
