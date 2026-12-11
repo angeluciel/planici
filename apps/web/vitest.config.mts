@@ -1,6 +1,9 @@
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import react from "@vitejs/plugin-react";
+import { playwright } from "@vitest/browser-playwright";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -22,23 +25,7 @@ export default defineConfig({
 			),
 		},
 	},
-	// SPEC-0013 R-3, P-14: .mdx fixtures compile with the same plugins the build uses (next.config.ts).
-	plugins: [
-		tsconfigPaths(),
-		{
-			enforce: "pre",
-			...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] }),
-		},
-		react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
-	],
 	test: {
-		environment: "jsdom",
-		include: ["tests/**/*.test.{ts,tsx}"],
-		setupFiles: ["./tests/setup.ts"],
-		clearMocks: true,
-		// next-intl imports `next/server` without an extension; inlining lets the real
-		// middleware and navigation load in tests (SPEC-0013 legal-proxy.test.ts).
-		server: { deps: { inline: ["next-intl"] } },
 		coverage: {
 			provider: "v8",
 			// @planici/schemas is aliased to its source above, so the web tests exercise it too.
@@ -58,5 +45,46 @@ export default defineConfig({
 				],
 			],
 		},
+		projects: [
+			{
+				extends: true,
+				// SPEC-0013 R-3, P-14: .mdx fixtures compile with the same plugins the build uses (next.config.ts).
+				plugins: [
+					tsconfigPaths(),
+					{
+						enforce: "pre",
+						...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] }),
+					},
+					react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
+				],
+				test: {
+					name: "unit",
+					environment: "jsdom",
+					include: ["tests/**/*.test.{ts,tsx}"],
+					setupFiles: ["./tests/setup.ts"],
+					clearMocks: true,
+					// next-intl imports `next/server` without an extension; inlining lets the real
+					// middleware and navigation load in tests (SPEC-0013 legal-proxy.test.ts).
+					server: { deps: { inline: ["next-intl"] } },
+				},
+			},
+			{
+				extends: true,
+				plugins: [
+					storybookTest({
+						configDir: path.join(import.meta.dirname, ".storybook"),
+					}),
+				],
+				test: {
+					name: "storybook",
+					browser: {
+						enabled: true,
+						headless: true,
+						provider: playwright({}),
+						instances: [{ browser: "chromium" }],
+					},
+				},
+			},
+		],
 	},
 });
