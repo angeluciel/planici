@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import preview from "../../../.storybook/preview";
 import { Button } from "./button";
+import { Illustration } from "./illustration";
 import { StateMessage } from "./state-message";
 
 const meta = preview.meta({
@@ -16,6 +17,7 @@ const meta = preview.meta({
 
 export const Empty = meta.story({
 	args: {
+		illustration: <Illustration name="rocket" />,
 		hint: "Cadastre os serviços que você oferece para usá-los na agenda.",
 		action: (
 			<Button
@@ -31,6 +33,7 @@ export const Empty = meta.story({
 export const LoadError = meta.story({
 	args: {
 		alert: true,
+		illustration: <Illustration name="rocket-crash" />,
 		title: "Não foi possível carregar os serviços",
 		hint: "Verifique sua internet e tente de novo.",
 		action: (
