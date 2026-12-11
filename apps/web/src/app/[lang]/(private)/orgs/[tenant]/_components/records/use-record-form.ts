@@ -45,7 +45,7 @@ import { remapValues } from "./remap-values";
 // template or record, the typed values (react-hook-form), validation with the
 // shared schemas through zodResolver, the save and every rejected save.
 
-/** Inputs the entity adds above [Salvar], e.g. SPEC-0004's consent checkbox. */
+/** Inputs the entity adds after the last field, e.g. SPEC-0004's consent checkbox. */
 export type ExtraFields = {
 	// typed values at load, keyed by the request attribute
 	initial: Record<string, unknown>;
@@ -103,6 +103,8 @@ export type Load =
 			revision: number | null;
 			// the stored name of the record being edited (SPEC-0007 R5); null on create
 			storedTitle: string | null;
+			// whether the record being edited is archived or inactive
+			inactive: boolean;
 	  };
 
 const NOT_FOUND = /\.not-found$/;
@@ -162,8 +164,11 @@ function buildDraft(
 	for (const field of fields) {
 		if (field.systemKey !== null) {
 			const config = adapter.systemFields[field.systemKey];
-			if (config)
-				draft.system[config.attribute] = record?.[config.attribute] ?? null;
+			if (config) {
+				const stored = record?.[config.attribute] ?? "";
+				draft.system[config.attribute] =
+					stored !== "" && config.toInput ? config.toInput(stored) : stored;
+			}
 			continue;
 		}
 		draft.values[field.id] = valueToInput(
@@ -281,7 +286,8 @@ export function useRecordForm(props: Readonly<RecordFormProps>) {
 	});
 	const { control, formState, getValues, reset, setValue, setError } = form;
 	const { errors } = formState;
-	const dirty = formState.isDirty;
+	// with nothing on the page there is nothing to discard
+	const dirty = load.status === "ready" && formState.isDirty;
 	const draft = (useWatch({ control }) ?? {}) as Partial<Draft>;
 
 	// what the effects and handlers read, so they do not depend on re-created props
@@ -325,6 +331,7 @@ export function useRecordForm(props: Readonly<RecordFormProps>) {
 			fields: loaded.fields,
 			revision: loaded.record?.revision ?? null,
 			storedTitle: typeof stored === "string" ? stored : null,
+			inactive: loaded.record?.status === "inactive",
 		};
 	}, []);
 
@@ -598,10 +605,14 @@ export function useRecordForm(props: Readonly<RecordFormProps>) {
 		await form.handleSubmit(onValid, onInvalid)();
 	};
 
+	// where [Cancelar] and the way back lead (SPEC-0017 R5)
+	const leaveHref =
+		props.mode === "edit" && load.status !== "notFound"
+			? adapter.viewHref(props.recordId)
+			: adapter.listHref;
+
 	const cancel = () =>
-		guard.requestLeave(() =>
-			guard.navigate((how) => router[how](adapter.listHref)),
-		);
+		guard.requestLeave(() => guard.navigate((how) => router[how](leaveHref)));
 
 	// each child of system, values and extra is one invalid input
 	const invalidCount =
@@ -618,6 +629,9 @@ export function useRecordForm(props: Readonly<RecordFormProps>) {
 		} as Draft,
 		banner,
 		saving,
+		// whether a value differs from what the page opened with (SPEC-0017 R3)
+		unsaved: dirty,
+		leaveHref,
 		guard,
 		summaryCount: summary ? invalidCount : 0,
 		error: (key: string) =>

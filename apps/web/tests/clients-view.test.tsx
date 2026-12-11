@@ -1,9 +1,10 @@
 // W-cview: SPEC-0004 AC-0004-14 (the dialog), -33 (partly), -64 to -70, -71
-// (partly), AC-0002-23 (masked through protected-value) and SPEC-0003
-// AC-0003-97 and -98 (partly: the client page's trail and back link). The view page runs
-// with the real client adapter and ClientActions; the BFF is faked by
+// (partly), AC-0002-23 (masked through protected-value) and SPEC-0017
+// AC-0017-03, -06, -08 to -11 (the header's actions and its way back). The view
+// page runs with the real client adapter and ClientActions; the BFF is faked by
 // clients-harness. -33 and -71 are partly verified: no linked appointment
-// exists, so `hasHistory` comes from the faked read (plan G-2).
+// exists, so `hasHistory` comes from the faked read (plan G-2). "Excluir" is in
+// the header's menu (SPEC-0017 R4), disabled with the hint when there is history.
 import type { ClientResponse } from "@planici/schemas";
 import {
 	cleanup,
@@ -24,15 +25,19 @@ import {
 	navigatedTo,
 	never,
 	on,
+	openRecordMenu,
+	pageHeader,
+	recordMenuItems,
 	renderApp,
 	resetApi,
+	restoreClientsScreen,
 	serveClient,
 	serveVersion,
+	setClientsScreen,
 	setRoute,
 	stubFetch,
 	systemFieldsOf,
 	TENANT,
-	tCommon,
 	tc,
 } from "./clients-harness";
 
@@ -56,6 +61,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	restoreClientsScreen();
 	vi.unstubAllGlobals();
 });
 
@@ -97,8 +103,12 @@ async function confirmInactivate() {
 	);
 }
 
+/** "Excluir" in the header's menu. */
 async function openDeleteDialog() {
-	press(screen.getByRole("button", { name: tc("delete.action") }));
+	await openRecordMenu("clients");
+	fireEvent.click(
+		await screen.findByRole("menuitem", { name: tc("delete.action") }),
+	);
 	const dialog = await screen.findByRole("dialog");
 	const typed = within(dialog).getByLabelText(tc("delete.confirmLabel"));
 	const confirm = () =>
@@ -171,7 +181,7 @@ describe("Delete dialog", () => {
 		expect(post("delete")).toHaveLength(1);
 	});
 
-	it("AC-0004-71 (partly) closes the dialog and reloads, offering only Inativar with the hint, after 409 client.has-history", async () => {
+	it("AC-0004-71 (partly) closes the dialog and reloads, offering Inativar and Excluir disabled with the hint, after 409 client.has-history", async () => {
 		const box = { current: client({ hasHistory: false }) };
 		await openView(box);
 		on("POST", `${clientPath()}/delete`, {
@@ -185,21 +195,107 @@ describe("Delete dialog", () => {
 
 		press(confirm());
 
-		await screen.findByText(tc("delete.hasHistory"));
-		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(button(tc("delete.action"))).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() =>
+			expect(callsTo("GET", clientPath()).length).toBeGreaterThanOrEqual(2),
+		);
+		await openRecordMenu("clients");
+		const item = await screen.findByRole("menuitem", {
+			name: tc("delete.action"),
+			description: tc("delete.hasHistory"),
+		});
+		expect(item.getAttribute("aria-disabled")).toBe("true");
 		expect(button(tc("inactivate.action"))).toBeTruthy();
-		expect(callsTo("GET", clientPath()).length).toBeGreaterThanOrEqual(2);
 	});
 });
 
 describe("Delete offer", () => {
-	it("AC-0004-33 (partly) offers no Excluir and shows Inativar with the hint when the client has history", async () => {
+	it("AC-0004-33 (partly) offers Inativar, and Excluir disabled with the hint, when the client has history", async () => {
 		await openView({ current: client({ hasHistory: true }) });
 
-		expect(screen.getByText(tc("delete.hasHistory"))).toBeTruthy();
-		expect(button(tc("delete.action"))).toBeNull();
+		await openRecordMenu("clients");
+
+		const item = await screen.findByRole("menuitem", {
+			name: tc("delete.action"),
+			description: tc("delete.hasHistory"),
+		});
+		expect(item.getAttribute("aria-disabled")).toBe("true");
 		expect(button(tc("inactivate.action"))).toBeTruthy();
+	});
+});
+
+// ------------------------------------------------- header (SPEC-0017 R1, R4)
+
+describe("Header actions", () => {
+	it("AC-0017-06 an inactive client shows 'Inativo' and 'Reativar', and no 'Inativar'", async () => {
+		await openView({ current: client({ status: "inactive" }) });
+
+		const header = pageHeader();
+		expect(within(header).getByText(tc("list.inactiveBadge"))).toBeTruthy();
+		expect(tc("list.inactiveBadge")).toBe("Inativo");
+		expect(button(tc("reactivate.action"), header)).toBeTruthy();
+		expect(button(tc("inactivate.action"))).toBeNull();
+	});
+
+	it("AC-0017-08 the menu offers only 'Excluir', which opens the typed-name dialog", async () => {
+		await openView({ current: client() });
+
+		const menu = await openRecordMenu("clients");
+
+		expect(recordMenuItems(menu)).toEqual([tc("delete.action")]);
+		fireEvent.click(
+			within(menu).getByRole("menuitem", { name: tc("delete.action") }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			within(dialog).getByLabelText(tc("delete.confirmLabel")),
+		).toBeTruthy();
+	});
+
+	it("AC-0017-09 with history 'Excluir' is disabled and described by the hint", async () => {
+		await openView({ current: client({ hasHistory: true }) });
+
+		await openRecordMenu("clients");
+
+		const item = await screen.findByRole("menuitem", {
+			name: tc("delete.action"),
+			description: tc("delete.hasHistory"),
+		});
+		expect(item.getAttribute("aria-disabled")).toBe("true");
+		fireEvent.click(item);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("AC-0017-10 on a narrow screen the menu offers 'Inativar' and 'Excluir', and the header 'Editar' but not 'Inativar'", async () => {
+		setClientsScreen("narrow");
+		await openView({ current: client() });
+
+		const header = pageHeader();
+		expect(
+			within(header).getByRole("link", { name: tc("form.edit") }),
+		).toBeTruthy();
+		expect(button(tc("inactivate.action"), header)).toBeNull();
+		const menu = await openRecordMenu("clients");
+		expect(recordMenuItems(menu)).toEqual([
+			tc("inactivate.action"),
+			tc("delete.action"),
+		]);
+	});
+
+	it("AC-0017-11 'Inativar' in the narrow menu asks for confirmation", async () => {
+		setClientsScreen("narrow");
+		await openView({ current: client() });
+		const menu = await openRecordMenu("clients");
+
+		fireEvent.click(
+			within(menu).getByRole("menuitem", { name: tc("inactivate.action") }),
+		);
+
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			within(dialog).getByText(tc("inactivate.confirm", { name: "Ana Souza" })),
+		).toBeTruthy();
+		expect(post("inactivate")).toHaveLength(0);
 	});
 });
 
@@ -312,29 +408,17 @@ describe("Protected value", () => {
 	});
 });
 
-// ----------------------------------------------------- way back (SPEC-0003 §4.2)
+// ------------------------------------------------------------------ way back
 
 describe("Way back", () => {
-	const LIST = `/orgs/${TENANT}/clients`;
-
-	it("AC-0003-97 (partly) links the breadcrumb to the client list with clients.list.title, then shows the client's name", async () => {
-		const box = { current: client() };
-		await openView(box);
-
-		const nav = screen.getByRole("navigation", {
-			name: tCommon("breadcrumb"),
-		});
-		const link = within(nav).getByRole("link", { name: tc("list.title") });
-		expect(link.getAttribute("href")).toBe(LIST);
-		expect(
-			within(nav).getByText(box.current.name).getAttribute("aria-current"),
-		).toBe("page");
-	});
-
-	it("AC-0003-98 (partly) links Voltar to the client list", async () => {
+	it("AC-0017-03 links Voltar, in the header, to the client list, with no breadcrumb", async () => {
 		await openView({ current: client() });
 
-		const back = screen.getByRole("link", { name: tc("form.back") });
-		expect(back.getAttribute("href")).toBe(LIST);
+		const back = within(pageHeader()).getByRole("link", {
+			name: tc("form.back"),
+		});
+
+		expect(back.getAttribute("href")).toBe(`/orgs/${TENANT}/clients`);
+		expect(screen.queryAllByRole("navigation")).toHaveLength(0);
 	});
 });

@@ -21,8 +21,8 @@ export function RecordHeader({
 	actions,
 }: Readonly<{
 	entity: string;
-	// the page to go back to, or what to do instead (ask before leaving)
-	back: string | (() => void);
+	// the page to go back to
+	back: string;
 	// `RecordHeading`, or the heading input
 	title?: ReactNode;
 	tags?: ReactNode;
@@ -31,27 +31,13 @@ export function RecordHeader({
 	actions?: ReactNode;
 }>) {
 	const t = useTranslations(`${entity}.form`);
-	const icon = (
-		<ChevronLeftIcon aria-hidden="true" className="size-5 rtl:rotate-180" />
-	);
 	const hasInfo = tags !== undefined || unsaved !== undefined;
 
 	return (
 		<header className="sticky top-0 z-30 flex min-h-15 w-full flex-wrap items-center gap-x-1 gap-y-1 border-border border-b bg-surface-sunken py-2 pr-4 pl-1 md:flex-nowrap md:gap-x-3 md:px-8 md:py-3">
-			{typeof back === "string" ? (
-				<Link href={back} aria-label={t("back")} className={BACK}>
-					{icon}
-				</Link>
-			) : (
-				<button
-					type="button"
-					aria-label={t("back")}
-					onClick={back}
-					className={BACK}
-				>
-					{icon}
-				</button>
-			)}
+			<Link href={back} aria-label={t("back")} className={BACK}>
+				<ChevronLeftIcon aria-hidden="true" className="size-5 rtl:rotate-180" />
+			</Link>
 
 			{title && (
 				<div className="min-w-0 flex-1 md:max-w-1/2 md:flex-none">{title}</div>

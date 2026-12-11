@@ -1,7 +1,14 @@
-// W-cform: SPEC-0004 AC-0004-04 (toast + view), -29, -30, -31, -57 and AC-0001-10
-// (/clients/new?form=<id> mounts the fill-in form). The pages run with the real
+// W-cform: SPEC-0004 AC-0004-04 (toast + view), -30, -31, -57, AC-0001-10
+// (/clients/new?form=<id> mounts the fill-in form) and SPEC-0017 AC-0017-15 (phone),
+// -30 and -33 (the header of the new client page while its consent text loads). The pages run with the real
 // client adapter; the BFF is faked by clients-harness.
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClientEditPage } from "@/app/[lang]/(private)/orgs/[tenant]/clients/_components/client-edit-page";
 import { NewClientPage } from "@/app/[lang]/(private)/orgs/[tenant]/clients/_components/new-client-page";
@@ -13,9 +20,12 @@ import {
 	describedText,
 	entityTemplate,
 	FORM_ID,
+	field,
 	labelRe,
 	navigatedTo,
+	never,
 	on,
+	pageHeader,
 	renderApp,
 	resetApi,
 	serveConsent,
@@ -24,6 +34,7 @@ import {
 	setRoute,
 	stubFetch,
 	systemFieldsOf,
+	TENANT,
 	tc,
 	tValidation,
 } from "./clients-harness";
@@ -95,16 +106,63 @@ describe("Fill-in page of a new client", () => {
 		expect(callsTo("GET", `/api/forms/${FORM_ID}`).length).toBeGreaterThan(0);
 	});
 
-	it("AC-0004-29 shows an unchecked consent checkbox with the attestation text above Salvar", async () => {
-		await openNew();
+	it("AC-0017-30 shows an unchecked consent checkbox with the attestation text after the last field", async () => {
+		const profissao = field({ label: "Profissão", type: "text" });
+		const objetivo = field({ label: "Objetivo", type: "long_text" });
+		serveTemplateOf(entityTemplate("clients", [profissao, objetivo]));
+		serveConsent(CONSENT_TEXT);
+		renderApp(<NewClientPage />);
+		await screen.findByLabelText(labelRe("Nome completo"));
 
 		const box = await screen.findByRole("checkbox", { name: CONSENT_TEXT });
+
 		expect((box as HTMLInputElement).checked).toBe(false);
-		// the box comes before the save button in the page
 		expect(
-			box.compareDocumentPosition(saveButton()) &
+			input("Objetivo").compareDocumentPosition(box) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
+		expect(tc("form.consent")).toBe(CONSENT_TEXT);
+	});
+
+	it("AC-0017-33 (client form) while the consent text loads the header has only the way back, above skeleton rows", async () => {
+		serveTemplateOf(entityTemplate("clients", []));
+		on("GET", "/api/clients/consent", never);
+
+		renderApp(<NewClientPage />);
+
+		const marker = await screen.findByText(tc("form.loading"));
+		const header = pageHeader();
+		const links = within(header).getAllByRole("link");
+		expect(links.map((l) => l.getAttribute("href"))).toEqual([
+			`/orgs/${TENANT}/clients`,
+		]);
+		expect(
+			within(header).getByRole("link", { name: tc("form.back") }),
+		).toBeTruthy();
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		expect(header.contains(marker)).toBe(false);
+		expect(
+			header.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("AC-0017-33 (client form) after the consent text fails to load the header has only the way back, and Tentar novamente loads again", async () => {
+		serveTemplateOf(entityTemplate("clients", []));
+		on("GET", "/api/clients/consent", {
+			status: 500,
+			body: { error: "unexpected" },
+		});
+		renderApp(<NewClientPage />);
+		await screen.findByText(tc("form.loadError"));
+		const header = pageHeader();
+		expect(within(header).getAllByRole("link")).toHaveLength(1);
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		serveConsent(CONSENT_TEXT);
+
+		fireEvent.click(screen.getByRole("button", { name: tc("form.retry") }));
+
+		await screen.findByLabelText(labelRe("Nome completo"));
+		expect(callsTo("GET", "/api/clients/consent")).toHaveLength(2);
 	});
 
 	it("AC-0004-30 shows the inline consent error and sends no request when Salvar is pressed with the box unchecked", async () => {
@@ -274,5 +332,45 @@ describe("Edit page of an existing client", () => {
 		expect(titleInput().getAttribute("aria-invalid")).toBe("true");
 		expect(h1s().map((e) => e.textContent)).toEqual(["Ana Souza"]);
 		expect(callsTo("PATCH", clientPath(c.id))).toHaveLength(0);
+	});
+
+	it("SPEC-0017 §4.1 step 2: an empty e-mail and phone hint their formats", async () => {
+		await openNew();
+
+		expect(input("E-mail").placeholder).toBe(tc("form.placeholder.email"));
+		expect(input("Telefone").placeholder).toBe("(11) 90000-0000");
+	});
+
+	it("AC-0017-15 typing the phone back, as the page showed it, removes the unsaved text", async () => {
+		const c = client({ phone: "11987654321" });
+		serveVersion(c.form.version, systemFieldsOf("clients"));
+		on("GET", clientPath(c.id), { status: 200, body: c });
+		serveConsent(CONSENT_TEXT);
+		renderApp(<ClientEditPage clientId={c.id} />);
+		await screen.findByLabelText(labelRe("Nome completo"));
+		const opened = input("Telefone").value;
+		expect(opened).not.toBe("");
+		expect(screen.queryByText(tc("form.unsaved"))).toBeNull();
+
+		typeInto("Telefone", "(11) 9");
+		expect(screen.getByText(tc("form.unsaved"))).toBeTruthy();
+		typeInto("Telefone", opened);
+
+		expect(screen.queryByText(tc("form.unsaved"))).toBeNull();
+	});
+
+	it("AC-0017-15 clearing a phone typed into an empty one removes the unsaved text", async () => {
+		const c = client({ phone: null });
+		serveVersion(c.form.version, systemFieldsOf("clients"));
+		on("GET", clientPath(c.id), { status: 200, body: c });
+		serveConsent(CONSENT_TEXT);
+		renderApp(<ClientEditPage clientId={c.id} />);
+		await screen.findByLabelText(labelRe("Nome completo"));
+
+		typeInto("Telefone", "(11) 9");
+		expect(screen.getByText(tc("form.unsaved"))).toBeTruthy();
+		typeInto("Telefone", "");
+
+		expect(screen.queryByText(tc("form.unsaved"))).toBeNull();
 	});
 });

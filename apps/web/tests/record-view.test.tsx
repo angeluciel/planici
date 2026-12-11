@@ -1,7 +1,8 @@
-// W-view: SPEC-0003 AC-0003-15, -16 (view part), -18, -25, -27, -29, -46, -50, -52,
-// -70, -84, -85, -92, -95, -96, -97 and -98 (partly: jsdom applies no CSS, so the
-// width split is a browser check) and the option-removal support check. Run for
-// `clients` and `services`. The version read goes through forms-harness; the
+// W-view: SPEC-0003 AC-0003-15, -16 (view part), -18, -25, -27, -29, -50, -52,
+// -70, -84, -85, -92, -95, -96 and the option-removal support check, and
+// SPEC-0017 AC-0017-01 to -04, -24, -29, -32 to -34 (the header and the fields of
+// the details page; jsdom applies no CSS, so what depends on layout is a
+// Storybook check). Run for `clients` and `services`. The version read goes through forms-harness; the
 // record read goes through the fake RecordAdapter of record-harness.
 import {
 	cleanup,
@@ -25,17 +26,19 @@ import {
 	formatDuration,
 	formatPrice,
 	never,
+	pageHeader,
 	pageText,
 	RECORD_ID,
 	record,
 	renderApp,
 	resetApi,
+	restoreScreen,
 	serveVersion,
 	setRoute,
+	setScreen,
 	stubFetch,
 	systemFieldsOf,
 	TENANT,
-	tCommon,
 } from "./record-harness";
 
 vi.mock("axios", async (importOriginal) => {
@@ -58,29 +61,19 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	restoreScreen();
 	vi.unstubAllGlobals();
 });
 
 // ------------------------------------------------------------------ helpers
 
 const MASK = "••••••";
-// the breadcrumb link an entity page would pass, e.g. "Clientes"
-const TRAIL_LABEL = "Lista de cadastros";
 
 type Fields = ReturnType<typeof systemFieldsOf>;
 type ViewProps = ComponentProps<typeof RecordView>;
 
-/** The view with a one-link trail and a back link, both to the adapter's list. */
 function viewOf(h: FakeAdapter, extra: Partial<ViewProps> = {}) {
-	return (
-		<RecordView
-			adapter={h.adapter}
-			recordId={RECORD_ID}
-			trail={[{ label: TRAIL_LABEL, href: h.adapter.listHref }]}
-			backHref={h.adapter.listHref}
-			{...extra}
-		/>
-	);
+	return <RecordView adapter={h.adapter} recordId={RECORD_ID} {...extra} />;
 }
 let shownLabels: string[] = [];
 
@@ -126,8 +119,9 @@ async function openView(
 	h.state.read = async () => ({ ok: true, record: rec });
 	shownLabels = fields.map((f) => f.label);
 	renderApp(viewOf(h, extra));
+	// the name is in the header, not in a row (AC-0017-32): wait for the next field
 	await screen.findByText(
-		new RegExp(`^${escapeRe(ENTITY[entity].systemLabels[0])}(:|$)`),
+		new RegExp(`^${escapeRe(ENTITY[entity].systemLabels[1])}(:|$)`),
 	);
 }
 
@@ -250,27 +244,6 @@ describe.each(ENTITIES)("W-view (%s)", (entity) => {
 		);
 	});
 
-	it("AC-0003-46 shows the template name and version, with the name linking to the template editor", async () => {
-		const rec = record(entity, {
-			form: {
-				id: FORM_ID,
-				name: "Ficha",
-				version: 2,
-				latestVersion: 2,
-				status: "active",
-			},
-		});
-
-		await openView(entity, h, rec, sys);
-
-		expect(pageText()).toContain(
-			tr("view.version", { name: "Ficha", version: 2 }),
-		);
-		const link = screen.getByRole("link", { name: "Ficha" });
-		expect(link.getAttribute("href")).toContain(`/forms/${FORM_ID}`);
-		expect(pageText()).not.toContain(tr("view.olderVersion"));
-	});
-
 	it("AC-0003-50 says the record was not found for an unknown record id", async () => {
 		// the default fake read answers with the entity's 404 key
 		renderApp(viewOf(h));
@@ -291,7 +264,7 @@ describe.each(ENTITIES)("W-view (%s)", (entity) => {
 		fireEvent.click(screen.getByRole("button", { name: tr("form.retry") }));
 
 		await screen.findByText(
-			new RegExp(`^${escapeRe(ENTITY[entity].systemLabels[0])}(:|$)`),
+			new RegExp(`^${escapeRe(ENTITY[entity].systemLabels[1])}(:|$)`),
 		);
 		expect(h.log.reads).toHaveLength(2);
 		expect(screen.queryByText(tr("view.loadError"))).toBeNull();
@@ -413,7 +386,7 @@ describe.each(ENTITIES)("W-view (%s)", (entity) => {
 });
 
 describe("W-view (services) system field formats", () => {
-	it("AC-0003-46 (services format) shows duration and price through the system formatters, never raw", async () => {
+	it("AC-0017-24 keeps the duration and price formats of the system formatters, never raw", async () => {
 		const h = fakeAdapter("services");
 		const sys = systemFieldsOf("services");
 		const rec = record("services", { durationMinutes: 90, priceCents: 15000 });
@@ -431,7 +404,7 @@ describe("W-view (services) system field formats", () => {
 	});
 });
 
-describe.each(ENTITIES)("W-view way back (%s)", (entity) => {
+describe.each(ENTITIES)("W-view header (%s)", (entity) => {
 	const tr = ENTITY[entity].tr;
 	let h: FakeAdapter;
 	let sys: Fields;
@@ -439,41 +412,184 @@ describe.each(ENTITIES)("W-view way back (%s)", (entity) => {
 		h = fakeAdapter(entity);
 		sys = systemFieldsOf(entity);
 	});
-	const breadcrumb = () =>
-		screen.queryByRole("navigation", { name: tCommon("breadcrumb") });
+	const name = () => String(record(entity).name);
+	const labels = (selector: string) =>
+		Array.from(document.querySelectorAll(selector)).map((el) =>
+			(el.textContent ?? "").trim(),
+		);
+	const noNavigation = () => screen.queryAllByRole("navigation");
 
-	it("AC-0003-97 (partly) shows a breadcrumb with the trail's links, then the record's name as the current page", async () => {
-		await openView(entity, h, record(entity, { name: "Ana Souza" }), sys);
+	it("AC-0017-01 the header shows the name as the only level-1 heading, and the template and version tags", async () => {
+		await openView(entity, h, record(entity), sys);
 
-		const nav = breadcrumb();
-		if (!nav) throw new Error("No breadcrumb navigation");
-		const link = within(nav).getByRole("link", { name: TRAIL_LABEL });
-		expect(link.getAttribute("href")).toBe(h.adapter.listHref);
-		const current = within(nav).getByText("Ana Souza");
-		expect(current.getAttribute("aria-current")).toBe("page");
+		const headings = screen.getAllByRole("heading", { level: 1 });
+		expect(headings).toHaveLength(1);
+		expect(headings[0]?.textContent).toBe(name());
+		const header = pageHeader();
+		expect(header.contains(headings[0] as Element)).toBe(true);
+		expect(within(header).getByRole("link", { name: "Ficha" })).toBeTruthy();
 		expect(
-			within(nav).queryByRole("link", { name: tr("form.back") }),
-		).toBeNull();
+			within(header).getByText(tr("view.versionTag", { version: 1 })),
+		).toBeTruthy();
+		expect(tr("view.versionTag", { version: 1 })).toBe("Versão 1");
 	});
 
-	it("AC-0003-98 (partly) shows a Voltar link to `backHref`, outside the breadcrumb", async () => {
-		const backHref = `/orgs/${TENANT}/elsewhere`;
+	it("AC-0017-02 the template tag links to the template's editor", async () => {
+		await openView(entity, h, record(entity), sys);
 
-		await openView(entity, h, record(entity, { name: "Ana Souza" }), sys, {
-			backHref,
+		const tag = within(pageHeader()).getByRole("link", { name: "Ficha" });
+
+		expect(tag.getAttribute("href")).toBe(`/orgs/${TENANT}/forms/${FORM_ID}`);
+	});
+
+	it("AC-0017-03 Voltar leads to the list and there is no breadcrumb, wide", async () => {
+		setScreen("wide");
+		await openView(entity, h, record(entity), sys);
+
+		const back = within(pageHeader()).getByRole("link", {
+			name: tr("form.back"),
 		});
 
-		const back = screen.getByRole("link", { name: tr("form.back") });
-		expect(back.getAttribute("href")).toBe(backHref);
-		expect(breadcrumb()?.contains(back)).toBe(false);
+		expect(back.getAttribute("href")).toBe(h.adapter.listHref);
+		expect(noNavigation()).toHaveLength(0);
+		expect(screen.getAllByRole("link", { name: tr("form.back") })).toHaveLength(
+			1,
+		);
 	});
 
-	it("AC-0003-97 (partly) shows no breadcrumb when the record is not found", async () => {
+	it("AC-0017-03 Voltar leads to the list and there is no breadcrumb, narrow", async () => {
+		setScreen("narrow");
+		await openView(entity, h, record(entity), sys);
+
+		const back = within(pageHeader()).getByRole("link", {
+			name: tr("form.back"),
+		});
+
+		expect(back.getAttribute("href")).toBe(h.adapter.listHref);
+		expect(noNavigation()).toHaveLength(0);
+		expect(screen.getAllByRole("link", { name: tr("form.back") })).toHaveLength(
+			1,
+		);
+	});
+
+	it("AC-0017-04 a record on version 1 shows 'Versão 1' and the older-version notice below the header", async () => {
+		await openView(entity, h, olderVersion(record(entity)), sys);
+
+		const header = pageHeader();
+		expect(within(header).getByText("Versão 1")).toBeTruthy();
+		const notice = screen.getByText(tr("view.olderVersion"));
+		expect(header.contains(notice)).toBe(false);
+		expect(
+			header.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("AC-0017-24 the fields keep the template's order, without the name", async () => {
+		const regiao = field({
+			label: "Região do corpo",
+			type: "select",
+			options: [{ id: "opt-costas", label: "Costas" }],
+		});
+		const cuidados = field({ label: "Cuidados", type: "long_text" });
+		const avaliacao = field({ label: "Avaliação", type: "yes_no" });
+		const fields = [...sys, regiao, cuidados, avaliacao];
+
+		await openView(entity, h, record(entity), fields);
+
+		expect(document.querySelectorAll("dl")).toHaveLength(1);
+		expect(labels("dt")).toEqual([...fields.slice(1).map((f) => f.label)]);
+		expect(document.querySelectorAll("dd")).toHaveLength(fields.length - 1);
+	});
+
+	it("AC-0017-29 'Preenchimento pendente' shows in its field's row, and only there", async () => {
+		const profissao = field({
+			label: "Profissão",
+			type: "text",
+			required: true,
+		});
+		const objetivo = field({ label: "Objetivo", type: "long_text" });
+		const rec = record(entity, { missingRequired: [profissao.id] });
+
+		await openView(entity, h, rec, [...sys, profissao, objetivo]);
+
+		expect(rowOf("Profissão").textContent).toContain(
+			tr("view.missingRequired"),
+		);
+		expect(screen.getAllByText(tr("view.missingRequired"))).toHaveLength(1);
+	});
+
+	it("AC-0017-32 the name is in the header and in no row", async () => {
+		await openView(entity, h, record(entity), sys);
+
+		expect(within(pageHeader()).getByText(name())).toBeTruthy();
+		const dl = document.querySelector("dl") as HTMLElement;
+		expect(dl.textContent).not.toContain(name());
+		expect(labels("dt")).not.toContain(ENTITY[entity].systemLabels[0]);
+	});
+
+	it("AC-0017-33 while loading the header has only the way back, above skeleton rows", async () => {
+		h.state.read = () => never() as never;
+
+		renderApp(viewOf(h));
+
+		const marker = await loadingMarker(tr("view.loading"));
+		const header = pageHeader();
+		const links = within(header).getAllByRole("link");
+		expect(links.map((l) => l.getAttribute("href"))).toEqual([
+			h.adapter.listHref,
+		]);
+		expect(within(header).getByRole("link", { name: tr("form.back") })).toBe(
+			links[0],
+		);
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		expect(within(header).queryAllByRole("heading")).toHaveLength(0);
+		expect(header.contains(marker[0] as Element)).toBe(false);
+		expect(
+			header.compareDocumentPosition(marker[0] as Element) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("AC-0017-33 after a load error the header has only the way back, and Tentar novamente loads again", async () => {
+		h.state.read = async () => ({ ok: false, error: "unexpected" });
+		renderApp(viewOf(h));
+		await screen.findByText(tr("view.loadError"));
+
+		const header = pageHeader();
+		expect(within(header).getAllByRole("link")).toHaveLength(1);
+		expect(
+			within(header).getByRole("link", { name: tr("form.back") }),
+		).toBeTruthy();
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		expect(within(header).queryAllByRole("heading")).toHaveLength(0);
+		serveVersion(1, sys);
+		h.state.read = async () => ({ ok: true, record: record(entity) });
+		shownLabels = sys.map((f) => f.label);
+
+		fireEvent.click(screen.getByRole("button", { name: tr("form.retry") }));
+
+		await screen.findByRole("heading", { level: 1, name: name() });
+		expect(h.log.reads).toHaveLength(2);
+	});
+
+	it("AC-0017-34 a 404 shows 'Cadastro não encontrado.' with only the way back", async () => {
 		// the default fake read answers with the entity's 404 key
 		renderApp(viewOf(h));
 
 		await screen.findByText(tr("view.notFound"));
-		expect(breadcrumb()).toBeNull();
+
+		expect(tr("view.notFound")).toBe("Cadastro não encontrado.");
+		const header = pageHeader();
+		expect(within(header).getAllByRole("link")).toHaveLength(1);
+		expect(
+			within(header).getByRole("link", { name: tr("form.back") }),
+		).toBeTruthy();
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		expect(within(header).queryAllByRole("heading")).toHaveLength(0);
+		expect(screen.getAllByRole("link", { name: tr("form.back") })).toHaveLength(
+			1,
+		);
+		expect(noNavigation()).toHaveLength(0);
 	});
 });
 
@@ -489,8 +605,6 @@ describe("W-view actions prop (SPEC-0004 G-1)", () => {
 			<RecordView
 				adapter={h.adapter}
 				recordId={RECORD_ID}
-				trail={[]}
-				backHref={h.adapter.listHref}
 				actions={(loaded, reload) => (
 					<div>
 						<span>{`actions for ${String(loaded.name)}`}</span>

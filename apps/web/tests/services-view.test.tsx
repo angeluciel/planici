@@ -1,8 +1,11 @@
 // W-sview: SPEC-0005 AC-0005-14 (the dialog), -32, -55 (partly), -61, -62, -83,
-// -84 (partly), -112, plus the archive and reactivate states of §4.4 and §8.
+// -84 (partly), -112, plus the archive and reactivate states of §4.4 and §8, and
+// SPEC-0017 AC-0017-03, -05, -08 to -10 (the header's actions and its way back).
 // The view page runs with the real service adapter and ServiceActions; the BFF
 // is faked by services-harness. -55 and -84 are verified partly: no linked
 // appointment exists, so `hasHistory` comes from the faked read (plan G-3).
+// "Excluir" is in the header's menu (SPEC-0017 R4), disabled with the hint when
+// there is history.
 import type { ServiceResponse } from "@planici/schemas";
 import {
 	cleanup,
@@ -19,18 +22,22 @@ import {
 	navigatedTo,
 	never,
 	on,
+	openRecordMenu,
+	pageHeader,
 	plain,
 	press,
+	recordMenuItems,
 	renderServices,
 	resetApi,
+	restoreServicesScreen,
 	serveService,
 	serveVersion,
 	service,
 	servicePath,
 	serviceSystemFields,
 	setRoute,
+	setServicesScreen,
 	stubFetch,
-	tCommon,
 	ts,
 } from "./services-harness";
 
@@ -54,6 +61,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	restoreServicesScreen();
 	vi.unstubAllGlobals();
 });
 
@@ -84,8 +92,10 @@ function serveStatusChanges(box: { current: ServiceResponse }) {
 	});
 }
 
+/** "Excluir" in the header's menu. */
 async function openDeleteDialog() {
-	press(screen.getByRole("button", { name: "Excluir" }));
+	await openRecordMenu("services");
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
 	const dialog = await screen.findByRole("dialog");
 	const typed = within(dialog).getByLabelText(ts("delete.confirmLabel"));
 	const confirm = () => within(dialog).getByRole("button", { name: "Excluir" });
@@ -186,7 +196,7 @@ describe("Delete dialog", () => {
 		expect(navigatedTo().join(" ")).not.toContain("/orgs/");
 	});
 
-	it("AC-0005-84 (partly) closes the dialog and reloads, offering only 'Arquivar' with the hint, after 409 service.has-history", async () => {
+	it("AC-0005-84 (partly) closes the dialog and reloads, offering 'Arquivar' and 'Excluir' disabled with the hint, after 409 service.has-history", async () => {
 		const box = { current: service({ hasHistory: false }) };
 		await openView(box);
 		on("POST", `${servicePath()}/delete`, {
@@ -200,38 +210,86 @@ describe("Delete dialog", () => {
 
 		press(confirm());
 
-		// the toast and the page's hint carry the same text, and the toast has its
-		// own "Arquivar": query the page's actions (the hint's container)
-		let page: HTMLElement | null = null;
-		await waitFor(() => {
-			page =
-				screen
-					.getAllByText(ts("delete.hasHistory"))
-					.find((el) => el.tagName === "P")?.parentElement ?? null;
-			expect(page).not.toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() =>
+			expect(callsTo("GET", servicePath()).length).toBeGreaterThanOrEqual(2),
+		);
+		await openRecordMenu("services");
+		const item = await screen.findByRole("menuitem", {
+			name: "Excluir",
+			description: ts("delete.hasHistory"),
 		});
-		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(button("Excluir", page as unknown as HTMLElement)).toBeNull();
-		expect(button("Arquivar", page as unknown as HTMLElement)).toBeTruthy();
-		expect(callsTo("GET", servicePath()).length).toBeGreaterThanOrEqual(2);
+		expect(item.getAttribute("aria-disabled")).toBe("true");
+		// the toast has an "Arquivar" of its own
+		expect(button("Arquivar", pageHeader())).toBeTruthy();
 	});
 });
 
 describe("Delete offer", () => {
-	it("AC-0005-55 (partly) offers no 'Excluir' and shows 'Arquivar' with the hint when the service has history", async () => {
+	it("AC-0005-55 (partly) offers 'Arquivar', and 'Excluir' disabled with the hint, when the service has history", async () => {
 		await openView({ current: service({ hasHistory: true }) });
 
-		expect(screen.getByText(ts("delete.hasHistory"))).toBeTruthy();
-		expect(button("Excluir")).toBeNull();
+		await openRecordMenu("services");
+
+		const item = await screen.findByRole("menuitem", {
+			name: "Excluir",
+			description: ts("delete.hasHistory"),
+		});
+		expect(item.getAttribute("aria-disabled")).toBe("true");
 		expect(button("Arquivar")).toBeTruthy();
 	});
 
 	it("AC-0005-55 (partly) offers 'Excluir' and 'Arquivar', and no hint, when the service has no history", async () => {
 		await openView({ current: service({ hasHistory: false }) });
 
-		expect(button("Excluir")).toBeTruthy();
+		await openRecordMenu("services");
+
+		const item = await screen.findByRole("menuitem", { name: "Excluir" });
+		expect(item.getAttribute("aria-disabled")).not.toBe("true");
 		expect(button("Arquivar")).toBeTruthy();
 		expect(screen.queryByText(ts("delete.hasHistory"))).toBeNull();
+	});
+});
+
+// ------------------------------------------------- header (SPEC-0017 R1, R4)
+
+describe("Header actions", () => {
+	it("AC-0017-08 the menu offers only 'Excluir', which opens the typed-name dialog", async () => {
+		await openView({ current: service() });
+
+		const menu = await openRecordMenu("services");
+
+		expect(recordMenuItems(menu)).toEqual(["Excluir"]);
+		fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			within(dialog).getByLabelText(ts("delete.confirmLabel")),
+		).toBeTruthy();
+	});
+
+	it("AC-0017-09 with history 'Excluir' is disabled and described by the hint", async () => {
+		await openView({ current: service({ hasHistory: true }) });
+
+		await openRecordMenu("services");
+
+		const item = await screen.findByRole("menuitem", {
+			name: "Excluir",
+			description: ts("delete.hasHistory"),
+		});
+		expect(item.getAttribute("aria-disabled")).toBe("true");
+		fireEvent.click(item);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("AC-0017-10 on a narrow screen the menu offers 'Arquivar' and 'Excluir', and the header 'Editar' but not 'Arquivar'", async () => {
+		setServicesScreen("narrow");
+		await openView({ current: service() });
+
+		const header = pageHeader();
+		expect(within(header).getByRole("link", { name: "Editar" })).toBeTruthy();
+		expect(button("Arquivar", header)).toBeNull();
+		const menu = await openRecordMenu("services");
+		expect(recordMenuItems(menu)).toEqual(["Arquivar", "Excluir"]);
 	});
 });
 
@@ -329,11 +387,13 @@ describe("Arquivar", () => {
 describe("Reativar", () => {
 	const archived = () => ({ current: service({ status: "inactive" }) });
 
-	it("§4.4 step 2 shows the 'Arquivado' badge and 'Reativar', and no 'Arquivar', on an archived service", async () => {
+	it("AC-0017-05 an archived service shows 'Arquivado' and 'Reativar' in the header, and no 'Arquivar'", async () => {
 		await openView(archived());
 
-		expect(ARCHIVED_BADGE()).not.toBeNull();
-		expect(button("Reativar")).toBeTruthy();
+		const header = pageHeader();
+		expect(within(header).getByText(ts("list.inactiveBadge"))).toBeTruthy();
+		expect(ts("list.inactiveBadge")).toBe("Arquivado");
+		expect(button("Reativar", header)).toBeTruthy();
 		expect(button("Arquivar")).toBeNull();
 	});
 
@@ -383,18 +443,14 @@ describe("Reativar", () => {
 // ----------------------------------------------------------------- way back
 
 describe("Way back", () => {
-	it("§4.1 step 7 links the breadcrumb to the service list as 'Procedimentos/Consultas', then shows the service's name", async () => {
-		const box = { current: service() };
-		await openView(box);
+	it("AC-0017-03 links Voltar, in the header, to the service list, with no breadcrumb", async () => {
+		await openView({ current: service() });
 
-		const nav = screen.getByRole("navigation", { name: tCommon("breadcrumb") });
-		const link = within(nav).getByRole("link", {
-			name: "Procedimentos/Consultas",
+		const back = within(pageHeader()).getByRole("link", {
+			name: ts("form.back"),
 		});
 
-		expect(link.getAttribute("href")).toMatch(/\/services$/);
-		expect(
-			within(nav).getByText(box.current.name).getAttribute("aria-current"),
-		).toBe("page");
+		expect(back.getAttribute("href")).toMatch(/\/services$/);
+		expect(screen.queryAllByRole("navigation")).toHaveLength(0);
 	});
 });

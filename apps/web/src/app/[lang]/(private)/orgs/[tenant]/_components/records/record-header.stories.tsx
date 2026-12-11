@@ -29,7 +29,6 @@ function NameInput({
 	return (
 		<RecordTitleInput
 			id="name"
-			size="sm"
 			label="Nome do serviço"
 			value={value}
 			onChange={setValue}
@@ -63,7 +62,6 @@ const templateTag = (
 
 export const NewEmpty = meta.story({
 	args: {
-		back: fn(),
 		title: <NameInput />,
 		tags: <Tag>Estética</Tag>,
 		unsaved: false,
@@ -73,7 +71,6 @@ export const NewEmpty = meta.story({
 
 export const EditUnsaved = meta.story({
 	args: {
-		back: fn(),
 		title: <NameInput initial="Drenagem linfática" />,
 		tags: (
 			<>
@@ -88,7 +85,6 @@ export const EditUnsaved = meta.story({
 
 export const NameError = meta.story({
 	args: {
-		back: fn(),
 		title: <NameInput error="Informe o nome do serviço." />,
 		tags: <Tag>Estética</Tag>,
 		unsaved: true,
@@ -98,7 +94,6 @@ export const NameError = meta.story({
 
 export const Saving = meta.story({
 	args: {
-		back: fn(),
 		title: <NameInput initial="Drenagem linfática" disabled />,
 		tags: <Tag>Estética</Tag>,
 		unsaved: true,

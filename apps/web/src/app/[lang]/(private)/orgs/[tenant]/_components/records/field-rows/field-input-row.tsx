@@ -1,24 +1,58 @@
 "use client";
 
-import type { Field } from "@planici/schemas";
+import type { AddressPart, Field } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import { Select } from "@/components/ui/select";
-import { CONFIG } from "../field-inputs/simple-input";
-import type { FieldInputProps } from "../field-inputs/types";
+import { maskCpf, maskPhone } from "../masks";
 import { AddressInputRow } from "./address-input-row";
 import { FieldRow } from "./field-row";
 import { RowInput, RowTextarea, RowYesNo } from "./field-row-controls";
 
-export type FieldInputRowProps = Omit<FieldInputProps, "label">;
-
-// the format itself is the hint, the same in every language
-const FORMATS: Partial<Record<Field["type"], string>> = {
-	phone: "(11) 90000-0000",
-	cpf: "000.000.000-00",
+// `value` is the form's own value (text, boolean for `yes_no`, an object of
+// text for `address`; see field-value.ts).
+export type FieldInputRowProps = {
+	id: string;
+	field: Field;
+	value: unknown;
+	onChange: (value: unknown) => void;
+	// translated error of the field, or of the whole address
+	error?: string;
+	// translated errors of the address parts
+	partErrors?: Partial<Record<AddressPart, string>>;
+	disabled?: boolean;
+	// the entity's copy namespace
+	entity: string;
 };
 
-// The row of one custom field on a new or edit page, by its type. The system
-// fields (duration, price…) use `FieldRow` with `RowInput` directly.
+type Config = {
+	type?: "text" | "date" | "email";
+	inputMode?: "text" | "decimal" | "numeric" | "tel" | "email";
+	autoComplete?: string;
+	mask?: (value: string) => string;
+	// the hint when the format itself is one, the same in every language
+	format?: string;
+};
+
+// the types with a plain text input
+const CONFIG: Partial<Record<Field["type"], Config>> = {
+	text: {},
+	full_name: { autoComplete: "name" },
+	email: { type: "email", inputMode: "email", autoComplete: "email" },
+	// the number input accepts "72,5" and "72.5" (Decision 7), so it is text
+	number: { inputMode: "decimal" },
+	date: { type: "date" },
+	phone: {
+		inputMode: "tel",
+		autoComplete: "tel",
+		mask: maskPhone,
+		format: "(11) 90000-0000",
+	},
+	cpf: { inputMode: "numeric", mask: maskCpf, format: "000.000.000-00" },
+};
+
+// The row of one custom field on a new or edit page, by its type. `duration`
+// and `money` are system-only (C-15): their inputs come from the adapter's
+// `systemFields`.
 export function FieldInputRow(props: Readonly<FieldInputRowProps>) {
 	const { id, field, value, onChange, error, disabled, entity } = props;
 	const t = useTranslations(entity);
@@ -103,7 +137,7 @@ export function FieldInputRow(props: Readonly<FieldInputRowProps>) {
 				inputMode={config.inputMode}
 				autoComplete={config.autoComplete}
 				placeholder={
-					FORMATS[field.type] ??
+					config.format ??
 					t(
 						field.type === "email"
 							? "form.placeholder.email"

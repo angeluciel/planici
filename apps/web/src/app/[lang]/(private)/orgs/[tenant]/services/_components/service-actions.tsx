@@ -1,20 +1,18 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import type { RecordData } from "../../_components/records/record-adapter";
-import { SpinnerIcon } from "../../forms/_components/spinner-icon";
+import { RecordViewActions } from "../../_components/records/record-header-actions";
 import { type ServiceTarget, useServiceActions } from "./use-service-actions";
 
-// Status and delete actions on a service's view page (SPEC-0005 §4.4),
-// rendered through RecordView's `actions`. `reload` re-reads the service.
+// The header's actions on a service's details page (SPEC-0005 §4.4, SPEC-0017
+// R4), rendered through RecordView's `actions`. `reload` re-reads the service.
 export function ServiceActions({
 	record,
+	editHref,
 	reload,
-}: Readonly<{ record: RecordData; reload: () => void }>) {
-	const t = useTranslations("services");
+}: Readonly<{ record: RecordData; editHref: string; reload: () => void }>) {
 	const router = useRouter();
 	const { tenant } = useParams<{ tenant: string }>();
 
@@ -24,70 +22,25 @@ export function ServiceActions({
 		status: record.status === "inactive" ? "inactive" : "active",
 		hasHistory: record.hasHistory === true,
 	};
-	const inactive = target.status === "inactive";
 
 	const actions = useServiceActions((event) => {
 		if (event === "deleted") router.replace(`/orgs/${tenant}/services`);
 		else reload();
 	});
-	const busy = actions.busy !== null;
+	const running = actions.busy?.action;
 
 	return (
 		<>
-			{inactive && (
-				<span className="rounded-sm bg-background-accent-gray-subtler px-2 font-body-sm text-text-accent-gray-bolder">
-					{t("list.inactiveBadge")}
-				</span>
-			)}
-
-			{target.hasHistory ? (
-				<p className="font-body-sm text-text-secondary">
-					{t("delete.hasHistory")}
-				</p>
-			) : (
-				<Button
-					variant="danger"
-					text={t("actions.delete")}
-					className="w-auto"
-					disabled={busy}
-					onPress={() => actions.requestDelete(target)}
-				/>
-			)}
-
-			{inactive ? (
-				<Button
-					variant="subtle"
-					text={
-						actions.busy?.action === "reactivate"
-							? t("reactivate.inProgress")
-							: t("actions.reactivate")
-					}
-					className="w-auto"
-					leadingIcon={
-						actions.busy?.action === "reactivate" ? SpinnerIcon : undefined
-					}
-					disabled={busy}
-					aria-busy={actions.busy?.action === "reactivate"}
-					onPress={() => void actions.reactivate(target)}
-				/>
-			) : (
-				<Button
-					variant="subtle"
-					text={
-						actions.busy?.action === "inactivate"
-							? t("inactivate.inProgress")
-							: t("actions.archive")
-					}
-					className="w-auto"
-					leadingIcon={
-						actions.busy?.action === "inactivate" ? SpinnerIcon : undefined
-					}
-					disabled={busy}
-					aria-busy={actions.busy?.action === "inactivate"}
-					onPress={() => void actions.archive(target)}
-				/>
-			)}
-
+			<RecordViewActions
+				entity="services"
+				inactive={target.status === "inactive"}
+				hasHistory={target.hasHistory}
+				busy={running && (running === "delete" ? "delete" : "status")}
+				editHref={editHref}
+				onInactivate={() => void actions.archive(target)}
+				onReactivate={() => void actions.reactivate(target)}
+				onDelete={() => actions.requestDelete(target)}
+			/>
 			{actions.dialog}
 		</>
 	);

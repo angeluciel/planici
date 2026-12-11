@@ -3,16 +3,15 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "@/i18n/navigation";
 import { getConsentText } from "@/lib/api/clients";
 import { RecordForm } from "../../_components/records/record-form";
+import {
+	RecordPageError,
+	RecordPageLoading,
+} from "../../_components/records/record-page";
 import { useClientAdapter } from "./client-adapter";
 import { type Consent, useConsentField } from "./consent-field";
-
-const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6";
 
 type Load =
 	| { status: "loading" }
@@ -26,12 +25,13 @@ export function NewClientPage() {
 	const { tenant } = useParams<{ tenant: string }>();
 	const router = useRouter();
 	const t = useTranslations("clients");
+	const list = `/orgs/${tenant}/clients`;
 	const [load, setLoad] = useState<Load>({ status: "loading" });
 	const [attempt, setAttempt] = useState(0);
 
 	useEffect(() => {
-		if (!formId) router.replace(`/orgs/${tenant}/clients`);
-	}, [formId, router, tenant]);
+		if (!formId) router.replace(list);
+	}, [formId, router, list]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load on retry
 	useEffect(() => {
@@ -57,35 +57,19 @@ export function NewClientPage() {
 
 	if (!formId) return null;
 
+	const page = { entity: "clients", back: list };
+
 	if (load.status === "loading") {
-		return (
-			<div className={PAGE}>
-				<output
-					aria-label={t("form.loading")}
-					aria-busy="true"
-					className="flex flex-col gap-3"
-				>
-					{[0, 1, 2].map((row) => (
-						<Skeleton key={row} className="h-12 w-full" />
-					))}
-				</output>
-			</div>
-		);
+		return <RecordPageLoading {...page} label={t("form.loading")} />;
 	}
 
 	if (load.status === "error") {
 		return (
-			<div className={PAGE}>
-				<div className="flex flex-col items-start gap-3">
-					<Alert>{t("form.loadError")}</Alert>
-					<Button
-						variant="subtle"
-						text={t("form.retry")}
-						className="w-auto"
-						onPress={retry}
-					/>
-				</div>
-			</div>
+			<RecordPageError
+				{...page}
+				message={t("form.loadError")}
+				onRetry={retry}
+			/>
 		);
 	}
 

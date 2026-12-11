@@ -14,17 +14,20 @@ import {
 	reactivateClient,
 } from "@/lib/api/clients";
 import type { RecordData } from "../../_components/records/record-adapter";
+import { RecordViewActions } from "../../_components/records/record-header-actions";
 import { SpinnerIcon } from "../../forms/_components/spinner-icon";
 
 type Busy = "inactivate" | "reactivate" | "delete" | null;
 type OpenDialog = "inactivate" | "delete" | null;
 
-// Status and delete actions on a client's view page (SPEC-0004 §4.4, §4.5),
-// rendered through RecordView's `actions` (G-1). `reload` re-reads the client.
+// The header's actions on a client's details page (SPEC-0004 §4.4, §4.5,
+// SPEC-0017 R4), rendered through RecordView's `actions`. `reload` re-reads the
+// client.
 export function ClientActions({
 	record,
+	editHref,
 	reload,
-}: Readonly<{ record: RecordData; reload: () => void }>) {
+}: Readonly<{ record: RecordData; editHref: string; reload: () => void }>) {
 	const t = useTranslations("clients");
 	const tCommon = useTranslations("common");
 	const toast = useToast();
@@ -35,8 +38,6 @@ export function ClientActions({
 	const [typed, setTyped] = useState("");
 
 	const name = String(record.name ?? "");
-	const inactive = record.status === "inactive";
-	const hasHistory = record.hasHistory === true;
 
 	function close() {
 		setDialog(null);
@@ -86,49 +87,16 @@ export function ClientActions({
 
 	return (
 		<>
-			{inactive && (
-				<span className="rounded-sm bg-background-accent-gray-subtler px-2 font-body-sm text-text-accent-gray-bolder">
-					{t("list.inactiveBadge")}
-				</span>
-			)}
-
-			{hasHistory ? (
-				<p className="font-body-sm text-text-secondary">
-					{t("delete.hasHistory")}
-				</p>
-			) : (
-				<Button
-					variant="danger"
-					text={t("delete.action")}
-					className="w-auto"
-					disabled={busy !== null}
-					onPress={() => setDialog("delete")}
-				/>
-			)}
-
-			{inactive ? (
-				<Button
-					variant="subtle"
-					text={
-						busy === "reactivate"
-							? t("reactivate.inProgress")
-							: t("reactivate.action")
-					}
-					className="w-auto"
-					leadingIcon={busy === "reactivate" ? SpinnerIcon : undefined}
-					disabled={busy !== null}
-					aria-busy={busy === "reactivate"}
-					onPress={() => void changeStatus("reactivate")}
-				/>
-			) : (
-				<Button
-					variant="subtle"
-					text={t("inactivate.action")}
-					className="w-auto"
-					disabled={busy !== null}
-					onPress={() => setDialog("inactivate")}
-				/>
-			)}
+			<RecordViewActions
+				entity="clients"
+				inactive={record.status === "inactive"}
+				hasHistory={record.hasHistory === true}
+				busy={busy === null ? undefined : busy === "delete" ? busy : "status"}
+				editHref={editHref}
+				onInactivate={() => setDialog("inactivate")}
+				onReactivate={() => void changeStatus("reactivate")}
+				onDelete={() => setDialog("delete")}
+			/>
 
 			{dialog === "inactivate" && (
 				<Dialog

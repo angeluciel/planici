@@ -1,6 +1,9 @@
 // W-form: SPEC-0003 AC-0003-01, -16 (new and edit parts), -21, -28, -47, -48, -49,
-// -51, -53, -61, -77, -78, -80, -83, -90, -91, -93, -94, AC-0001-10 (partly) and
-// the save-error routing check. Run for `clients` and `services`.
+// -51, -53, -61, -77, -78, -80, -83, -90, -91, -93, -94, AC-0001-10 (partly), the
+// save-error routing check and SPEC-0017 AC-0017-12 to -17, -19 to -22, -26 to -28,
+// -31, -33 to -37 (the header and the rows of the new and edit pages; jsdom
+// applies no CSS or Tab key, so outlines and the screen widths are Storybook checks).
+// Run for `clients` and `services`.
 // Network: template and version reads go through forms-harness; the record
 // calls go through the fake RecordAdapter of record-harness.
 import {
@@ -27,7 +30,7 @@ import {
 	navigatedTo,
 	never,
 	on,
-	pageText,
+	pageHeader,
 	RECORD_ID,
 	record,
 	renderApp,
@@ -155,14 +158,12 @@ describe.each(ENTITIES)("W-form (%s)", (entity) => {
 		});
 	});
 
-	it("AC-0001-10 (partly) shows the template name on the fill-in form opened with the template id", async () => {
+	it("AC-0001-10 (partly) shows the template name as a tag in the header of the fill-in form opened with the template id", async () => {
 		serveTemplateOf(entityTemplate(entity, [], { name: "Ficha nutricional" }));
 
 		await openNew(entity, h);
 
-		expect(pageText()).toContain(
-			tr("form.subtitle", { name: "Ficha nutricional" }),
-		);
+		expect(within(pageHeader()).getByText("Ficha nutricional")).toBeTruthy();
 		expect(callsTo("GET", `/api/forms/${FORM_ID}`)).toHaveLength(1);
 	});
 
@@ -326,8 +327,13 @@ describe.each(ENTITIES)("W-form (%s)", (entity) => {
 		render(entity, h, { mode: "create", formId: FORM_ID });
 
 		await screen.findByText(tr("form.unavailable"));
-		const back = screen.getByRole("link", { name: tr("form.back") });
+		const back = within(pageHeader()).getByRole("link", {
+			name: tr("form.back"),
+		});
 		expect(back.getAttribute("href")).toBe(h.adapter.listHref);
+		expect(screen.getAllByRole("link", { name: tr("form.back") })).toHaveLength(
+			1,
+		);
 		expect(screen.queryByLabelText(labelRe(sysLabels[0] as string))).toBeNull();
 	});
 
@@ -421,6 +427,14 @@ describe.each(ENTITIES)("W-form (%s)", (entity) => {
 
 		await screen.findByText(tr("form.notFound"));
 		expect(h.log.reads).toEqual([RECORD_ID]);
+		expect(
+			within(pageHeader())
+				.getByRole("link", { name: tr("form.back") })
+				.getAttribute("href"),
+		).toBe(h.adapter.listHref);
+		expect(screen.getAllByRole("link", { name: tr("form.back") })).toHaveLength(
+			1,
+		);
 		expect(screen.queryByLabelText(labelRe(sysLabels[0] as string))).toBeNull();
 	});
 
@@ -704,5 +718,435 @@ describe.each(ENTITIES)("W-form (%s)", (entity) => {
 			const save = saveButton(entity) as HTMLButtonElement;
 			expect(save.disabled).toBe(false);
 		});
+	});
+});
+
+// ---------------------------------------------- the page header (SPEC-0017)
+
+describe.each(ENTITIES)("W-form header and rows (%s)", (entity) => {
+	const tr = ENTITY[entity].tr;
+	const sysLabels = ENTITY[entity].systemLabels;
+	const nameLabel = sysLabels[0] as string;
+	const storedName = String(record(entity).name);
+	const unsaved = tr("form.unsaved");
+	let h: FakeAdapter;
+	beforeEach(() => {
+		h = fakeAdapter(entity);
+	});
+
+	const back = () =>
+		within(pageHeader()).getByRole("link", { name: tr("form.back") });
+	/** What the header offers besides the way back must be absent: no name, tag or action. */
+	function expectOnlyTheWayBack() {
+		const header = pageHeader();
+		expect(within(header).getAllByRole("link")).toEqual([back()]);
+		expect(within(header).queryAllByRole("button")).toHaveLength(0);
+		expect(within(header).queryAllByRole("textbox")).toHaveLength(0);
+		expect(within(header).queryAllByRole("heading")).toHaveLength(0);
+	}
+	const after = (a: Element, b: Element) =>
+		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+	const editRecord = (over: Partial<ReturnType<typeof record>> = {}) =>
+		record(entity, over);
+
+	it("AC-0017-12 the header has the heading input, the template tag, Cancelar and the page's only Salvar, and no 'Modelo:'", async () => {
+		serveTemplateOf(entityTemplate(entity, [], { name: "Ficha" }));
+
+		await openNew(entity, h);
+
+		const header = pageHeader();
+		expect(
+			within(header).getByRole("textbox", { name: nameLabel }),
+		).toBeTruthy();
+		expect(within(header).getByText("Ficha")).toBeTruthy();
+		expect(
+			within(header).getByRole("button", { name: tr("form.cancel") }),
+		).toBeTruthy();
+		const saves = screen.getAllByRole("button", { name: tr("form.save") });
+		expect(saves).toHaveLength(1);
+		expect(header.contains(saves[0] as Element)).toBe(true);
+		expect(screen.queryByText(/Modelo:/)).toBeNull();
+	});
+
+	it("AC-0017-13 a page where nothing was typed does not say it has unsaved changes", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+
+		await openNew(entity, h);
+
+		expect(screen.queryByText(unsaved)).toBeNull();
+	});
+
+	it("AC-0017-14 typing a name announces unsaved changes and keeps focus", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+		const el = input(nameLabel);
+		el.focus();
+
+		typeInto(nameLabel, "Drenagem");
+
+		const status = within(pageHeader()).getByRole("status");
+		expect(status.textContent).toBe(unsaved);
+		expect(document.activeElement).toBe(el);
+	});
+
+	it("AC-0017-15 typing the name back removes the unsaved text", async () => {
+		await openEdit(entity, h, editRecord(), systemFieldsOf(entity));
+		expect(screen.queryByText(unsaved)).toBeNull();
+
+		typeInto(nameLabel, `${storedName} 2`);
+		expect(screen.getByText(unsaved)).toBeTruthy();
+		typeInto(nameLabel, storedName);
+
+		expect(screen.queryByText(unsaved)).toBeNull();
+	});
+
+	it("AC-0017-15 typing a custom value back removes the unsaved text", async () => {
+		const profissao = field({ label: "Profissão", type: "text" });
+		const rec = editRecord({ values: { [profissao.id]: "Engenheira" } });
+		await openEdit(entity, h, rec, [...systemFieldsOf(entity), profissao]);
+
+		typeInto("Profissão", "Arquiteta");
+		expect(screen.getByText(unsaved)).toBeTruthy();
+		typeInto("Profissão", "Engenheira");
+
+		expect(screen.queryByText(unsaved)).toBeNull();
+	});
+
+	it("AC-0017-16 a failed save shows the banner below the header and keeps the unsaved text", async () => {
+		await openEdit(entity, h, editRecord(), systemFieldsOf(entity));
+		h.state.update = async () => ({ ok: false, error: "unexpected" });
+		typeInto(nameLabel, `${storedName} 2`);
+
+		fireEvent.click(saveButton(entity));
+
+		const banner = await screen.findByText(
+			tr("form.saveError"),
+			{},
+			{ timeout: 3000 },
+		);
+		const header = pageHeader();
+		expect(header.contains(banner)).toBe(false);
+		expect(after(header, banner)).toBe(true);
+		expect(within(header).getByText(unsaved)).toBeTruthy();
+	});
+
+	it("AC-0017-17 the edit page has the name, the template and version tags, Cancelar and Salvar", async () => {
+		await openEdit(entity, h, editRecord(), systemFieldsOf(entity));
+
+		const header = pageHeader();
+		expect((input(nameLabel) as HTMLInputElement).value).toBe(storedName);
+		expect(header.contains(input(nameLabel))).toBe(true);
+		expect(within(header).getByText("Ficha")).toBeTruthy();
+		expect(
+			within(header).getByText(tr("view.versionTag", { version: 1 })),
+		).toBeTruthy();
+		expect(
+			within(header).getByRole("button", { name: tr("form.cancel") }),
+		).toBeTruthy();
+		expect(
+			within(header).getByRole("button", { name: tr("form.save") }),
+		).toBeTruthy();
+		expect(within(header).queryByText(tr("list.inactiveBadge"))).toBeNull();
+	});
+
+	it("AC-0017-17 the edit page of an inactive record also has its 'Arquivado' or 'Inativo' tag (R2)", async () => {
+		await openEdit(
+			entity,
+			h,
+			editRecord({ status: "inactive" }),
+			systemFieldsOf(entity),
+		);
+
+		expect(
+			within(pageHeader()).getByText(tr("list.inactiveBadge")),
+		).toBeTruthy();
+	});
+
+	it("AC-0017-19 the way back asks before discarding changes", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+		typeInto(nameLabel, "Drenagem");
+
+		fireEvent.click(back());
+
+		const dialog = await screen.findByRole("dialog");
+		expect(within(dialog).getByText(tr("form.discard"))).toBeTruthy();
+		expect(navigatedTo()).toHaveLength(0);
+	});
+
+	it("AC-0017-20 the way back with nothing typed goes to the list, with no question", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+		// the guard prevents the click while something changed; record that, then
+		// stop jsdom from following the link
+		let prevented: boolean | null = null;
+		const watch = (event: Event) => {
+			prevented = event.defaultPrevented;
+			event.preventDefault();
+		};
+		document.addEventListener("click", watch);
+
+		fireEvent.click(back());
+		document.removeEventListener("click", watch);
+
+		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
+		expect(prevented).toBe(false);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("AC-0017-21 Cancelar on an unchanged edit page goes to the details page", async () => {
+		await openEdit(entity, h, editRecord(), systemFieldsOf(entity));
+
+		fireEvent.click(
+			within(pageHeader()).getByRole("button", { name: tr("form.cancel") }),
+		);
+
+		await waitFor(() =>
+			expect(navigatedTo()).toContain(h.adapter.viewHref(RECORD_ID)),
+		);
+		expect(navigatedTo().join(" ")).not.toContain(`${h.adapter.listHref}"`);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("AC-0017-21 the way back of an unchanged edit page goes to the details page (R5)", async () => {
+		await openEdit(entity, h, editRecord(), systemFieldsOf(entity));
+
+		expect(back().getAttribute("href")).toBe(h.adapter.viewHref(RECORD_ID));
+	});
+
+	it("AC-0017-22 while saving the header's actions are disabled and Salvar says so", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		h.state.create = () => never() as never;
+		await openNew(entity, h);
+		fillSystem(entity);
+
+		fireEvent.click(saveButton(entity));
+
+		const header = pageHeader();
+		const busy = await within(header).findByRole("button", {
+			name: tr("form.saving"),
+		});
+		expect((busy as HTMLButtonElement).disabled).toBe(true);
+		const cancel = within(header).getByRole("button", {
+			name: tr("form.cancel"),
+		});
+		expect((cancel as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it("AC-0017-26 each input has its field's label as name, and icons are hidden", async () => {
+		const profissao = field({ label: "Profissão", type: "text" });
+		const cuidados = field({ label: "Cuidados", type: "long_text" });
+		const regiao = field({
+			label: "Região do corpo",
+			type: "select",
+			options: [{ id: "opt-costas", label: "Costas" }],
+		});
+		const avaliacao = field({ label: "Avaliação", type: "yes_no" });
+		serveTemplateOf(
+			entityTemplate(entity, [profissao, cuidados, regiao, avaliacao]),
+		);
+
+		await openNew(entity, h);
+
+		expect(
+			screen.getByRole("textbox", { name: labelRe("Profissão") }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("textbox", { name: labelRe("Cuidados") }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("combobox", { name: labelRe("Região do corpo") }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("switch", { name: labelRe("Avaliação") }),
+		).toBeTruthy();
+		for (const label of sysLabels.slice(1))
+			expect(
+				screen.getByRole("textbox", { name: labelRe(label) }),
+			).toBeTruthy();
+		const announced = Array.from(document.querySelectorAll("svg")).filter(
+			(svg) => !svg.closest('[aria-hidden="true"]'),
+		);
+		expect(announced).toHaveLength(0);
+	});
+
+	it("AC-0017-27 an unanswered yes/no shows 'Não'", async () => {
+		const avaliacao = field({ label: "Avaliação", type: "yes_no" });
+		serveTemplateOf(entityTemplate(entity, [avaliacao]));
+
+		await openNew(entity, h);
+
+		expect(
+			screen.getByRole("switch", { name: labelRe("Avaliação") }).textContent,
+		).toBe(tr("view.no"));
+		expect(tr("view.no")).toBe("Não");
+	});
+
+	it("AC-0017-28 an address shows its seven inputs in its place", async () => {
+		const endereco = field({ label: "Endereço", type: "address" });
+		const depois = field({ label: "Profissão", type: "text" });
+		serveTemplateOf(entityTemplate(entity, [endereco, depois]));
+
+		await openNew(entity, h);
+
+		const group = screen.getByRole("group", { name: labelRe("Endereço") });
+		const inputs = [
+			...within(group).queryAllByRole("textbox"),
+			...within(group).queryAllByRole("combobox"),
+		];
+		expect(inputs).toHaveLength(7);
+		// in its place: after the system fields, before the next field
+		expect(after(input(sysLabels[2] as string), group)).toBe(true);
+		expect(after(group, input("Profissão"))).toBe(true);
+	});
+
+	it("SPEC-0017 §4.1 step 2: every empty input of an address hints what goes in it", async () => {
+		serveTemplateOf(
+			entityTemplate(entity, [field({ label: "Endereço", type: "address" })]),
+		);
+		await openNew(entity, h);
+
+		const group = screen.getByRole("group", { name: "Endereço" });
+
+		expect(
+			within(group).getAllByPlaceholderText(tr("form.placeholder.empty")),
+		).toHaveLength(6);
+		expect(within(group).getByText(tr("form.placeholder.select"))).toBeTruthy();
+	});
+
+	it("AC-0017-31 the required note comes before the first field", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+
+		await openNew(entity, h);
+
+		const note = screen.getByText(tr("form.requiredNote"));
+		expect(tr("form.requiredNote")).toBe("Campos com * são obrigatórios");
+		expect(pageHeader().contains(note)).toBe(false);
+		expect(after(pageHeader(), note)).toBe(true);
+		expect(after(note, input(sysLabels[1] as string))).toBe(true);
+	});
+
+	it("AC-0017-33 while the template loads the header has only the way back, above skeleton rows", async () => {
+		on("GET", `/api/forms/${FORM_ID}`, never);
+
+		render(entity, h, { mode: "create", formId: FORM_ID });
+
+		const marker = await loadingMarker(tr("form.loading"));
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
+		expect(pageHeader().contains(marker[0] as Element)).toBe(false);
+		expect(after(pageHeader(), marker[0] as Element)).toBe(true);
+	});
+
+	it("AC-0017-33 while the record loads, the edit page's way back leads to the details page (P-2)", async () => {
+		h.state.read = () => never() as never;
+
+		render(entity, h, { mode: "edit", recordId: RECORD_ID });
+
+		await loadingMarker(tr("form.loading"));
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.viewHref(RECORD_ID));
+	});
+
+	it("AC-0017-33 after a load error the header has only the way back, and Tentar novamente loads again", async () => {
+		on("GET", `/api/forms/${FORM_ID}`, {
+			status: 500,
+			body: { error: "unexpected" },
+		});
+		render(entity, h, { mode: "create", formId: FORM_ID });
+		await screen.findByText(tr("form.loadError"));
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
+		serveTemplateOf(entityTemplate(entity, []));
+
+		fireEvent.click(screen.getByRole("button", { name: tr("form.retry") }));
+
+		await screen.findByLabelText(labelRe(nameLabel));
+		expect(callsTo("GET", `/api/forms/${FORM_ID}`)).toHaveLength(2);
+	});
+
+	it("AC-0017-33 after a load error on the edit page the way back leads to the details page (P-2)", async () => {
+		h.state.read = async () => ({ ok: false, error: "unexpected" });
+		render(entity, h, { mode: "edit", recordId: RECORD_ID });
+
+		await screen.findByText(tr("form.loadError"));
+
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.viewHref(RECORD_ID));
+	});
+
+	it("AC-0017-34 on the edit page of a record not found, the way back leads to the list (P-2)", async () => {
+		render(entity, h, { mode: "edit", recordId: RECORD_ID });
+
+		await screen.findByText(tr("form.notFound"));
+
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
+	});
+
+	it("AC-0017-35 an archived template is unavailable, with only the way back", async () => {
+		serveTemplateOf(
+			entityTemplate(entity, [], { name: "Antigo", status: "archived" }),
+		);
+
+		render(entity, h, { mode: "create", formId: FORM_ID });
+
+		await screen.findByText(tr("form.unavailable"));
+		expectOnlyTheWayBack();
+		expect(screen.queryByText("Antigo")).toBeNull();
+	});
+
+	it("AC-0017-35 after a save refused because the template was archived, the way back leads to the list, with no question", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		h.state.create = async () => ({ ok: false, error: "form.archived" });
+		await openNew(entity, h);
+		fillSystem(entity);
+		fireEvent.click(saveButton(entity));
+		await screen.findByText(tr("form.unavailable"));
+		expectOnlyTheWayBack();
+
+		fireEvent.click(back());
+
+		await waitFor(() =>
+			expect(navigatedTo().join(" ")).toContain(h.adapter.listHref),
+		);
+	});
+
+	it("AC-0017-36 the Tab order of the page is the way back, the name, Cancelar, Salvar and the first field", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+
+		const tabbable = Array.from(
+			document.querySelectorAll<HTMLElement>(
+				'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])',
+			),
+		).filter(
+			(el) =>
+				!(el as HTMLButtonElement).disabled &&
+				el.getAttribute("tabindex") !== "-1",
+		);
+
+		expect(tabbable.slice(0, 5)).toEqual([
+			back(),
+			input(nameLabel),
+			within(pageHeader()).getByRole("button", { name: tr("form.cancel") }),
+			saveButton(entity),
+			input(sysLabels[1] as string),
+		]);
+	});
+
+	it("AC-0017-37 another tenant's template (404) is unavailable, and nothing of it shows", async () => {
+		on("GET", `/api/forms/${FORM_ID}`, {
+			status: 404,
+			body: { error: "form.not-found" },
+		});
+
+		render(entity, h, { mode: "create", formId: FORM_ID });
+
+		await screen.findByText(tr("form.unavailable"));
+		expectOnlyTheWayBack();
+		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
+		expect(screen.queryByText("Ficha")).toBeNull();
+		expect(screen.queryAllByRole("textbox")).toHaveLength(0);
 	});
 });

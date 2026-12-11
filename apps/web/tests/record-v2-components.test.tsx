@@ -170,18 +170,11 @@ describe("FieldInputRow", () => {
 });
 
 describe("RecordHeader", () => {
-	it("goes back by a link, or by asking first", () => {
-		const { unmount } = renderApp(
-			<RecordHeader entity="services" back="/orgs/t/services" />,
-		);
+	it("goes back by a link", () => {
+		renderApp(<RecordHeader entity="services" back="/orgs/t/services" />);
 		expect(
 			screen.getByRole("link", { name: "Voltar" }).getAttribute("href"),
 		).toBe("/orgs/t/services");
-		unmount();
-		const ask = vi.fn();
-		renderApp(<RecordHeader entity="services" back={ask} />);
-		fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-		expect(ask).toHaveBeenCalledOnce();
 	});
 
 	it("announces unsaved changes only while there are any", () => {

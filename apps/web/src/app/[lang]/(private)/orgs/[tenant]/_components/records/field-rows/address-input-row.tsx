@@ -85,6 +85,7 @@ export function AddressInputRow({
 							value={draft[name]}
 							inputMode={name === "cep" ? "numeric" : undefined}
 							autoComplete={autoComplete}
+							placeholder={t("form.placeholder.empty")}
 							disabled={disabled}
 							onChange={(event) =>
 								set(

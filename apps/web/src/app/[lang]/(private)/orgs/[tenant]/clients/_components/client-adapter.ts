@@ -71,6 +71,7 @@ export function useClientAdapter(
 				"client.phone": {
 					attribute: "phone",
 					input: ClientPhoneInput,
+					toInput: (value) => maskPhone(String(value)),
 					schema: ClientPhoneSchema,
 					format: (value) => maskPhone(String(value)),
 				},
