@@ -79,7 +79,8 @@ type ButtonVariant = NonNullable<
 >;
 type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps
+	extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 	leadingIcon?: LucideIcon;
 	trailingIcon?: LucideIcon;
 	text: string;
