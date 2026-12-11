@@ -3,7 +3,7 @@ id: SPEC-0016
 title: Lista de serviços em tabela
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.4
 owner: Joao Izidoro
 satisfies: [RF-12, RF-13, RN-02, RN-25, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0006]
@@ -733,3 +733,4 @@ None.
 | 1.1 | 2026-12-11 | Implementation plan written (§11); waiting for the owner's approval |
 | 1.2 | 2026-12-11 | Plan review (2026-12-11): the required change (the API test AC-0005-111 joins the scope and the changed tests) and all its notes applied. Nothing outside §11 changed |
 | 1.3 | 2026-12-11 | Plan approved by Joao Izidoro, 2026-12-11, after the plan review and its re-check (both 2026-12-11), with P-1 and P-2. R8 gains P-2's exceptions |
+| 1.4 | 2026-12-11 | Implementation built: the 43 criteria have passing tests and the review passed with nothing blocking (2026-12-11). AC-0016-24 with a real linked appointment stays deferred to SPEC-0014. Not yet `Implemented`: waiting for the owner to accept the page on a running system |
