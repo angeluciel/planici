@@ -85,8 +85,8 @@ describe("ServicesTable", () => {
 			.getAllByRole("rowheader")
 			.filter((cell) => cell.getAttribute("scope") === "rowgroup");
 		expect(groups.map((cell) => cell.textContent)).toEqual([
-			"Consulta7",
-			"Estética2",
+			"Consulta 7",
+			"Estética 2",
 		]);
 	});
 

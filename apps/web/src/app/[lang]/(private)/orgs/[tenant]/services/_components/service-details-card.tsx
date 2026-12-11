@@ -10,7 +10,8 @@ import { formatPrice } from "@/lib/services/price";
 import type { ServiceRow } from "./services-table";
 
 // The selected service, beside the table (SPEC-0016 R5). It shows no
-// custom-field value (R6), only how many more fields the service's page has.
+// custom-field value (R6), only how many more fields the service's page has. It
+// is narrower in a container under 60rem, beside the table (§11 P-1).
 export function ServiceDetailsCard({
 	service,
 	href,
@@ -30,7 +31,7 @@ export function ServiceDetailsCard({
 	return (
 		<section
 			aria-labelledby={titleId}
-			className="flex w-96 flex-col rounded-lg border border-border bg-surface-sunken"
+			className="flex w-96 @max-[60rem]:w-80 flex-col rounded-lg border border-border bg-surface-sunken"
 		>
 			<div className="flex flex-col gap-5 p-5">
 				<header className="flex items-start gap-3">
@@ -63,7 +64,7 @@ export function ServiceDetailsCard({
 					</button>
 				</header>
 
-				<dl className="grid grid-cols-2 gap-3">
+				<dl className="grid grid-cols-2 gap-3 @max-[60rem]:grid-cols-[auto_1fr]">
 					<Fact
 						label={t("list.column.duration")}
 						value={formatDuration(service.durationMinutes)}
@@ -96,7 +97,7 @@ export function ServiceDetailsCard({
 
 function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
-		<div className="flex min-w-0 flex-col gap-0.5 rounded-md bg-surface px-4 py-3">
+		<div className="flex min-w-0 flex-col gap-0.5 rounded-md bg-surface px-4 py-3 @max-[60rem]:px-3">
 			<dt className="font-body-caption text-text-secondary">{label}</dt>
 			<dd className="break-words font-heading-sm text-text-primary">{value}</dd>
 		</div>

@@ -3,7 +3,7 @@
 import type { ServiceSummary } from "@planici/schemas";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tag } from "@/components/ui/tag";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -32,34 +32,39 @@ const SKELETON_NAMES = ["w-35", "w-44", "w-53"];
 // The wide list of services (SPEC-0016 R1 to R4, R10). With `groupCounts` the
 // rows, already sorted by template, get a group row before each template; with
 // any other sort each row shows its template. Without `onSelect` no row can be
-// selected, and a click opens the service's page (R9).
-export function ServicesTable({
+// selected, and a click opens the service's page (R9). In a container narrower
+// than 60rem, such as the list beside the card on a 64rem screen, the columns
+// are tighter and "Abrir página" is only its icon (§11 P-1).
+export function ServicesTable<Row extends ServiceRow>({
 	rows,
 	groupCounts,
 	selectedId = null,
+	selectedNameRef,
 	onSelect,
 	hrefFor,
 	menuFor,
 	lastRef,
 }: Readonly<{
-	rows: readonly ServiceRow[];
+	rows: readonly Row[];
 	// how many services each template has in the whole list, by template id
 	groupCounts?: ReadonlyMap<string, number>;
 	selectedId?: string | null;
+	// the selected row's name, to move the focus to
+	selectedNameRef?: Ref<HTMLButtonElement>;
 	onSelect?: (id: string) => void;
 	hrefFor: (id: string) => string;
-	menuFor: (row: ServiceRow) => ReactNode;
+	menuFor: (row: Row) => ReactNode;
 	lastRef?: (element: HTMLElement | null) => void;
 }>) {
 	const router = useRouter();
 	const lastId = rows.at(-1)?.id;
 
-	const activate = (row: ServiceRow) => {
+	const activate = (row: Row) => {
 		if (onSelect && row.id !== selectedId) onSelect(row.id);
 		else router.push(hrefFor(row.id));
 	};
 
-	const bodyRow = (row: ServiceRow) => (
+	const bodyRow = (row: Row) => (
 		<ServiceTableRow
 			key={row.id}
 			row={row}
@@ -68,6 +73,7 @@ export function ServicesTable({
 			selected={onSelect !== undefined && row.id === selectedId}
 			showForm={groupCounts === undefined}
 			menu={menuFor(row)}
+			nameRef={row.id === selectedId ? selectedNameRef : undefined}
 			onActivate={() => activate(row)}
 			rowRef={row.id === lastId ? lastRef : undefined}
 		/>
@@ -84,8 +90,8 @@ export function ServicesTable({
 								colSpan={COLUMNS}
 								className="px-4 py-2 text-left font-body-xs font-bold text-text-primary"
 							>
-								{group.formName}
-								<span className="ml-2 font-body-caption text-text-secondary">
+								{group.formName}{" "}
+								<span className="ml-1 font-body-caption text-text-secondary">
 									{groupCounts.get(group.formId)}
 								</span>
 							</th>
@@ -144,10 +150,16 @@ function TableFrame({ children }: Readonly<{ children: ReactNode }>) {
 						<th scope="col" className="px-4 py-2 font-medium">
 							{t("column.name")}
 						</th>
-						<th scope="col" className="w-28 py-2 pr-4 text-right font-medium">
+						<th
+							scope="col"
+							className="w-28 py-2 pr-4 text-right font-medium @max-[60rem]:w-22"
+						>
 							{t("column.duration")}
 						</th>
-						<th scope="col" className="w-32 py-2 pr-4 text-right font-medium">
+						<th
+							scope="col"
+							className="w-32 py-2 pr-4 text-right font-medium @max-[60rem]:w-27"
+						>
 							{t("column.price")}
 						</th>
 						<th scope="col" className="w-12">
@@ -168,6 +180,7 @@ function ServiceTableRow({
 	selected,
 	showForm,
 	menu,
+	nameRef,
 	onActivate,
 	rowRef,
 }: Readonly<{
@@ -177,6 +190,7 @@ function ServiceTableRow({
 	selected: boolean;
 	showForm: boolean;
 	menu: ReactNode;
+	nameRef?: Ref<HTMLButtonElement>;
 	onActivate: () => void;
 	rowRef?: (element: HTMLElement | null) => void;
 }>) {
@@ -207,6 +221,7 @@ function ServiceTableRow({
 				<span className="flex min-w-0 items-center gap-3">
 					{selectable ? (
 						<button
+							ref={nameRef}
 							type="button"
 							aria-pressed={selected}
 							className={NAME}
@@ -222,10 +237,10 @@ function ServiceTableRow({
 					{selected && (
 						<Link
 							href={href}
-							className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-border bg-surface-sunken py-0.5 pr-2 pl-1.5 font-body-xs text-text-primary focus-visible:outline-2 focus-visible:outline-border-focused group-hover/row:border-border-brand group-hover/row:text-text-brand group-active/row:bg-background-brand-subtlest"
+							className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-border bg-surface-sunken py-0.5 pr-2 pl-1.5 @max-[60rem]:pr-1.5 font-body-xs text-text-primary focus-visible:outline-2 focus-visible:outline-border-focused group-hover/row:border-border-brand group-hover/row:text-text-brand group-active/row:bg-background-brand-subtlest"
 						>
 							<ArrowUpRightIcon aria-hidden="true" className="size-4" />
-							{t("openPage")}
+							<span className="@max-[60rem]:sr-only">{t("openPage")}</span>
 						</Link>
 					)}
 					{row.status === "inactive" && <Tag>{t("inactiveBadge")}</Tag>}
@@ -251,8 +266,8 @@ function ServiceTableRow({
 }
 
 // consecutive rows of the same template; the list comes sorted by template
-function groupByForm(rows: readonly ServiceRow[]) {
-	const groups: { formId: string; formName: string; rows: ServiceRow[] }[] = [];
+function groupByForm<Row extends ServiceRow>(rows: readonly Row[]) {
+	const groups: { formId: string; formName: string; rows: Row[] }[] = [];
 	for (const row of rows) {
 		const last = groups.at(-1);
 		if (last?.formId === row.formId) last.rows.push(row);

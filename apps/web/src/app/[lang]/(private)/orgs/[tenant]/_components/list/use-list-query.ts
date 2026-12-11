@@ -10,6 +10,9 @@ export type ListPage<Item> = {
 	items: Item[];
 	total: number;
 	nextCursor: string | null;
+	// how many items of the whole list each template has, when the sort groups
+	// them by template (SPEC-0016 §7)
+	formCounts?: readonly { formId: string; count: number }[];
 	empty?: EmptyKind;
 };
 
@@ -96,6 +99,7 @@ export function useListQuery<Item, Status extends string, Sort extends string>({
 	return {
 		rows,
 		total: pages.at(-1)?.total ?? 0,
+		formCounts: pages.at(-1)?.formCounts,
 		empty: pages[0]?.empty ?? null,
 		pageCount: pages.length,
 		pending: query.data === undefined && !query.isError,

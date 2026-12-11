@@ -375,6 +375,25 @@ describe("Title and chips", () => {
 		expect(text).toContain("R$ 150,00");
 	});
 
+	it("AC-0016-29 shows the narrow list, with no table", async () => {
+		const b = backend(
+			[inEsteticos("Facial"), inDermatologia("Peeling")],
+			[ESTETICOS_T, DERMATOLOGIA_T],
+		);
+
+		await open(b, "Facial");
+
+		// the list of SPEC-0005 R14: cards in sections, not a table
+		expect(within(rowOf("Facial")).getByText("Facial")).toBeTruthy();
+		expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+		expect(screen.queryByRole("table")).toBeNull();
+		expect(screen.queryAllByRole("row")).toHaveLength(0);
+		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
+		// selecting a row opens no card here
+		fireEvent.click(screen.getByText("Facial"));
+		expect(screen.queryByRole("region", { name: "Facial" })).toBeNull();
+	});
+
 	it("R14 shows no status filter, template picker, sort control or total on a narrow screen", async () => {
 		await open(
 			backend(

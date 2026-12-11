@@ -27,8 +27,11 @@ async function fetchPage(args: {
 }) {
 	const result = await listServices(args);
 	if (!result.ok) return result;
-	const { services, total, nextCursor } = result.list;
-	return { ok: true as const, page: { items: services, total, nextCursor } };
+	const { services, total, nextCursor, formCounts } = result.list;
+	return {
+		ok: true as const,
+		page: { items: services, total, nextCursor, formCounts },
+	};
 }
 
 // The service list's pages (SPEC-0005 R11), on the shared list query. Its key
