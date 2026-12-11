@@ -15,6 +15,7 @@ export function RecordTitleInput({
 	error,
 	help,
 	disabled,
+	size = "lg",
 }: Readonly<{
 	id: string;
 	label: string;
@@ -23,6 +24,8 @@ export function RecordTitleInput({
 	error?: string;
 	help?: string;
 	disabled?: boolean;
+	// `sm`: in the record header, as wide as the name (SPEC-0017 R1)
+	size?: "lg" | "sm";
 }>) {
 	const messageId = `${id}-help`;
 	const message = error ?? help;
@@ -42,17 +45,22 @@ export function RecordTitleInput({
 				disabled={disabled}
 				onChange={(event) => onChange(event.target.value)}
 				className={cn(
-					"w-full rounded-sm bg-transparent font-heading-lg outline-none placeholder:text-text-disabled",
+					"rounded-sm bg-transparent outline-none placeholder:text-text-disabled",
 					// `outline-none` sets the outline style to none; restore it for the keyboard ring (P-2)
 					"focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-border-focused",
+					size === "lg"
+						? "w-full font-heading-lg"
+						: "field-sizing-content min-w-40 max-w-full font-heading-sm max-md:w-full",
 					error ? "text-text-status-danger" : "text-text-bold",
 				)}
 			/>
-			<FieldMessage
-				id={messageId}
-				message={message}
-				tone={error ? "error" : "help"}
-			/>
+			{(size === "lg" || message) && (
+				<FieldMessage
+					id={messageId}
+					message={message}
+					tone={error ? "error" : "help"}
+				/>
+			)}
 		</div>
 	);
 }

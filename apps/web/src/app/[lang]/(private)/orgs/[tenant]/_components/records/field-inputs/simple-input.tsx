@@ -13,7 +13,7 @@ type Config = {
 	maxLength?: number;
 };
 
-const CONFIG: Partial<Record<Field["type"], Config>> = {
+export const CONFIG: Partial<Record<Field["type"], Config>> = {
 	text: {},
 	full_name: { autoComplete: "name" },
 	email: { type: "email", inputMode: "email", autoComplete: "email" },

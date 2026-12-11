@@ -747,7 +747,15 @@
 				"state": "UF"
 			},
 			"consent": "Declaro que obtive do titular, de forma específica e destacada, o consentimento para o tratamento dos dados pessoais registrados neste cadastro, inclusive dados de saúde, quando houver, para as finalidades do atendimento, conforme a LGPD.",
-			"consentOutdated": "O texto de consentimento foi atualizado. Leia e confirme novamente."
+			"consentOutdated": "O texto de consentimento foi atualizado. Leia e confirme novamente.",
+			"unsaved": "Alterações não salvas",
+			"requiredNote": "Campos com * são obrigatórios",
+			"placeholder": {
+				"empty": "Vazio",
+				"longText": "Escreva aqui…",
+				"select": "Escolher opção",
+				"email": "email@exemplo.com"
+			}
 		},
 		"toast": {
 			"created": "Cliente cadastrado",
@@ -767,7 +775,8 @@
 			"missingRequired": "Preenchimento pendente",
 			"yes": "Sim",
 			"no": "Não",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Versão {version}"
 		},
 		"list": {
 			"title": "Clientes",
@@ -830,6 +839,9 @@
 			"inProgress": "Excluindo…",
 			"error": "Não foi possível excluir o cliente.",
 			"hasHistory": "Clientes com histórico não podem ser excluídos"
+		},
+		"actions": {
+			"menu": "Mais ações"
 		}
 	},
 	"services": {
@@ -862,6 +874,14 @@
 				"district": "Bairro",
 				"city": "Cidade",
 				"state": "UF"
+			},
+			"unsaved": "Alterações não salvas",
+			"requiredNote": "Campos com * são obrigatórios",
+			"placeholder": {
+				"empty": "Vazio",
+				"longText": "Escreva aqui…",
+				"select": "Escolher opção",
+				"email": "email@exemplo.com"
 			}
 		},
 		"toast": {
@@ -883,7 +903,8 @@
 			"missingRequired": "Preenchimento pendente",
 			"yes": "Sim",
 			"no": "Não",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Versão {version}"
 		},
 		"list": {
 			"title": "Procedimentos/Consultas",
@@ -912,6 +933,7 @@
 			},
 			"sort": {
 				"label": "Ordenar por",
+				"form": "Por modelo",
 				"nameAsc": "Nome (A–Z)",
 				"nameDesc": "Nome (Z–A)",
 				"updatedAt": "Última atualização"
@@ -923,7 +945,17 @@
 				"retry": "Tentar novamente"
 			},
 			"end": "Isso é tudo! Não há mais serviços por aqui.",
-			"loadedCount": "{loaded} de {total} serviços carregados"
+			"loadedCount": "{loaded} de {total} serviços carregados",
+			"emptyHint": "Cadastre os serviços que você oferece para usá-los na agenda.",
+			"add": "Adicionar serviço",
+			"errorHint": "Verifique sua internet e tente de novo.",
+			"openPage": "Abrir página",
+			"column": {
+				"name": "Serviço",
+				"duration": "Duração",
+				"price": "Preço",
+				"actions": "Ações"
+			}
 		},
 		"new": {
 			"button": "Novo",
@@ -955,6 +987,11 @@
 			"reactivate": "Reativar",
 			"delete": "Excluir",
 			"menu": "Mais ações"
+		},
+		"card": {
+			"version": "{form} · Versão {version}",
+			"moreFields": "{count, plural, one {Mais # campo na página do serviço} other {Mais # campos na página do serviço}}",
+			"close": "Fechar detalhes"
 		}
 	},
 	"shell": {

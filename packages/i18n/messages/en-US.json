@@ -747,7 +747,15 @@
 				"state": "State"
 			},
 			"consent": "I declare that I obtained from the data subject, in a specific and prominent way, consent to the processing of the personal data recorded in this registration, including health data, where applicable, for the purposes of the service, in accordance with the LGPD.",
-			"consentOutdated": "The consent text has been updated. Read it and confirm again."
+			"consentOutdated": "The consent text has been updated. Read it and confirm again.",
+			"unsaved": "Unsaved changes",
+			"requiredNote": "Fields marked with * are required",
+			"placeholder": {
+				"empty": "Empty",
+				"longText": "Write here…",
+				"select": "Choose an option",
+				"email": "email@example.com"
+			}
 		},
 		"toast": {
 			"created": "Client created",
@@ -767,7 +775,8 @@
 			"missingRequired": "Needs filling in",
 			"yes": "Yes",
 			"no": "No",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Version {version}"
 		},
 		"list": {
 			"title": "Clients",
@@ -830,6 +839,9 @@
 			"inProgress": "Deleting…",
 			"error": "Could not delete the client.",
 			"hasHistory": "Clients with history cannot be deleted"
+		},
+		"actions": {
+			"menu": "More actions"
 		}
 	},
 	"services": {
@@ -862,6 +874,14 @@
 				"district": "District",
 				"city": "City",
 				"state": "State"
+			},
+			"unsaved": "Unsaved changes",
+			"requiredNote": "Fields marked with * are required",
+			"placeholder": {
+				"empty": "Empty",
+				"longText": "Write here…",
+				"select": "Choose an option",
+				"email": "email@example.com"
 			}
 		},
 		"toast": {
@@ -883,7 +903,8 @@
 			"missingRequired": "Needs filling in",
 			"yes": "Yes",
 			"no": "No",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Version {version}"
 		},
 		"list": {
 			"title": "Procedures/Consultations",
@@ -912,6 +933,7 @@
 			},
 			"sort": {
 				"label": "Sort by",
+				"form": "By template",
 				"nameAsc": "Name (A–Z)",
 				"nameDesc": "Name (Z–A)",
 				"updatedAt": "Last updated"
@@ -923,7 +945,17 @@
 				"retry": "Try again"
 			},
 			"end": "That's all! No more services here.",
-			"loadedCount": "{loaded} of {total} services loaded"
+			"loadedCount": "{loaded} of {total} services loaded",
+			"emptyHint": "Add the services you offer to use them in your schedule.",
+			"add": "Add service",
+			"errorHint": "Check your connection and try again.",
+			"openPage": "Open page",
+			"column": {
+				"name": "Service",
+				"duration": "Duration",
+				"price": "Price",
+				"actions": "Actions"
+			}
 		},
 		"new": {
 			"button": "New",
@@ -955,6 +987,11 @@
 			"reactivate": "Reactivate",
 			"delete": "Delete",
 			"menu": "More actions"
+		},
+		"card": {
+			"version": "{form} · Version {version}",
+			"moreFields": "{count, plural, one {# more field on the service page} other {# more fields on the service page}}",
+			"close": "Close details"
 		}
 	},
 	"shell": {
