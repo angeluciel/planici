@@ -34,6 +34,12 @@ export const ClientSummarySchema = z.object({
 	status: ClientStatusSchema,
 	// SPEC-0006 R9: the client's last update time
 	updatedAt: z.iso.datetime(),
+	// SPEC-0018 §7: the linked template version, how many of its fields are
+	// not client system fields (a count only, R6), and whether the client has
+	// linked history (R7)
+	formVersion: z.number().int().positive(),
+	customFieldCount: z.number().int().nonnegative(),
+	hasHistory: z.boolean(),
 });
 
 export const ClientListResponseSchema = z.object({

@@ -7,4 +7,8 @@ export class ZeroClientHistoryReader implements ClientHistoryReader {
   hasHistory(): Promise<boolean> {
     return Promise.resolve(false);
   }
+
+  withHistory(): Promise<Set<string>> {
+    return Promise.resolve(new Set());
+  }
 }

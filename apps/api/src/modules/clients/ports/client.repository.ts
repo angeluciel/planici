@@ -40,6 +40,10 @@ export type ClientListRow = {
   phone: string | null;
   formId: string;
   formName: string;
+  /** The number of the template version the record was saved with. */
+  formVersion: number;
+  /** Fields of that version that are not system fields; a count only (SPEC-0018 R5). */
+  customFieldCount: number;
   status: ClientStatus;
   updatedAt: Date;
   /**
