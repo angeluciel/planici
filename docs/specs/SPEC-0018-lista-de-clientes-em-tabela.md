@@ -3,7 +3,7 @@ id: SPEC-0018
 title: Lista de clientes em tabela
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.5
 owner: Joao Izidoro
 satisfies: [RF-08, RF-09, RN-02, RN-05, RN-24, RN-25, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0006, SPEC-0016, SPEC-0017]
@@ -65,7 +65,9 @@ The client's own pages (new, details, edit) are already in SPEC-0017.
 - **R1.** **Table.** On wide screens (SPEC-0006 R10) the list is a table with the columns Cliente, E-mail, Telefone
   and Modelo (§9 Q1), and an actions menu at the end of each row. A client without a phone shows "—" in the Telefone
   column (§9 Q3). An inactive client carries the "Inativo" badge after its name (§9 Q6). Initials and the template
-  badge are no longer shown. Custom-field values never appear (SPEC-0003 R9). (RF-09; owner design)
+  badge are no longer shown. Custom-field values never appear (SPEC-0003 R9). While the details card is open and the
+  list beside it is narrow (about a 64rem screen with the sidebar open), the Modelo column is hidden; the card shows the
+  template. (RF-09; owner design; owner decision 2026-12-12, §11 P-4)
 - **R2.** **Sorts and filters unchanged.** The search, the status filter, the template filter and the three sorts of
   SPEC-0006 (§4.2, §4.4) stay, with "Nome (A–Z)" as the default. There are no group rows. (owner design; §9 Q2)
 - **R3.** **Total and end of list unchanged.** The total (SPEC-0006 §4.3), infinite scroll and the closing block
@@ -609,8 +611,10 @@ and card, the list's actions menu, and the page that puts them together. Bracket
   its behavior (its tests in `clients-view.test.tsx` stay green); the list passes its own reaction to success and to
   409 (§4.3).
 - **P-4. Columns at 64rem.** Four text columns, a menu column and a 20rem card leave little room with the sidebar
-  open. Below a 60rem container the Modelo column is the first to tighten (truncated, full name in `title`), then
-  E-mail. Checked in stories at 48rem and 60rem (Risks).
+  open. Below a 60rem container (the list and the card together) the columns tighten, and while the card is open the
+  Modelo column is hidden. Checked in the table story beside the card: with Modelo kept and truncated, e-mails showed
+  about ten characters and the "Inativo" badge was cut off, so the owner chose to hide Modelo there (2026-12-12; R1).
+  With no card open Modelo always shows; at 1440 px the list and card together are about 72rem and keep it.
 - **P-5. The telescope drawing.** `public/illustrations/telescope.svg` is not drawn in `currentColor` and has no
   `#art` element, which `Illustration` needs. It is converted as `rocket.svg` was, and gets its size (201 × 209) in
   `Illustration`.
@@ -836,3 +840,5 @@ None.
 | 1.1 | 2026-12-12 | Implementation plan written (§11); waiting for the owner's approval |
 | 1.2 | 2026-12-12 | Plan review (2026-12-12), required change: the loading frame (§9 Q12) compared now, not in step 5; it agrees with AC-0018-35 (§11 P-7). Its notes N1–N6 stay follow-ups. Nothing outside §11 changed |
 | 1.3 | 2026-12-12 | Plan approved by Joao Izidoro, 2026-12-12, after the plan review (2026-12-12) and its required change (P-7). Notes N1–N6 stay follow-ups |
+| 1.4 | 2026-12-12 | Learned in implementation (step 5): beside the card at 64rem four columns do not fit; e-mails and "Inativo" were cut off. Owner decision (Joao Izidoro, 2026-12-12): R1 and P-4 amended, Modelo hidden below a 60rem container. No AC changed |
+| 1.5 | 2026-12-12 | Implemented per §11: list response fields (`formVersion`, `customFieldCount`, `hasHistory`), wide table with details card and row/card menus, new empty and error states, stories. All 49 ACs pass (W-ctable, W-clist, E-clist); /review PASS after one re-check. No deferred checks; AC-0018-26, -27 and -41 use a history flag, a real linked appointment waits for SPEC-0014 (§9 Q14). Status stays Approved until the owner accepts the behavior on a running system |

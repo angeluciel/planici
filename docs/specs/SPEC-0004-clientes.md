@@ -3,7 +3,7 @@ id: SPEC-0004
 title: Cadastro de clientes
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.10
+version: 1.11
 owner: Joao Izidoro
 satisfies: [RF-07, RF-08, RF-09, RN-02, RN-04, RN-05, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003]
@@ -113,7 +113,8 @@ information that professional needs (RFC §1, problem statement; §2.2.2, UC-07�
    says "Não foi possível carregar mais clientes." with a retry. _Amended by SPEC-0006 §4.5: infinite scroll
    replaces "Carregar mais"; the failure keeps the rows and offers a retry, and a closing block ends the list._
 7. Selecting a row opens the client view page (SPEC-0003 §4.2). _(amended by SPEC-0016 R4 for services on wide
-   screens: the first click selects the row)_
+   screens: the first click selects the row)_ _(amended by SPEC-0018 R4 for clients on wide screens: from 64rem a first click selects the row and
+   opens its details card, a second opens the page)_
 
 ### 4.2 [Novo] dropdown
 1. The professional presses **[Novo]**. _Amended by SPEC-0006 §4.6 step 5: on narrow screens the trigger is a
@@ -140,6 +141,9 @@ checkbox unchecked and the banner "O texto de consentimento foi atualizado. Leia
 values stay on screen.
 
 ### 4.4 Inactivate and reactivate
+
+_(amended by SPEC-0018 R7: on wide screens these actions are also offered from the row's and the card's menu;
+reactivating there asks nothing, and inactivating has no "Desfazer")_
 1. On the view page, **"Inativar"** asks "Inativar <name>? O cliente sai da lista principal, mas o histórico é
    mantido." On confirm, the client becomes inactive and the toast "Cliente inativado" appears.
 2. On an inactive client, **"Reativar"** makes it active again without confirmation, with the toast "Cliente
@@ -150,6 +154,9 @@ values stay on screen.
    client and the toast says "O status deste cliente já foi alterado."
 
 ### 4.5 Delete
+
+_(amended by SPEC-0018 R7: on wide screens "Excluir" is also offered from the row's and the card's menu, and the list
+stays open after a delete)_
 1. **"Excluir"** is offered only if the client has no linked history (R7). Otherwise only "Inativar" is offered,
    with the hint "Clientes com histórico não podem ser excluídos". _(amended by SPEC-0017 R4: "Inativar" is
    offered, and "Excluir" shows disabled, described by the hint)_
@@ -234,7 +241,8 @@ New, non-breaking. Consumers: `apps/web`.
   time, set on creation and changed on every saved edit, inactivation and reactivation, the same value the list
   reports._
 - **ClientSummary** (list item): `id`, `name`, `email`, `phone`, `formId`, `formName`, `status`. _Amended by
-  SPEC-0006 §7: adds `updatedAt` (ISO-8601 UTC)._
+  SPEC-0006 §7: adds `updatedAt` (ISO-8601 UTC). Amended by SPEC-0018 §7: adds `formVersion`, `customFieldCount`
+  and `hasHistory`._
 - **List**: query `q?` (trimmed; blank means no filter, R9), `status?` (`active` default, `inactive`, `all`),
   `limit?`, `after?` (`api-convention.md`, Pagination; sort: name ignoring case and accents, then `id`, R10).
   Response `{ clients: ClientSummary[], nextCursor: string | null }`. _Amended by SPEC-0006 §7: query adds `formId?`
@@ -251,6 +259,9 @@ New, non-breaking. Consumers: `apps/web`.
   (`record_status`: `active | suspended | deleted`) is decided in `/plan` (owner decision, §9 Q3).
 
 ## 8. UI states
+
+_(amended by SPEC-0018 §8: on wide screens the rows "loading", "empty (no clients at all)", "error" and the success
+rows follow SPEC-0018 §8)_
 
 | Screen | State | Behavior | Copy key |
 | --- | --- | --- | --- |
@@ -439,6 +450,8 @@ Given tenant "studio-ana" with no clients
 When  its owner opens /clients
 Then  the empty state with copy key clients.list.empty and a Novo button is shown
 ```
+
+_AC-0004-18 is superseded by AC-0018-34 (amended by SPEC-0018 §8)._
 
 ```gherkin
 AC-0004-19
@@ -1394,3 +1407,4 @@ None. The cursor, search normalisation and SQL function use what the code alread
 | 1.8 | 2026-11-20 | Status Implemented: Joao Izidoro accepts the behavior on a running system, 2026-11-20, as implemented per §11 (1.5), so SPEC-0006, which `depends_on` this spec, can start `/implement` (SPEC-0006 §11, G-5). The parts marked "amended by SPEC-0006" (v1.6, v1.7) describe SPEC-0006's behavior and are built and verified by SPEC-0006. |
 | 1.9 | 2026-11-25 | Amended by SPEC-0007 (approved by Joao Izidoro, 2026-11-25): the record's name is the page heading input of the fill-in and edit pages (§4.3). |
 | 1.10 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the consent checkbox comes after the last field (§4.3; AC-0004-29 superseded by AC-0017-30), and a client with history shows "Excluir" disabled (R7, §4.5 steps 1 and 4, §8, AC-0004-33, AC-0004-71). Amended by SPEC-0016 (approved the same day): §4.1 step 7, for services on wide screens |
+| 1.11 | 2026-12-12 | Amended by SPEC-0018 (approved by Joao Izidoro, 2026-12-12), for clients on wide screens: §4.1 step 7 (selecting a row), §4.4 and §4.5 (actions from the row and card menus), §7 "ClientSummary", §8. AC-0004-18 superseded by AC-0018-34 |
