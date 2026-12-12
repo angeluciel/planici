@@ -12,6 +12,7 @@ import { useWideScreen } from "@/hooks/use-media-query";
 import { ListEnd } from "../../_components/list/list-end";
 import type { Layout } from "../../_components/list/use-layout";
 import { useReachEnd } from "../../_components/list/use-reach-end";
+import { useRowSelection } from "../../_components/list/use-row-selection";
 import { NewServiceMenu } from "./new-service-menu";
 import { ServiceDetailsCard } from "./service-details-card";
 import { ServiceRowMenu } from "./service-row-menu";
@@ -21,7 +22,6 @@ import { ServicesToolbar } from "./services-toolbar";
 import { useServiceActions } from "./use-service-actions";
 import { useServiceList } from "./use-service-list";
 import { useServiceSearch } from "./use-service-search";
-import { useServiceSelection } from "./use-service-selection";
 
 // /services from 48rem up (SPEC-0016): the table, sorted by template, with the
 // selected service's card beside it from 64rem up (R9). `layout` is null until
@@ -46,7 +46,7 @@ export function ServicesWideList({
 	});
 	const lastRef = useReachEnd(list.loadNext);
 	const actions = useServiceActions();
-	const { selected, select, close, selectedNameRef } = useServiceSelection(
+	const { selected, select, close, selectedNameRef } = useRowSelection(
 		list.rows,
 		JSON.stringify([search.q, status, formId, sort, cardFits]),
 	);
