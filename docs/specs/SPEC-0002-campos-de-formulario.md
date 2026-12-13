@@ -1,9 +1,9 @@
 ---
 id: SPEC-0002
 title: Campos do modelo de formulário
-status: Review # Draft | Review | Approved | Implemented | Superseded
+status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 1.43
+version: 1.46
 owner: Joao Izidoro
 satisfies: [RF-38, RF-39, RN-20, RN-21]
 depends_on: [SPEC-0001]
@@ -119,7 +119,7 @@ R3 and R4 below still say what can change about system fields.
 - **R15.** Protection can be changed only on fields of the latest version, because an update sends only the next
   version's fields. A field removed from the latest version keeps the protection it had when it was removed, in
   every older version and record that still has it. (owner decision, §9 Q12; turning protection on for those
-  fields is post-MVP)
+  fields is post-MVP) Exception: the one-time change at the v1.43 release (§3.4, §9 Q30).
 
 ### 3.5 Schema and metadata
 
@@ -133,8 +133,8 @@ Accepted by the owner (§9 Q4). It changes only by amending this spec.
 Matching ignores case and accents and matches whole words or phrases. A term matches only in the forms listed here.
 Each plural is listed after its singular; a term listed without a plural has none. A term added later is added
 with its plural.
-_(Amended in v1.43, pending owner approval. Before: only the singular forms were listed, so "Alergia" matched and
-"Alergias" did not. Listing each plural instead of using a plural rule is §9 Q27.)_
+_(Amended in v1.43, approved by the owner in v1.46. Before: only the singular forms were listed, so "Alergia" matched and
+"Alergias" did not. Listing each plural instead of using a plural rule was decided by the owner, §9 Q27.)_
 
 - **Documents:** cpf / cpfs, rg / rgs, cnh / cnhs, cns, cartão sus / cartões sus, passaporte / passaportes, pis,
   nis, título de eleitor / títulos de eleitor, documento / documentos.
@@ -157,8 +157,8 @@ _(Amended in v1.43, pending owner approval. Before: only the singular forms were
 False positives (e.g. "Peso da mochila") lock the switch ON. Locking ON is the safe direction, so this is
 accepted.
 
-**Fields saved before v1.43** _(proposed in v1.43, pending owner approval; §9 Q28–Q30)_. When v1.43 is released,
-every unprotected custom field of a "label check" type whose label contains one of the new plurals is turned
+**Fields saved before v1.43** _(added in v1.43; decided by the owner, 2026-12-13, §9 Q28–Q30)_. The one-time change runs
+with the deployment that first applies the v1.43 list, before that deployment serves requests: every unprotected custom field of a "label check" type whose label contains one of the new plurals is turned
 protected, once, in every tenant. This includes archived templates and, as an exception to R15, fields that exist
 only in older versions. System fields are left as they are (R4). No version is published, no answer changes, and
 each changed template's revision goes up (SPEC-0001 R11), so an editor left open across the release must reload
@@ -464,11 +464,11 @@ New, non-breaking. Part of the FormTemplate shapes in SPEC-0001 §7.
 | 24 | ~~A new field keeps its "Texto curto" label when its type is changed before it is renamed (no rule changes a label on a type change, §4.2). Should an untouched label follow the type instead?~~ | **Decided (owner, 2026-11-18):** no. The label stays as typed or as prefilled. | — |
 | 25 | ~~How does assistive technology learn that a card's field is required, now that the "*" is only visual (§4.6 step 2)?~~ | **Decided (owner, 2026-11-18):** as proposed. The card keeps its label as its accessible name (§4.6 step 1), and its accessible description includes "obrigatório" (en-US "required"), copy `forms.fields.requiredMark`. The title input is not marked required: it edits the label, which R2 requires on every field, so the mark would say nothing about the field. Changing the name instead would rename every card that existing criteria find by its label. | — |
 | 26 | ~~Should the "*" also appear on the label input of the narrow-screen sheet?~~ | **Decided (owner, 2026-11-18):** as proposed. No. The sheet already shows the "Obrigatório" switch right under the label input, so a second marker would repeat it. | — |
-| 27 | Should §3.4 list each plural, or state a plural rule? | **List each plural.** It adds 63 forms to the 67 terms; five terms have no plural (cns, pis, nis, saúde, health). The owner approves exactly which labels lock, and irregular plurals such as "medicações", "gestações", "orientações sexuais" and "diagnoses" are ordinary entries. The cost is that each new term needs its plural written down. A rule costs more than it saves: adding "s" reaches only 45 of the 63 and misses every "-ões" plural, while Portuguese endings (-ão to -ões, -r and -z plus "es", -al to -ais) reach 57 and still need exceptions ("nome das mães", "addresses", "genders", "diagnoses", "allergies", "symptoms"). A rule would also guess the plurals of future terms, sometimes wrongly ("órgão" would become "órgões"). | Approval |
-| 28 | Do custom fields already saved unprotected with a plural label change? R7 says such a field cannot stay stored unprotected. | **Yes, once, at release** (§3.4). This overrides any professional who turned the switch OFF on purpose, and there may be some: typing "Alergias" in the editor passes through "Alergia", which already turns the switch ON and leaves it ON. A saved OFF therefore means the label was pasted, has an irregular plural such as "Medicações", was sent without the editor, or was turned OFF by hand. The alternative is to wait for each template's next save, which turns protection on by R7. Until that save the editor would show the switch ON and locked while the client's page still shows the value, with [Salvar] disabled because nothing changed; and fields that exist only in older versions would never change. How many saved fields this affects is not known. | Approval; AC-0002-113 to -117 |
-| 29 | What does the professional see when a saved field changes (Q28)? | **No notice.** On the client's or service's page the value becomes "••••••" with "Mostrar" (SPEC-0003 R9). In the editor the switch is ON and locked, with the existing tooltip "Rótulo indica dado pessoal ou de saúde". The edit page, lists and search look the same. The alternative is a one-time notice in the template editor, which needs new copy and a way to dismiss it. | Approval |
-| 30 | Does Q28 also cover fields that exist only in older versions? R15 and Q12 say their protection does not change in the MVP. | **Yes, as a one-time exception to R15.** Clients on those versions still show the values, and the professional has no way to protect them. The alternative keeps R15 whole and leaves those values visible. | Approval; AC-0002-115 |
-| 31 | Keep "cores", the plural of "cor" (listed for race and skin color)? It also locks labels such as "Cores preferidas", likely in beauty and design businesses. | **Yes.** "Cor preferida" already locks, and §3.4 accepts false positives because locking ON is the safe direction. | Approval |
+| 27 | ~~Should §3.4 list each plural, or state a plural rule?~~ | **Decided (owner, 2026-12-13):** as proposed. §3.4 lists each plural; no plural rule. Proposal was: **List each plural.** It adds 63 forms to the 67 terms; five terms have no plural (cns, pis, nis, saúde, health). The owner approves exactly which labels lock, and irregular plurals such as "medicações", "gestações", "orientações sexuais" and "diagnoses" are ordinary entries. The cost is that each new term needs its plural written down. A rule costs more than it saves: adding "s" reaches only 45 of the 63 and misses every "-ões" plural, while Portuguese endings (-ão to -ões, -r and -z plus "es", -al to -ais) reach 57 and still need exceptions ("nome das mães", "addresses", "genders", "diagnoses", "allergies", "symptoms"). A rule would also guess the plurals of future terms, sometimes wrongly ("órgão" would become "órgões"). | — |
+| 28 | ~~Do custom fields already saved unprotected with a plural label change? R7 says such a field cannot stay stored unprotected.~~ | **Decided (owner, 2026-12-13):** as proposed. Yes, once, at release, in every tenant (§3.4). Proposal was: **Yes, once, at release** (§3.4). This overrides any professional who turned the switch OFF on purpose, and there may be some: typing "Alergias" in the editor passes through "Alergia", which already turns the switch ON and leaves it ON. A saved OFF therefore means the label was pasted, has an irregular plural such as "Medicações", was sent without the editor, or was turned OFF by hand. The alternative is to wait for each template's next save, which turns protection on by R7. Until that save the editor would show the switch ON and locked while the client's page still shows the value, with [Salvar] disabled because nothing changed; and fields that exist only in older versions would never change. How many saved fields this affects is not known. | — |
+| 29 | ~~What does the professional see when a saved field changes (Q28)?~~ | **Decided (owner, 2026-12-13):** as proposed. No notice. Proposal was: **No notice.** On the client's or service's page the value becomes "••••••" with "Mostrar" (SPEC-0003 R9). In the editor the switch is ON and locked, with the existing tooltip "Rótulo indica dado pessoal ou de saúde". The edit page, lists and search look the same. The alternative is a one-time notice in the template editor, which needs new copy and a way to dismiss it. | — |
+| 30 | ~~Does Q28 also cover fields that exist only in older versions? R15 and Q12 say their protection does not change in the MVP.~~ | **Decided (owner, 2026-12-13):** as proposed. Yes, as a one-time exception to R15. Proposal was: **Yes, as a one-time exception to R15.** Clients on those versions still show the values, and the professional has no way to protect them. The alternative keeps R15 whole and leaves those values visible. | — |
+| 31 | ~~Keep "cores", the plural of "cor" (listed for race and skin color)? It also locks labels such as "Cores preferidas", likely in beauty and design businesses.~~ | **Decided (owner, 2026-12-13):** as proposed. Keep "cores". Proposal was: **Yes.** "Cor preferida" already locks, and §3.4 accepts false positives because locking ON is the safe direction. | — |
 
 ## 10. Acceptance criteria
 
@@ -1348,9 +1348,9 @@ And   its accessible description includes the copy of forms.fields.requiredMark
 And   the "*" is hidden from assistive technology
 ```
 
-### Criteria proposed in v1.43 (pending owner approval)
+### Criteria added in v1.43 (approved in v1.46)
 
-From the plural forms in §3.4. AC-0002-113 to -117 assume the proposed answers to Q28 to Q30; AC-0002-106 to -112
+From the plural forms in §3.4. AC-0002-113 to -118 follow the owner's answers to Q28 to Q30 (2026-12-13); AC-0002-106 to -112
 do not depend on them. Permissions and tenant isolation (§5), errors (§6) and copy (§8) are unchanged.
 
 ```
@@ -1404,39 +1404,48 @@ Then  the switch is still ON and disabled
 
 ```
 AC-0002-113
-Given a client template at version 2 with the custom "long_text" field "Alergias" stored with sensitive false before v1.43, and a client with the answer "Dipirona"
-When  v1.43 is released
+Given a client template at version 2 with the custom "long_text" field "Alergias" stored with sensitive false before the deployment that applies the v1.43 list, and a client with the answer "Dipirona"
+When  the deployment that applies the v1.43 list has completed
 Then  reading the template returns "Alergias" with sensitive true and sensitiveLock "label", still at version 2
 And   the client's stored answer is still "Dipirona"
+And   the template's revision is 1 higher than before the release
 ```
 
 ```
 AC-0002-114
-Given the client of AC-0002-113, after v1.43 is released
+Given the client of AC-0002-113, after the deployment that applies the v1.43 list has completed
 When  the owner opens that client's page
 Then  "Alergias" shows "••••••" with "Mostrar" (SPEC-0003 R9)
 ```
 
 ```
 AC-0002-115
-Given a client template whose custom field "Medicamentos em uso" was stored with sensitive false before v1.43 and exists only in version 1, and a client on version 1 with an answer for it
-When  v1.43 is released and the owner opens that client's page
+Given a client template whose custom field "Medicamentos em uso" was stored with sensitive false before the deployment that applies the v1.43 list and exists only in version 1, and a client on version 1 with an answer for it
+When  the deployment that applies the v1.43 list has completed and the owner opens that client's page
 Then  "Medicamentos em uso" shows "••••••" with "Mostrar"
 ```
 
 ```
 AC-0002-116
-Given tenant "studio-ana" with an active template and tenant "studio-bia" with an archived one, each with a custom "text" field "Cirurgias" stored with sensitive false before v1.43
-When  v1.43 is released
+Given tenant "studio-ana" with an active template and tenant "studio-bia" with an archived one, each with a custom "text" field "Cirurgias" stored with sensitive false before the deployment that applies the v1.43 list
+When  the deployment that applies the v1.43 list has completed
 Then  each tenant reads its own "Cirurgias" with sensitive true
 ```
 
 ```
 AC-0002-117
-Given a client template whose client.phone is labelled "Telefones" and whose custom "text" field "Hobby" is stored with sensitive false before v1.43
-When  v1.43 is released
+Given a client template whose client.phone is labelled "Telefones" and whose custom "text" field "Hobby" is stored with sensitive false before the deployment that applies the v1.43 list
+When  the deployment that applies the v1.43 list has completed
 Then  reading the template returns both fields with sensitive false
 And   the template's revision is unchanged
+```
+
+```
+AC-0002-118
+Given the editor of the template of AC-0002-113, opened before the deployment that applies the v1.43 list
+When  that deployment has completed and the owner presses [Salvar]
+Then  the response is 409 with { "error": "form.revision-conflict", "field": "revision" }
+And   the editor shows the banner with copy key forms.editor.conflict (SPEC-0001 §6, §8)
 ```
 
 ### Withdrawn criteria
@@ -3081,3 +3090,6 @@ acceptance criteria.
 | 1.41 | 2026-11-18 | Status Implemented: Joao Izidoro accepted the required-marker amendment on a running system, 2026-11-18, which also covers the deferred check of the rendered red color. Still partly verified, per Deferred checks: AC-0002-16, -19, -23, -24, -26 (SPEC-0004). The API e2e suite was not run for this amendment, which changed no API behavior |
 | 1.42 | 2026-11-19 | AC-0002-16, -19, -23, -24, -26 verified with SPEC-0004, 2026-11-19 (E-tpl through `/v1/clients`; AC-0002-23's masking in W-cview) |
 | 1.43 | 2026-12-11 | Plurals of protected terms, pending owner approval. §3.4 lists the plural of each term, because "Alergia" locked "Dado protegido" and "Alergias", "Medicamentos em uso", "Cirurgias", "Doenças" and "Exames" did not. §3.4 also proposes turning on, once, the fields already saved unprotected with a plural label. Added Q27 (list or rule), Q28 to Q30 (fields already saved) and Q31 ("cores"). AC-0002-106 to -117 proposed. No contract shape, error key or copy change. Status Review and plan_status Draft until the owner approves and `/plan` writes the plan amendment. The §11 plan still describes v1.36 |
+| 1.44 | 2026-12-13 | Owner decisions (Joao Izidoro, 2026-12-13) on §9 Q27 to Q31, each as proposed: list each plural (Q27); fields already saved unprotected with a plural label are protected once at release, in every tenant (Q28), with no notice (Q29), including fields only in older versions, as a one-time exception to R15 (Q30); keep "cores" (Q31). No criterion changed. Status stays Review and plan_status Draft until `/spec-review` and the owner's approval |
+| 1.45 | 2026-12-13 | Spec review of v1.44: required changes 1–4 applied with the owner's yes, 2026-12-13. AC-0002-113 also checks that the changed template's revision goes up; AC-0002-118 added (an editor left open across the release gets 409 `form.revision-conflict` and the `forms.editor.conflict` banner); §3.4 defines the trigger (the one-time change runs with the deployment that first applies the v1.43 list, before it serves requests) and AC-0002-113 to -117 use it; R15 names the one-time exception (§9 Q30). Status stays Review |
+| 1.46 | 2026-12-13 | Approved by Joao Izidoro, 2026-12-13, after the spec review of v1.44 and its re-check of v1.45 (both 2026-12-13). The reviews' non-blocking notes stay follow-ups. plan_status stays Draft: §11 still describes v1.36 and needs `/plan` for the v1.43 changes |
