@@ -1,9 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, type SQL, sql } from 'drizzle-orm';
-import type { ServiceStatus, ServiceTemplateSummary } from '@planici/schemas';
+import { and, asc, desc, eq, isNull, type SQL, sql } from 'drizzle-orm';
+import type {
+  ServiceFormCount,
+  ServiceStatus,
+  ServiceTemplateSummary,
+} from '@planici/schemas';
 import { DRIZZLE } from '@src/database/database.constants.js';
 import type { Database } from '@src/database/database.module.js';
-import { forms, formRecords, services } from '@src/database/schema/index.js';
+import {
+  formFields,
+  formRecords,
+  forms,
+  formVersionFields,
+  formVersions,
+  services,
+} from '@src/database/schema/index.js';
 import { TenantScope } from '@modules/tenants/infrastructure/persistence/tenant-scope.js';
 import type { TenantTransaction } from '@modules/tenants/infrastructure/persistence/tenant-scope.js';
 import { ServiceNameTakenError } from '../../domain/errors/service.errors.js';
@@ -253,6 +264,25 @@ export class DrizzleServiceRepository implements ServiceRepository {
       const { orderBy, keyset, sortKey } = sortOf(filter);
       const conditions = [...filterConditions(tenantId, filter), keyset];
 
+      // a count only: no field label or value leaves the query (SPEC-0016 R6)
+      const customFieldCount = this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(formVersionFields)
+        .innerJoin(
+          formFields,
+          and(
+            eq(formFields.id, formVersionFields.fieldId),
+            eq(formFields.tenantId, tenantId),
+          ),
+        )
+        .where(
+          and(
+            eq(formVersionFields.versionId, formVersions.id),
+            eq(formVersionFields.tenantId, tenantId),
+            isNull(formFields.systemKey),
+          ),
+        );
+
       const rows = await this.db
         .select({
           id: services.id,
@@ -261,6 +291,8 @@ export class DrizzleServiceRepository implements ServiceRepository {
           priceCents: services.priceCents,
           formId: formRecords.formId,
           formName: forms.name,
+          formVersion: formVersions.number,
+          customFieldCount: sql<number>`(${customFieldCount})`,
           status: services.status,
           updatedAt: services.updatedAt,
           sortKey,
@@ -276,6 +308,13 @@ export class DrizzleServiceRepository implements ServiceRepository {
         .innerJoin(
           forms,
           and(eq(forms.id, formRecords.formId), eq(forms.tenantId, tenantId)),
+        )
+        .innerJoin(
+          formVersions,
+          and(
+            eq(formVersions.id, formRecords.formVersionId),
+            eq(formVersions.tenantId, tenantId),
+          ),
         )
         .where(and(...conditions))
         .orderBy(...orderBy)
@@ -309,6 +348,33 @@ export class DrizzleServiceRepository implements ServiceRepository {
 
       return row?.total ?? 0;
     });
+  }
+
+  countByForm(
+    tenantId: string,
+    filter: ServiceCountFilter,
+  ): Promise<ServiceFormCount[]> {
+    return guardQuery(() =>
+      this.db
+        .select({
+          formId: formRecords.formId,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(services)
+        .innerJoin(
+          formRecords,
+          and(
+            eq(formRecords.id, services.formRecordId),
+            eq(formRecords.tenantId, tenantId),
+          ),
+        )
+        .innerJoin(
+          forms,
+          and(eq(forms.id, formRecords.formId), eq(forms.tenantId, tenantId)),
+        )
+        .where(and(...filterConditions(tenantId, filter)))
+        .groupBy(formRecords.formId),
+    );
   }
 
   templateSummary(tenantId: string): Promise<ServiceTemplateSummary> {

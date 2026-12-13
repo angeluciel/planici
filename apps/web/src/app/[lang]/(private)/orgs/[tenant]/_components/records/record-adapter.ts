@@ -1,7 +1,6 @@
 import type { FormType, RecordBase } from "@planici/schemas";
 import type { ComponentType } from "react";
 import type { z } from "zod";
-import type { FieldStatus } from "@/components/ui/input";
 import type { ApiFailure } from "@/lib/api/client";
 
 // What an entity (SPEC-0004 clients, SPEC-0005 services) passes to the shared
@@ -16,15 +15,11 @@ export type RecordResult = { ok: true; record: RecordData } | ApiFailure;
 /** The request body: `formId`/`revision`, `formVersion`, `values`, the system attributes and the extra fields. */
 export type RecordRequest = Record<string, unknown>;
 
+/** A system field's input: the control alone, inside the `FieldRow` that names it and shows its messages. */
 export type SystemInputProps = {
 	id: string;
-	// final label, required marker included
-	label: string;
 	value: unknown;
 	onChange: (value: unknown) => void;
-	status?: FieldStatus;
-	// the error message, or the field's help text when there is no error
-	help?: string;
 	required?: boolean;
 	disabled?: boolean;
 };
@@ -33,6 +28,9 @@ export type SystemFieldConfig = {
 	// the request attribute: `name`, `email`, `phone`, `durationMinutes`, `priceCents`
 	attribute: string;
 	input: ComponentType<SystemInputProps>;
+	// the stored attribute as the input shows it ("1h 30min" for 90), when they
+	// differ: typing a value back must equal what the page opened with
+	toInput?: (value: unknown) => string;
 	// parses the typed value (blank arrives as null); its output goes in the request
 	schema: z.ZodType;
 	// the view's text for the stored attribute

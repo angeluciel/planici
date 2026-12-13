@@ -1,9 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { ClientStatus } from '@planici/schemas';
 import { DRIZZLE } from '@src/database/database.constants.js';
 import type { Database } from '@src/database/database.module.js';
-import { clients, forms, formRecords } from '@src/database/schema/index.js';
+import {
+  clients,
+  formFields,
+  formRecords,
+  forms,
+  formVersionFields,
+  formVersions,
+} from '@src/database/schema/index.js';
 import { TenantScope } from '@modules/tenants/infrastructure/persistence/tenant-scope.js';
 import type { TenantTransaction } from '@modules/tenants/infrastructure/persistence/tenant-scope.js';
 import { ClientEmailTakenError } from '../../domain/errors/client.errors.js';
@@ -255,6 +262,25 @@ export class DrizzleClientRepository implements ClientRepository {
       const { orderBy, keyset, sortKey } = sortOf(filter);
       const conditions = [...filterConditions(tenantId, filter), keyset];
 
+      // a count only: no field label or value leaves the query (SPEC-0018 R5)
+      const customFieldCount = this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(formVersionFields)
+        .innerJoin(
+          formFields,
+          and(
+            eq(formFields.id, formVersionFields.fieldId),
+            eq(formFields.tenantId, tenantId),
+          ),
+        )
+        .where(
+          and(
+            eq(formVersionFields.versionId, formVersions.id),
+            eq(formVersionFields.tenantId, tenantId),
+            isNull(formFields.systemKey),
+          ),
+        );
+
       const rows = await this.db
         .select({
           id: clients.id,
@@ -264,6 +290,8 @@ export class DrizzleClientRepository implements ClientRepository {
           phone: clients.phone,
           formId: formRecords.formId,
           formName: forms.name,
+          formVersion: formVersions.number,
+          customFieldCount: sql<number>`(${customFieldCount})`,
           status: clients.status,
           updatedAt: clients.updatedAt,
           sortKey,
@@ -279,6 +307,13 @@ export class DrizzleClientRepository implements ClientRepository {
         .innerJoin(
           forms,
           and(eq(forms.id, formRecords.formId), eq(forms.tenantId, tenantId)),
+        )
+        .innerJoin(
+          formVersions,
+          and(
+            eq(formVersions.id, formRecords.formVersionId),
+            eq(formVersions.tenantId, tenantId),
+          ),
         )
         .where(and(...conditions))
         .orderBy(...orderBy)

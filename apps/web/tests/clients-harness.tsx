@@ -81,6 +81,9 @@ export function clientRow(
 		formName: "Ficha",
 		status: "active",
 		updatedAt: "2026-11-01T12:00:00.000Z",
+		formVersion: 1,
+		customFieldCount: 0,
+		hasHistory: false,
 		...over,
 	};
 }
@@ -201,9 +204,9 @@ export function renderClients(
 
 type Listener = (event: { matches: boolean; media: string }) => void;
 
-const NARROW_PX = 600;
-const WIDE_PX = 1280;
-let clientsScreenWidth = WIDE_PX;
+// `tablet` is 50rem: wide, but too narrow for the services' details card (SPEC-0016 R9)
+const SCREEN_PX = { narrow: 600, tablet: 800, wide: 1280 } as const;
+let clientsScreenWidth: number = SCREEN_PX.wide;
 let clientsScreenOverridden = false;
 let originalMatchMedia: PropertyDescriptor | undefined;
 const mediaListeners = new Set<{ query: string; listener: Listener }>();
@@ -216,9 +219,9 @@ function queryMatches(query: string, width: number): boolean {
 	return false;
 }
 
-export function setClientsScreen(size: "narrow" | "wide") {
+export function setClientsScreen(size: keyof typeof SCREEN_PX) {
 	const before = clientsScreenWidth;
-	clientsScreenWidth = size === "narrow" ? NARROW_PX : WIDE_PX;
+	clientsScreenWidth = SCREEN_PX[size];
 	if (!clientsScreenOverridden) {
 		originalMatchMedia = Object.getOwnPropertyDescriptor(window, "matchMedia");
 		clientsScreenOverridden = true;
@@ -266,7 +269,7 @@ export function setClientsScreen(size: "narrow" | "wide") {
 
 export function restoreClientsScreen() {
 	mediaListeners.clear();
-	clientsScreenWidth = WIDE_PX;
+	clientsScreenWidth = SCREEN_PX.wide;
 	if (!clientsScreenOverridden) return;
 	clientsScreenOverridden = false;
 	if (originalMatchMedia) {

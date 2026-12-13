@@ -10,23 +10,28 @@ import { useServiceTemplates } from "./use-service-templates";
 
 // [Novo] (SPEC-0005 §4.2): "Criar novo modelo", a divider, then every active
 // service template in the order the API returns them. `floating` is the narrow
-// screens' round button.
+// screens' round button. `label` replaces "Novo" and comes with a plus icon.
 export function NewServiceMenu({
 	appearance,
-}: Readonly<{ appearance: "button" | "floating" }>) {
+	label,
+}: Readonly<{ appearance: "button" | "floating"; label?: string }>) {
 	const t = useTranslations("services");
 	const router = useRouter();
 	const { tenant } = useParams<{ tenant: string }>();
 	const query = useServiceTemplates();
 	const templates = query.data?.filter((form) => form.status === "active");
+	const floating = appearance === "floating";
 
 	return (
 		<Menu
-			label={appearance === "floating" ? t("new.floating") : t("new.button")}
+			label={label ?? (floating ? t("new.floating") : t("new.button"))}
 			appearance={appearance}
 			trigger={
-				appearance === "floating" ? (
-					<PlusIcon aria-hidden="true" className="size-6" />
+				floating || label ? (
+					<PlusIcon
+						aria-hidden="true"
+						className={floating ? "size-6" : "size-4"}
+					/>
 				) : undefined
 			}
 		>

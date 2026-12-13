@@ -1,32 +1,28 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
+import { useTranslations } from "next-intl";
+import { RowInput } from "../../_components/records/field-rows/field-row-controls";
 import { maskPhone } from "../../_components/records/masks";
 import type { SystemInputProps } from "../../_components/records/record-adapter";
 
 const asText = (value: unknown) => (typeof value === "string" ? value : "");
 
-// The three system fields of a client template (SPEC-0004 §7, Adapter). The
-// form passes the final label and the error or help text.
+// The three system fields of a client template (SPEC-0004 §7, Adapter).
 
 export function ClientNameInput({
 	id,
-	label,
 	value,
 	onChange,
-	status,
-	help,
 	required,
 	disabled,
 }: Readonly<SystemInputProps>) {
+	const t = useTranslations("clients.form.placeholder");
 	return (
-		<Input
+		<RowInput
 			id={id}
-			label={label}
 			autoComplete="name"
+			placeholder={t("empty")}
 			value={asText(value)}
-			status={status}
-			help={help}
 			disabled={disabled}
 			aria-required={required || undefined}
 			onChange={(event) => onChange(event.target.value)}
@@ -36,24 +32,20 @@ export function ClientNameInput({
 
 export function ClientEmailInput({
 	id,
-	label,
 	value,
 	onChange,
-	status,
-	help,
 	required,
 	disabled,
 }: Readonly<SystemInputProps>) {
+	const t = useTranslations("clients.form.placeholder");
 	return (
-		<Input
+		<RowInput
 			id={id}
-			label={label}
 			type="email"
 			inputMode="email"
 			autoComplete="email"
+			placeholder={t("email")}
 			value={asText(value)}
-			status={status}
-			help={help}
 			disabled={disabled}
 			aria-required={required || undefined}
 			onChange={(event) => onChange(event.target.value)}
@@ -63,25 +55,19 @@ export function ClientEmailInput({
 
 export function ClientPhoneInput({
 	id,
-	label,
 	value,
 	onChange,
-	status,
-	help,
 	required,
 	disabled,
 }: Readonly<SystemInputProps>) {
 	return (
-		<Input
+		<RowInput
 			id={id}
-			label={label}
 			type="tel"
 			inputMode="tel"
 			autoComplete="tel"
-			placeholder="(11) 98765-4321"
-			value={maskPhone(asText(value))}
-			status={status}
-			help={help}
+			placeholder="(11) 90000-0000"
+			value={asText(value)}
 			disabled={disabled}
 			aria-required={required || undefined}
 			onChange={(event) => onChange(maskPhone(event.target.value))}

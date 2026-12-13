@@ -9,14 +9,15 @@
 
 import { getMessages } from "@planici/i18n";
 import type { Field, FormTemplate } from "@planici/schemas";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import type { ComponentProps, ComponentType } from "react";
 import { z } from "zod";
+import { RowInput } from "@/app/[lang]/(private)/orgs/[tenant]/_components/records/field-rows/field-row-controls";
 import type {
 	RecordAdapter,
 	SystemFieldConfig,
 } from "@/app/[lang]/(private)/orgs/[tenant]/_components/records/record-adapter";
-import { Input } from "@/components/ui/input";
 import { FORM_ID, field, on, TENANT, template } from "./forms-harness";
 
 export * from "./forms-harness";
@@ -136,28 +137,17 @@ export function serveVersion(
 }
 
 // ---------------------------------------------------------- system fields
-// The test `systemFields` config. Inputs are `Input`s that show the error in
-// `help`, the way the real ones do. The form passes the final label (with "*").
+// The test `systemFields` config. An input is only the control, as the real ones
+// are: the row the form draws names and describes it (SPEC-0017).
 
 export type SystemInputProps = ComponentProps<SystemFieldConfig["input"]>;
 
 const text = (): ComponentType<SystemInputProps> =>
-	function TextSystemInput({
-		id,
-		label,
-		value,
-		onChange,
-		status,
-		help,
-		disabled,
-	}) {
+	function TextSystemInput({ id, value, onChange, disabled }) {
 		return (
-			<Input
+			<RowInput
 				id={id}
-				label={label}
 				value={value == null ? "" : String(value)}
-				status={status}
-				help={help}
 				disabled={disabled}
 				onChange={(e) => onChange(e.target.value)}
 			/>
@@ -168,26 +158,15 @@ const numeric = (
 	toInput: (v: number) => string,
 	fromInput: (s: string) => number,
 ): ComponentType<SystemInputProps> =>
-	function NumericSystemInput({
-		id,
-		label,
-		value,
-		onChange,
-		status,
-		help,
-		disabled,
-	}) {
+	function NumericSystemInput({ id, value, onChange, disabled }) {
 		return (
-			<Input
+			<RowInput
 				id={id}
-				label={label}
 				inputMode="decimal"
 				value={typeof value === "number" ? toInput(value) : ""}
-				status={status}
-				help={help}
 				disabled={disabled}
 				onChange={(e) =>
-					onChange(e.target.value === "" ? null : fromInput(e.target.value))
+					onChange(e.target.value === "" ? "" : fromInput(e.target.value))
 				}
 			/>
 		);
@@ -438,3 +417,27 @@ export function describedText(el: Element): string {
 }
 
 export const pageText = () => document.body.textContent ?? "";
+
+// ------------------------------------------------- record page (SPEC-0017)
+
+/** The page's `<header>` element (the bar with the way back, name, tags and actions). */
+export function pageHeader(): HTMLElement {
+	const el = document.querySelector("header");
+	if (!el) throw new Error("No <header> element on the page");
+	return el as HTMLElement;
+}
+
+/** Opens the details page's actions menu (named `{entity}.actions.menu`) and returns the popup. */
+export async function openRecordMenu(entity: Entity): Promise<HTMLElement> {
+	fireEvent.click(
+		screen.getByRole("button", { name: ENTITY[entity].tr("actions.menu") }),
+	);
+	return screen.findByRole("menu");
+}
+
+/** The accessible names of the menu's items, in order. */
+export function recordMenuItems(menu: HTMLElement): string[] {
+	return within(menu)
+		.queryAllByRole("menuitem")
+		.map((el) => (el.textContent ?? "").trim());
+}

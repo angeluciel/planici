@@ -10,7 +10,8 @@ import type { ExtraFields } from "../../_components/records/use-record-form";
 
 export type Consent = { text: string; version: string };
 
-// The consent checkbox of a new client (SPEC-0004 R12, §4.3), above [Salvar].
+// The consent checkbox of a new client (SPEC-0004 R12, SPEC-0017 R8), after the
+// last field.
 // `onConsentOutdated` is for `useClientAdapter`: it reloads the current text,
 // unchecks the box, takes the new version and shows the banner.
 export function useConsentField(initial: Consent) {
@@ -47,17 +48,20 @@ export function useConsentField(initial: Consent) {
 				return (
 					<div className="flex flex-col gap-3">
 						{outdated && <Alert tone="info">{t("form.consentOutdated")}</Alert>}
-						<Checkbox
-							id={idFor("consentAttested")}
-							label={consent.text}
-							checked={values.consentAttested === true}
-							status={error("consentAttested") ? "error" : "default"}
-							help={error("consentAttested")}
-							disabled={disabled}
-							onChange={(event) =>
-								onChange("consentAttested", event.target.checked)
-							}
-						/>
+						{/* the box lines up with the icons of the rows */}
+						<div className="px-2">
+							<Checkbox
+								id={idFor("consentAttested")}
+								label={consent.text}
+								checked={values.consentAttested === true}
+								status={error("consentAttested") ? "error" : "default"}
+								help={error("consentAttested")}
+								disabled={disabled}
+								onChange={(event) =>
+									onChange("consentAttested", event.target.checked)
+								}
+							/>
+						</div>
 					</div>
 				);
 			},

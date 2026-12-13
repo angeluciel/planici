@@ -346,14 +346,23 @@ export async function countClientsWithEmail(
 
 /** A fake `ClientHistoryReader` whose history is set per client (G-2). */
 export class FakeClientHistory implements ClientHistoryReader {
-  private readonly withHistory = new Set<string>();
+  private readonly withHistoryIds = new Set<string>();
 
   setHistory(clientId: string, hasHistory = true): void {
-    if (hasHistory) this.withHistory.add(clientId);
-    else this.withHistory.delete(clientId);
+    if (hasHistory) this.withHistoryIds.add(clientId);
+    else this.withHistoryIds.delete(clientId);
   }
 
   hasHistory(_tenantId: string, clientId: string): Promise<boolean> {
-    return Promise.resolve(this.withHistory.has(clientId));
+    return Promise.resolve(this.withHistoryIds.has(clientId));
+  }
+
+  withHistory(
+    _tenantId: string,
+    clientIds: readonly string[],
+  ): Promise<Set<string>> {
+    return Promise.resolve(
+      new Set(clientIds.filter((id) => this.withHistoryIds.has(id))),
+    );
   }
 }

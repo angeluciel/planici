@@ -1,11 +1,9 @@
 "use client";
 
 import type { Field } from "@planici/schemas";
-import { ChevronLeftIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-	Fragment,
 	type ReactNode,
 	useCallback,
 	useEffect,
@@ -13,21 +11,19 @@ import {
 	useState,
 } from "react";
 import { Alert } from "@/components/ui/alert";
-import {
-	Breadcrumb,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbPage,
-	BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@/i18n/navigation";
 import { getFormVersion } from "@/lib/api/forms";
+import { FieldViewRow, FieldViewRows } from "./field-rows/field-row";
 import { useFormatFieldValue } from "./format-value";
 import { ProtectedValue } from "./protected-value";
 import type { RecordAdapter, RecordData } from "./record-adapter";
+import { RecordHeading } from "./record-header";
+import {
+	RecordPage,
+	RecordPageError,
+	RecordPageLoading,
+	RecordPageMessage,
+} from "./record-page";
+import { RecordTags } from "./record-tags";
 
 type State =
 	| { status: "loading" }
@@ -35,29 +31,17 @@ type State =
 	| { status: "notFound" }
 	| { status: "ready"; record: RecordData; fields: Field[] };
 
-const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6";
-// a sentinel for the template name inside the translated `view.version`
-const NAME = "\u0000";
-
-export type Crumb = { label: string; href: string };
-
-// View page of a record (SPEC-0003 §4.2): the fields of its linked version,
-// not the latest, with protected values masked (R9).
+// Details page of a record (SPEC-0003 §4.2, SPEC-0017): its name in the header,
+// then the fields of its linked version, not the latest, with protected values
+// masked (R9).
 export function RecordView({
 	adapter,
 	recordId,
-	// the way back once loaded (§4.2 item 5): from 768 px a breadcrumb of
-	// `trail` then the record's name; below it a "Voltar" link to `backHref`
-	trail,
-	backHref,
-	// the entity's own actions next to [Editar] (SPEC-0003 §11, G-1); `reload`
-	// reads the record again without the loading state
+	// the header's actions; `reload` reads the record again without the loading state
 	actions,
 }: Readonly<{
 	adapter: RecordAdapter;
 	recordId: string;
-	trail: Crumb[];
-	backHref: string;
 	actions?: (record: RecordData, reload: () => void) => ReactNode;
 }>) {
 	const t = useTranslations(adapter.entity);
@@ -111,59 +95,29 @@ export function RecordView({
 		setAttempt((n) => n + 1);
 	}, []);
 
+	const page = { entity: adapter.entity, back: adapter.listHref };
+
 	if (state.status === "loading") {
-		return (
-			<div className={PAGE}>
-				<output
-					aria-label={t("view.loading")}
-					aria-busy="true"
-					className="flex flex-col gap-3"
-				>
-					{[0, 1, 2].map((row) => (
-						<Skeleton key={row} className="h-12 w-full" />
-					))}
-				</output>
-			</div>
-		);
+		return <RecordPageLoading {...page} label={t("view.loading")} />;
 	}
 
 	if (state.status === "error") {
 		return (
-			<div className={PAGE}>
-				<div className="flex flex-col items-start gap-3">
-					<Alert>{t("view.loadError")}</Alert>
-					<Button
-						variant="subtle"
-						text={t("form.retry")}
-						className="w-auto"
-						onPress={retry}
-					/>
-				</div>
-			</div>
+			<RecordPageError
+				{...page}
+				message={t("view.loadError")}
+				onRetry={retry}
+			/>
 		);
 	}
 
 	if (state.status === "notFound") {
 		return (
-			<div className={PAGE}>
-				<div className="flex flex-col items-start gap-3">
-					<p className="font-body-md text-text-primary">{t("view.notFound")}</p>
-					<Link
-						href={adapter.listHref}
-						className="font-body-sm text-text-link hover:underline focus-visible:outline-2 focus-visible:outline-border-focused"
-					>
-						{t("form.back")}
-					</Link>
-				</div>
-			</div>
+			<RecordPageMessage {...page}>{t("view.notFound")}</RecordPageMessage>
 		);
 	}
 
 	const { record, fields } = state;
-	const [before = "", after = ""] = t("view.version", {
-		name: NAME,
-		version: record.form.version,
-	}).split(NAME);
 	const missing = new Set(record.missingRequired);
 	const empty = t("view.empty");
 	const name = typeof record.name === "string" ? record.name : "";
@@ -182,73 +136,35 @@ export function RecordView({
 	};
 
 	return (
-		<div className={PAGE}>
-			<div className="flex flex-col gap-3">
-				<Breadcrumb className="hidden md:block">
-					<BreadcrumbList>
-						{trail.map((crumb) => (
-							<Fragment key={crumb.href}>
-								<BreadcrumbItem>
-									<BreadcrumbLink render={<Link href={crumb.href} />}>
-										{crumb.label}
-									</BreadcrumbLink>
-								</BreadcrumbItem>
-								<BreadcrumbSeparator />
-							</Fragment>
-						))}
-						<BreadcrumbItem>
-							<BreadcrumbPage>{name}</BreadcrumbPage>
-						</BreadcrumbItem>
-					</BreadcrumbList>
-				</Breadcrumb>
-				<Link
-					href={backHref}
-					className="inline-flex min-h-10 items-center gap-1 self-start rounded-sm font-body-sm text-text-secondary transition-colors duration-100 ease-out hover:text-text-primary hover:underline focus-visible:outline-2 focus-visible:outline-border-focused active:text-text-bold md:hidden"
-				>
-					<ChevronLeftIcon
-						aria-hidden="true"
-						className="size-4 rtl:rotate-180"
-					/>
-					{t("form.back")}
-				</Link>
-				<header className="flex flex-wrap items-center justify-between gap-3">
-					<p className="font-body-sm text-text-secondary">
-						{before}
-						<Link
-							href={`/orgs/${tenant}/forms/${record.form.id}`}
-							className="text-text-link hover:underline focus-visible:outline-2 focus-visible:outline-border-focused"
-						>
-							{record.form.name}
-						</Link>
-						{after}
-					</p>
-					<div className="flex flex-wrap items-center gap-2">
-						{actions?.(record, reload)}
-						<Link
-							href={adapter.editHref(record.id)}
-							className={buttonVariants({ variant: "primary" }).root({
-								class: "w-auto py-2",
-							})}
-						>
-							{t("form.edit")}
-						</Link>
-					</div>
-				</header>
-			</div>
-
+		<RecordPage
+			{...page}
+			title={<RecordHeading>{name}</RecordHeading>}
+			tags={
+				<RecordTags
+					entity={adapter.entity}
+					template={record.form.name}
+					templateHref={`/orgs/${tenant}/forms/${record.form.id}`}
+					version={record.form.version}
+					inactive={record.status === "inactive"}
+				/>
+			}
+			actions={actions?.(record, reload)}
+		>
 			{record.form.version < record.form.latestVersion && (
 				<Alert tone="info">{t("view.olderVersion")}</Alert>
 			)}
 
-			<dl className="flex flex-col gap-4">
-				{fields.map((field) => {
-					const text = textOf(field);
-					return (
-						<div key={field.id} className="flex flex-col gap-1">
-							<dt className="font-body-sm text-text-secondary">
-								{field.label}
-							</dt>
-							<dd className="flex flex-wrap items-center gap-2 font-body-md text-text-primary">
+			<FieldViewRows>
+				{fields
+					.filter((field) => field.systemKey !== adapter.titleField)
+					.map((field) => {
+						const text = textOf(field);
+						return (
+							<FieldViewRow
+								key={field.id}
+								type={field.type}
+								label={field.label}
+							>
 								{field.sensitive && text !== "" ? (
 									<ProtectedValue
 										entity={adapter.entity}
@@ -256,20 +172,17 @@ export function RecordView({
 										value={text}
 									/>
 								) : (
-									<span className="whitespace-pre-line break-words">
-										{text === "" ? empty : text}
-									</span>
+									<span className="min-w-0">{text === "" ? empty : text}</span>
 								)}
 								{missing.has(field.id) && (
-									<span className="rounded-sm bg-background-status-warning-subtler px-2 font-body-sm text-text-status-warning-bolder">
+									<span className="rounded-sm bg-background-status-warning-subtler px-2 text-text-status-warning-bolder">
 										{t("view.missingRequired")}
 									</span>
 								)}
-							</dd>
-						</div>
-					);
-				})}
-			</dl>
-		</div>
+							</FieldViewRow>
+						);
+					})}
+			</FieldViewRows>
+		</RecordPage>
 	);
 }

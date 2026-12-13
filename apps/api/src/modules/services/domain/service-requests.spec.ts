@@ -509,6 +509,8 @@ describe('responses', () => {
     currency: 'BRL',
     formId: randomUUID(),
     formName: 'Serviço',
+    formVersion: 1,
+    customFieldCount: 0,
     status: 'active',
     updatedAt: new Date().toISOString(),
     hasHistory: false,

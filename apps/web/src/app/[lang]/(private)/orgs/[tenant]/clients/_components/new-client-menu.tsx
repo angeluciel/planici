@@ -10,23 +10,29 @@ import { useClientTemplates } from "./use-client-templates";
 
 // [Novo] (SPEC-0004 §4.2): "Criar novo modelo", a divider, then every active
 // client template in the order the API returns them. `floating` is the narrow
-// screens' round button (SPEC-0006 §4.6).
+// screens' round button (SPEC-0006 §4.6). `label` replaces "Novo" and comes
+// with a plus icon (SPEC-0018 R6).
 export function NewClientMenu({
 	appearance,
-}: Readonly<{ appearance: "button" | "floating" }>) {
+	label,
+}: Readonly<{ appearance: "button" | "floating"; label?: string }>) {
 	const t = useTranslations("clients");
 	const router = useRouter();
 	const { tenant } = useParams<{ tenant: string }>();
 	const query = useClientTemplates();
 	const templates = query.data?.filter((form) => form.status === "active");
+	const floating = appearance === "floating";
 
 	return (
 		<Menu
-			label={appearance === "floating" ? t("new.floating") : t("new.button")}
+			label={label ?? (floating ? t("new.floating") : t("new.button"))}
 			appearance={appearance}
 			trigger={
-				appearance === "floating" ? (
-					<PlusIcon aria-hidden="true" className="size-6" />
+				floating || label ? (
+					<PlusIcon
+						aria-hidden="true"
+						className={floating ? "size-6" : "size-4"}
+					/>
 				) : undefined
 			}
 		>

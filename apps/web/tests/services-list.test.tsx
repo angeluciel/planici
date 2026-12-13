@@ -1,6 +1,7 @@
-// W-slist: SPEC-0005 AC-0005-01, -02, -13 (wide badge), -18, -48 to -54, -57, -75
-// on a wide screen, plus the wide-screen rules of §4.1 and R16 that carry no AC
-// of their own. The BFF transport is faked by services-harness; the page runs
+// W-slist: SPEC-0005 AC-0005-01, -02, -13 (wide badge), -48 to -54, -75 on a wide
+// screen, plus the wide-screen rules of §4.1 and R16 that carry no AC of their
+// own; and SPEC-0016 AC-0016-31 to -34 (the table's states). AC-0005-18 and -57
+// are superseded by AC-0016-32 and AC-0016-01 (services-table.test.tsx). The BFF transport is faked by services-harness; the page runs
 // with the real adapter, the real Query client factory and the real messages.
 import type { ServiceSummary } from "@planici/schemas";
 import {
@@ -15,13 +16,13 @@ import { ServicesList } from "@/app/[lang]/(private)/orgs/[tenant]/services/_com
 import {
 	callsTo,
 	EMPTY_LIST,
+	formCountsOf,
 	leafTexts,
 	listReply,
 	menuEntries,
 	navigatedTo,
 	never,
 	on,
-	plain,
 	press,
 	renderServices,
 	resetApi,
@@ -112,6 +113,11 @@ const queryPicker = (label: string) =>
 		name: (name: string) => name.startsWith(`${label}:`),
 	});
 
+// the rows of the table that show a service (not the header, not a group row)
+const dataRows = () =>
+	screen
+		.queryAllByRole("row")
+		.filter((row) => within(row).queryAllByRole("cell").length > 0);
 const sessionRows = () => screen.queryAllByText(/^Sessão \d{3}$/);
 const pad = (i: number) => String(i).padStart(3, "0");
 const scrollToEnd = () => waitFor(() => expect(io.revealLast()).toBe(true));
@@ -129,6 +135,7 @@ function serveDataset(count: number) {
 			rows.slice(start, end),
 			end < count ? `c${end}` : null,
 			count,
+			formCountsOf(rows),
 		);
 	});
 }
@@ -236,14 +243,90 @@ describe("[Novo] menu", () => {
 // -------------------------------------------------------------- list states
 
 describe("List states", () => {
-	it("AC-0005-18 shows the empty state and a Novo button when the tenant has no services", async () => {
-		serveList(() => EMPTY_LIST); // also answers the status=all&limit=1 check
+	it("AC-0016-31 while loading shows the column names and skeleton rows, with no total", async () => {
+		on("GET", "/api/services", never);
 		serveServiceTemplates([]);
 		renderServices(<ServicesList />);
 
+		expect(
+			(await screen.findAllByText(ts("list.loading"))).length,
+		).toBeGreaterThan(0);
+		for (const name of ["Serviço", "Duração", "Preço"]) {
+			expect(screen.getByRole("columnheader", { name })).toBeTruthy();
+		}
+		// the header and the skeleton rows
+		expect(screen.getAllByRole("row").length).toBeGreaterThan(1);
+		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
+		expect(screen.queryByText(ts("list.empty"))).toBeNull();
+	});
+
+	it("AC-0016-32 with no services shows the text and hint, and 'Adicionar serviço' opens the [Novo] menu", async () => {
+		serveList(() => EMPTY_LIST); // also answers the status=all&limit=1 check
+		serveServiceTemplates([serviceTemplateSummary("Serviço")]);
+		renderServices(<ServicesList />);
+
 		await screen.findByText(ts("list.empty"));
-		expect(await novoButton()).toBeTruthy();
+		expect(ts("list.empty")).toBe("Nenhum serviço cadastrado.");
+		expect(screen.getByText(ts("list.emptyHint"))).toBeTruthy();
 		expect(screen.queryByText(ts("list.emptyFilter"))).toBeNull();
+		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
+		expect(screen.queryByRole("menu")).toBeNull();
+
+		press(await screen.findByRole("button", { name: ts("list.add") }));
+
+		const menu = await screen.findByRole("menu");
+		await within(menu).findByRole("menuitem", { name: "Serviço" });
+		expect(menuEntries(menu)).toEqual([
+			ts("new.createTemplate"),
+			"---",
+			"Serviço",
+		]);
+	});
+
+	it("AC-0016-33 a search with no result shows the message, with no table or card", async () => {
+		const rows = [serviceRow("Avaliação"), serviceRow("Retorno")];
+		serveList((query) =>
+			query.get("q") === "xyz"
+				? EMPTY_LIST
+				: listReply(rows, null, 2, formCountsOf(rows)),
+		);
+		serveServiceTemplates([]);
+		renderServices(<ServicesList />);
+		const name = await screen.findByRole("button", { name: "Avaliação" });
+		fireEvent.click(name);
+		await screen.findByRole("region", { name: "Avaliação" });
+
+		typeSearch("xyz");
+
+		await screen.findByText(ts("list.noResults", { q: "xyz" }));
+		expect(screen.queryByRole("table")).toBeNull();
+		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
+		expect(screen.queryByRole("region", { name: "Avaliação" })).toBeNull();
+		expect(screen.queryByText("Retorno")).toBeNull();
+	});
+
+	it("AC-0016-34 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
+		let fail = true;
+		const rows = [serviceRow("Sessão individual")];
+		serveList(() =>
+			fail ? 500 : listReply(rows, null, 1, formCountsOf(rows)),
+		);
+		serveServiceTemplates([]);
+		renderServices(<ServicesList />);
+
+		await screen.findByText(ts("list.error"));
+		expect(ts("list.error")).toBe("Não foi possível carregar os serviços.");
+		expect(screen.getByText(ts("list.errorHint"))).toBeTruthy();
+		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
+		const before = listCalls().length;
+		fail = false;
+
+		fireEvent.click(await retryButton());
+
+		await screen.findByText("Sessão individual");
+		expect(listCalls().length).toBeGreaterThan(before);
+		expect(screen.queryByText(ts("list.error"))).toBeNull();
+		expect(screen.queryByText(ts("list.errorHint"))).toBeNull();
 	});
 
 	it("AC-0005-53 shows 'emptyFilter', not 'empty', when the only service is archived and the filter is the default", async () => {
@@ -362,13 +445,12 @@ describe("List states", () => {
 	});
 
 	it("AC-0005-75 shows the closing block below the last row of a short list", async () => {
-		serveList(
-			listReply([
-				serviceRow("Avaliação"),
-				serviceRow("Retorno"),
-				serviceRow("Sessão"),
-			]),
-		);
+		const services = [
+			serviceRow("Avaliação"),
+			serviceRow("Retorno"),
+			serviceRow("Sessão"),
+		];
+		serveList(listReply(services, null, 3, formCountsOf(services)));
 		serveServiceTemplates([]);
 		renderServices(<ServicesList />);
 		await screen.findByText("Sessão");
@@ -377,7 +459,7 @@ describe("List states", () => {
 
 		const end = await screen.findByText(ts("list.end"));
 		expect(end.textContent).toBe("Isso é tudo! Não há mais serviços por aqui.");
-		const rows = screen.getAllByRole("listitem");
+		const rows = dataRows();
 		expect(rows).toHaveLength(3);
 		expect(
 			(rows.at(-1) as HTMLElement).compareDocumentPosition(end) &
@@ -408,66 +490,18 @@ describe("List states", () => {
 // ---------------------------------------------------------------- wide rows
 
 describe("Wide rows", () => {
-	it("AC-0005-57 a wide row shows initials, the name, '1h 30min' and 'R$ 150,00' below it, and the template badge", async () => {
-		serveList(
-			listReply([
-				serviceRow("Sessão individual", {
-					durationMinutes: 90,
-					priceCents: 15000,
-					formName: "Serviço",
-				}),
-			]),
-		);
-		serveServiceTemplates([]);
-		renderServices(<ServicesList />);
-		await screen.findByText("Sessão individual");
-
-		const row = rowOf("Sessão individual");
-
-		const text = plain(row.textContent);
-		expect(text).toContain("1h 30min");
-		expect(text).toContain("R$ 150,00");
-		// the duration and the price come below the name
-		expect(text.indexOf("Sessão individual")).toBeLessThan(
-			text.indexOf("1h 30min"),
-		);
-		expect(leafTexts(row)).toEqual(
-			expect.arrayContaining(["SI", "Sessão individual", "Serviço"]),
-		);
-		expect(
-			within(row)
-				.getByRole("link", { name: "Sessão individual" })
-				.getAttribute("href"),
-		).toContain("/services/");
-		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
-	});
-
-	it("AC-0005-57 shows 'R$ 0,00' for a free service and the minutes alone under an hour", async () => {
-		serveList(
-			listReply([
-				serviceRow("Avaliação", { durationMinutes: 45, priceCents: 0 }),
-			]),
-		);
-		serveServiceTemplates([]);
-		renderServices(<ServicesList />);
-		await screen.findByText("Avaliação");
-
-		const text = plain(rowOf("Avaliação").textContent);
-
-		expect(text).toContain("45min");
-		expect(text).toContain("R$ 0,00");
-	});
-
-	it("AC-0005-13 shows the 'Arquivado' badge, right before the template badge, on the rows of the Arquivados filter, which sends status=inactive", async () => {
+	it("AC-0005-13 shows the 'Arquivado' badge, after the name and with no template badge, on the rows of the Arquivados filter, which sends status=inactive", async () => {
+		const archived = [
+			serviceRow("Sessão individual", {
+				status: "inactive",
+				formName: "Serviço",
+			}),
+		];
+		const active = [serviceRow("Retorno")];
 		serveList((query) =>
 			query.get("status") === "inactive"
-				? listReply([
-						serviceRow("Sessão individual", {
-							status: "inactive",
-							formName: "Serviço",
-						}),
-					])
-				: listReply([serviceRow("Retorno")]),
+				? listReply(archived, null, 1, formCountsOf(archived))
+				: listReply(active, null, 1, formCountsOf(active)),
 		);
 		serveServiceTemplates([]);
 		renderServices(<ServicesList />);
@@ -484,7 +518,11 @@ describe("Wide rows", () => {
 		const texts = leafTexts(rowOf("Sessão individual"));
 		expect(texts).toContain("Arquivado");
 		expect(ts("list.inactiveBadge")).toBe("Arquivado");
-		expect(texts.indexOf("Serviço")).toBe(texts.indexOf("Arquivado") + 1);
+		// the rows are grouped by template: no template badge after the name
+		expect(texts.indexOf("Arquivado")).toBe(
+			texts.indexOf("Sessão individual") + 1,
+		);
+		expect(texts).not.toContain("Serviço");
 		expect(screen.queryByText("Retorno")).toBeNull();
 		expect(listCalls().some((c) => c.query.get("status") === "inactive")).toBe(
 			true,

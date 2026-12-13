@@ -3,7 +3,7 @@ id: SPEC-0006
 title: Lista de clientes — filtro por modelo, total e ordenação
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.13
+version: 1.15
 owner: Joao Izidoro
 satisfies: [RF-09, RN-02]
 depends_on: [SPEC-0001, SPEC-0003, SPEC-0004]
@@ -91,7 +91,7 @@ amended 2026-11-19).
   and 2026-11-19 v1.5)
 - **R5.** A cursor is bound to the search, the status filter, the template filter **and the sort** it was issued
   with. Sending it with any of them changed is rejected. (api-convention "Pagination", amended)
-- **R6.** **Row content.** A wide-screen row shows the client's initials, name, e-mail, phone and a template badge.
+- **R6.** **Row content.** A wide-screen row shows the client's initials, name, e-mail, phone and a template badge. _(amended by SPEC-0018 R1, for clients on wide screens: a table with the columns Cliente, E-mail, Telefone and Modelo; no initials and no template badge; "—" for no phone; "Inativo" after the name)_
   A narrow-screen card shows initials, name, e-mail, the date of the last update and a template badge. On both, an
   inactive client also carries the "Inativo" badge of SPEC-0004 §4.1 step 4, placed just before the template badge. Custom-field values
   never appear in the list (SPEC-0003 R9). (Owner designs and decisions, 2026-11-19, §9 Q20–Q23)
@@ -121,7 +121,8 @@ step 7. This section describes wide screens; narrow screens follow §4.6 (R10).
      the "Inativo" badge just before it (SPEC-0004 §4.1 step 4).
 
    A client without a phone shows no phone line and no placeholder (§9 Q24). An archived template's badge shows its
-   name alone, like an active one (§9 Q29).
+   name alone, like an active one (§9 Q29). _(amended by SPEC-0018 R1 for wide screens: rows of a table with column
+   headers; "—" for no phone; the archived template's name alone in the Modelo column)_
 
 ### 4.2 Template filter
 1. On wide screens, above the list on its right side, a "Modelo" control offers "Todos os modelos" (the default) and every
@@ -149,12 +150,14 @@ step 7. This section describes wide screens; narrow screens follow §4.6 (R10).
 1. On wide screens, an "Ordenar por" control above the list on its right side, after the "Modelo" control, offers, in
    order, "Nome (A–Z)", "Nome (Z–A)" and "Última atualização" (R4). It shows the current sort. On first load it is
    "Nome (A–Z)". Both controls stay in place while the list loads, fails or is empty (owner decision, 2026-11-20).
+   _(amended by SPEC-0016 R2 for services: "Por modelo" comes first and is the default)_
 2. "Última atualização" lists the most recently updated clients first (R9).
 3. Choosing a sort reloads the list from the first page and returns to its top (R8). The search and filters stay as
    they were.
 4. The next page (4.5) loads with the same search, filters and sort as the rows already shown (R5).
 5. Narrow screens have no sort control: the list is always "Nome (A–Z)" (§4.6).
-6. Leaving and reopening `/clients` starts again from "Nome (A–Z)" (§9 Q8).
+6. Leaving and reopening `/clients` starts again from "Nome (A–Z)" (§9 Q8). _(amended by SPEC-0016 §4.1 for services:
+   from "Por modelo")_
 
 ### 4.5 Infinite scroll and end of list
 1. When the last loaded row comes into view, by scrolling or by keyboard focus, and the latest response had a next
@@ -229,14 +232,16 @@ Additive, non-breaking. Consumer: `apps/web`.
 - **List response** adds `total`: integer, 0 or more, on every page (R3). It becomes
   `{ clients: ClientSummary[], nextCursor: string | null, total: number }`.
 - **ClientSummary** adds `updatedAt`: the client's last update time (R9), an ISO-8601 UTC string. `formId` and
-  `formName` stay; `formName` feeds the template badge (R6).
+  `formName` stay; `formName` feeds the template badge (R6). _(amended by SPEC-0018 §7: plus `formVersion`,
+  `customFieldCount` and `hasHistory`)_
 - **Client** (the single-client response of SPEC-0004 §7): `updatedAt` keeps its name and type, and now means the
   time of R9, so it also changes on inactivation and reactivation. `createdAt` is unchanged. Non-breaking for the
   only consumer, `apps/web` (owner decision, §9 Q30).
 
 ## 8. UI states
 
-Rows of SPEC-0004 §8 not listed here are unchanged.
+Rows of SPEC-0004 §8 not listed here are unchanged. _(amended by SPEC-0018 §8: on wide screens the rows "loading",
+"empty (no clients at all)", "error", "success, wide screen" and "no phone (wide)" follow SPEC-0018 §8)_
 
 | Screen | State | Behavior | Copy key |
 | --- | --- | --- | --- |
@@ -304,7 +309,7 @@ Copy:
 | Q21 | The owner's designs show the template on each row. Keep the Modelo filter too? | Decided (owner, 2026-11-19): both, a badge on each row and the filter on wide screens. Reverses v1.0's "the template leaves the list". | — |
 | Q22 | Which line goes under the name on narrow screens? | Decided (owner, 2026-11-19): the e-mail. | — |
 | Q23 | Which controls do narrow screens have? | Decided (owner, 2026-11-19): the search and the status filter; always A–Z with letter headings. Decided (owner, 2026-11-20): the total is shown too. | — |
-| Q24 | A wide-screen row for a client without a phone: "—", or no phone line? | Decided (owner, 2026-11-20): no phone line, since the row has no columns to keep aligned. | — |
+| Q24 | A wide-screen row for a client without a phone: "—", or no phone line? | Decided (owner, 2026-11-20): no phone line, since the row has no columns to keep aligned. _(amended by SPEC-0018 §9 Q3: the wide table shows "—", announced "Sem telefone")_ | — |
 | Q25 | Letter headings: how are accented, lower-case and non-letter initials grouped? | Decided (owner, 2026-11-20): upper case without accents ("Érica" under "E"); anything that is not a letter under "#", which comes where the name order puts it. | — |
 | Q26 | Format of the narrow-screen date. | Decided (owner, 2026-11-20): day and month in the page's language ("02/08" in pt-BR), with the year when it is not the current year, in the browser's time zone. | — |
 | Q27 | The mock's floating "+" button: what does it open? | Decided (owner, 2026-11-20): the [Novo] dropdown of SPEC-0004 §4.2, unchanged; it replaces the [Novo] button on narrow screens. | — |
@@ -375,12 +380,16 @@ Then  the row of "Ana Souza" shows "AS", "Ana Souza", "ana@example.com", "(11) 9
 And   the list has no column headers
 ```
 
+_AC-0006-08 is superseded by AC-0018-01 (amended by SPEC-0018 R1)._
+
 ```gherkin
 AC-0006-09
 Given an active client "Ana Souza" with no phone
 When  the owner opens /clients
 Then  the row of "Ana Souza" shows no phone line and no "—"
 ```
+
+_AC-0006-09 is superseded by AC-0018-02 (amended by SPEC-0018 R1)._
 
 ```gherkin
 AC-0006-10
@@ -808,6 +817,8 @@ When  the owner opens /clients and chooses status "Todos"
 Then  the row of "Ana Reis" shows the "Inativo" badge (copy key clients.list.inactiveBadge) right before the badge "Ficha"
 ```
 
+_AC-0006-66 is superseded by AC-0018-04 (amended by SPEC-0018 R1)._
+
 ```gherkin
 AC-0006-67
 Given an inactive client "Ana Reis" from template "Ficha"
@@ -1219,3 +1230,5 @@ with counters. The owner removed `@tanstack/react-table` and `@tanstack/react-vi
 | 1.11 | 2026-11-20 | Implemented per §11 by `/implement`. Contract: `formId` and `sort` (`name`, `-name`, `-updatedAt`) on the list query, `updatedAt` on each row, `total` on the response, error `clientSort.invalid`. API: template filter, three keyset sorts with the cursor bound to filter and sort, `-updatedAt` keyed by its exact microsecond text (G-6), total from a tenant-scoped count or the single-page rule, inactivate and reactivate return the moved `updatedAt` (R9). Web: one TanStack Query `useInfiniteQuery` hook keyed by layout and inputs, wide rows (name, e-mail below, phone below), narrow cards with letter headings and a browser-zone date badge, infinite scroll with inline retry, floating "+" on narrow screens. All 69 criteria pass in automated tests (24 API e2e, 7 of them also unit; 45 W-list). Review 2026-11-20: one blocking item (wide-row layout) fixed, re-check PASS. Deferred checks: none. Manual look at 375px and 1280px and back navigation checked by the owner on the running system, 2026-11-20: correct (§11 step 5, G-2). `status` stays Approved until the owner accepts the behavior. |
 | 1.12 | 2026-11-20 | Status Implemented: Joao Izidoro accepts the behavior on a running system, 2026-11-20, as implemented per §11 (1.10) and recorded in 1.11. Deferred checks: none. |
 | 1.13 | 2026-11-20 | Owner decision, 2026-11-20: the "Modelo" and "Ordenar por" controls move from beside the status filter to above the list, on its right, and stay there while the list loads, fails or is empty (§4.2 step 1, §4.4 step 1). They now open a menu of single choices, and each control's accessible name carries its label and current choice. No criterion changes. |
+| 1.14 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): for services, the wide list's sorts and default sort (§4.4 steps 1 and 6). Nothing changes for clients |
+| 1.15 | 2026-12-12 | Amended by SPEC-0018 (approved by Joao Izidoro, 2026-12-12), for clients on wide screens: R6 and §4.1 step 2 (a table with columns), §9 Q24 ("—" for no phone), §7 "ClientSummary" (`formVersion`, `customFieldCount`, `hasHistory`), §8. AC-0006-08, -09 and -66 superseded by AC-0018-01, -02 and -04. Narrow screens unchanged |

@@ -4,15 +4,18 @@ import type { ServiceSummary } from '@planici/schemas';
 import { createTestApp, type TestContext } from '../setup/test-app.js';
 import {
   formsApi,
+  manyCustomFields,
   signUpOwner,
   type Session,
 } from '../utils/forms-fixtures.js';
 import {
+  changeTemplate,
   createTemplate,
   type RecordTemplate,
 } from '../utils/records-fixtures.js';
 import { defaultTemplate } from '../utils/clients-fixtures.js';
 import {
+  createServiceVia,
   defaultServiceTemplate,
   FakeServiceHistory,
   readService,
@@ -289,6 +292,166 @@ describe('sort by template', () => {
       [first, second, third].flatMap((page) => namesOf(page.body)),
     ).toEqual(['Peeling', 'Botox', 'Facial']);
     expect(third.body.nextCursor).toBeNull();
+  });
+});
+
+describe('SPEC-0016 table columns and formCounts', () => {
+  type Counts = { formId: string; count: number }[];
+  const byForm = (counts: Counts) =>
+    [...counts].sort((a, b) => a.formId.localeCompare(b.formId));
+  const sum = (counts: Counts) =>
+    counts.reduce((total, entry) => total + entry.count, 0);
+
+  const estetica = () =>
+    createTemplate(ctx, ana, 'service', 'Estética', manyCustomFields(5));
+
+  it('AC-0016-36 formCounts has only the tenant own template', async () => {
+    await seed({ name: 'Avaliação inicial' });
+    const outra = await createTemplate(ctx, bia, 'service', 'Consulta');
+    await seed({ name: 'Consulta da Bia' }, bia, outra);
+
+    const response = await asAna().list({ sort: 'form' }).expect(200);
+
+    expect(response.body.formCounts).toEqual([
+      { formId: servico.id, count: 1 },
+    ]);
+  });
+
+  it('AC-0016-37 formCounts follows status and search, and total is their sum', async () => {
+    const consulta = await createTemplate(ctx, ana, 'service', 'Consulta');
+    const template = await estetica();
+    await seed({ name: 'Avaliação inicial' }, ana, consulta);
+    await seed({ name: 'Retorno' }, ana, consulta);
+    await seed({ name: 'Peeling' }, ana, template);
+    await seed({ name: 'Peeling antigo', status: 'inactive' }, ana, template);
+
+    const response = await asAna()
+      .list({ sort: 'form', status: 'active', q: 'peel' })
+      .expect(200);
+
+    expect(response.body.formCounts).toEqual([
+      { formId: template.id, count: 1 },
+    ]);
+    expect(response.body.total).toBe(sum(response.body.formCounts));
+  });
+
+  it('AC-0016-37 the total equals the sum of formCounts across templates', async () => {
+    const consulta = await createTemplate(ctx, ana, 'service', 'Consulta');
+    const template = await estetica();
+    await seed({ name: 'Avaliação inicial' }, ana, consulta);
+    await seed({ name: 'Retorno' }, ana, consulta);
+    await seed({ name: 'Peeling' }, ana, template);
+
+    const response = await asAna().list({ sort: 'form' }).expect(200);
+
+    expect(byForm(response.body.formCounts)).toEqual(
+      byForm([
+        { formId: consulta.id, count: 2 },
+        { formId: template.id, count: 1 },
+      ]),
+    );
+    expect(response.body.total).toBe(3);
+    expect(response.body.total).toBe(sum(response.body.formCounts));
+  });
+
+  it('AC-0016-04 formCounts is the same on the second page', async () => {
+    const consulta = await createTemplate(ctx, ana, 'service', 'Consulta');
+    const template = await estetica();
+    await seed({ name: 'Avaliação inicial' }, ana, consulta);
+    await seed({ name: 'Retorno' }, ana, consulta);
+    await seed({ name: 'Peeling' }, ana, template);
+
+    const first = await asAna().list({ sort: 'form', limit: '1' }).expect(200);
+    const second = await asAna()
+      .list({ sort: 'form', limit: '1', after: first.body.nextCursor })
+      .expect(200);
+
+    expect(first.body.formCounts).toBeDefined();
+    expect(byForm(second.body.formCounts)).toEqual(
+      byForm(first.body.formCounts),
+    );
+    expect(sum(second.body.formCounts)).toBe(3);
+  });
+
+  it('AC-0016-38 sort "name" has no formCounts', async () => {
+    await seed({ name: 'Avaliação inicial' });
+
+    const response = await asAna().list({ sort: 'name' }).expect(200);
+
+    expect(response.body).not.toHaveProperty('formCounts');
+  });
+
+  it('AC-0016-39 a service on an older version keeps that version number and field count', async () => {
+    const template = await estetica();
+    await seed({ name: 'Peeling' }, ana, template);
+    const v2 = await changeTemplate(
+      ctx,
+      ana,
+      template,
+      (inputs) => [...inputs, { label: 'Campo 6', type: 'text' } as never],
+      { mode: 'keep' },
+    );
+    expect(v2.version).toBe(2);
+
+    const response = await asAna().list().expect(200);
+
+    const peeling = (response.body.services as ServiceSummary[]).find(
+      (service) => service.name === 'Peeling',
+    );
+    expect(peeling?.formVersion).toBe(1);
+    expect(peeling?.customFieldCount).toBe(5);
+  });
+
+  it('AC-0016-40 the list carries neither a protected value nor its field label', async () => {
+    const value = 'valor-protegido-4f9a';
+    const label = 'Campo protegido 4f9a';
+    const template = await createTemplate(ctx, ana, 'service', 'Estética', [
+      { label, type: 'text', sensitive: true } as never,
+    ]);
+    const created = await createServiceVia(
+      ctx,
+      ana,
+      template,
+      { name: 'Peeling' },
+      { [template.fieldId(label)]: value },
+    );
+    // the value and the label exist: the service read by id carries the
+    // value, and the template read carries the label of that protected field
+    const stored = await readService(ctx, ana, created.id);
+    expect(Object.values(stored.values)).toContain(value);
+    const read = await formsApi(ctx.app, ana).read(template.id).expect(200);
+    expect(
+      (read.body.fields as { label: string; sensitive: boolean }[]).find(
+        (field) => field.label === label,
+      )?.sensitive,
+    ).toBe(true);
+
+    const response = await asAna().list({ sort: 'form' }).expect(200);
+
+    const listed = JSON.stringify(response.body);
+    expect(listed).toContain('Peeling');
+    expect(listed).not.toContain(value);
+    expect(listed).not.toContain(label);
+  });
+
+  it('AC-0016-41 answers 401 without a session, with sort "form"', async () => {
+    await servicesApi(ctx.app, { tenantId: ana.tenantId })
+      .list({ sort: 'form' })
+      .expect(401);
+  });
+
+  it('AC-0016-42 another tenant template as filter gives no services, total 0 and formCounts []', async () => {
+    const outra = await createTemplate(ctx, bia, 'service', 'Consulta');
+    await seed({ name: 'Consulta da Bia' }, bia, outra);
+    await seed({ name: 'Avaliação inicial' });
+
+    const response = await asAna()
+      .list({ sort: 'form', formId: outra.id })
+      .expect(200);
+
+    expect(response.body.services).toEqual([]);
+    expect(response.body.total).toBe(0);
+    expect(response.body.formCounts).toEqual([]);
   });
 });
 

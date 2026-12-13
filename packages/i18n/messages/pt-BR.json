@@ -6,7 +6,6 @@
 		"back": "Voltar",
 		"close": "Fechar",
 		"notifications": "Notificações",
-		"breadcrumb": "Trilha de navegação",
 		"footer": "{year} PLANICI, Todos os Direitos Reservados",
 		"new-tab": "(abre em nova aba)",
 		"inputs": {
@@ -728,7 +727,6 @@
 			"saveError": "Não foi possível salvar. Tente novamente.",
 			"discard": "Descartar cadastro?",
 			"newTitle": "Novo cliente",
-			"subtitle": "Modelo: {name}",
 			"save": "Salvar",
 			"cancel": "Cancelar",
 			"edit": "Editar",
@@ -747,7 +745,15 @@
 				"state": "UF"
 			},
 			"consent": "Declaro que obtive do titular, de forma específica e destacada, o consentimento para o tratamento dos dados pessoais registrados neste cadastro, inclusive dados de saúde, quando houver, para as finalidades do atendimento, conforme a LGPD.",
-			"consentOutdated": "O texto de consentimento foi atualizado. Leia e confirme novamente."
+			"consentOutdated": "O texto de consentimento foi atualizado. Leia e confirme novamente.",
+			"unsaved": "Alterações não salvas",
+			"requiredNote": "Campos com * são obrigatórios",
+			"placeholder": {
+				"empty": "Vazio",
+				"longText": "Escreva aqui…",
+				"select": "Escolher opção",
+				"email": "email@exemplo.com"
+			}
 		},
 		"toast": {
 			"created": "Cliente cadastrado",
@@ -763,11 +769,11 @@
 			"reveal": "Mostrar",
 			"hide": "Ocultar",
 			"olderVersion": "Este cadastro usa uma versão anterior do modelo",
-			"version": "Modelo: {name} · Versão {version}",
 			"missingRequired": "Preenchimento pendente",
 			"yes": "Sim",
 			"no": "Não",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Versão {version}"
 		},
 		"list": {
 			"title": "Clientes",
@@ -800,7 +806,19 @@
 				"updatedAt": "Última atualização"
 			},
 			"end": "Isso é tudo! Não há mais clientes por aqui.",
-			"loadedCount": "{loaded} de {total} clientes carregados"
+			"loadedCount": "{loaded} de {total} clientes carregados",
+			"column": {
+				"name": "Cliente",
+				"email": "E-mail",
+				"phone": "Telefone",
+				"form": "Modelo",
+				"actions": "Ações"
+			},
+			"noPhone": "Sem telefone",
+			"emptyHint": "Cadastre seus clientes aqui para saber quem tem horário e quando.",
+			"add": "Adicionar cliente",
+			"errorHint": "Verifique sua internet e tente de novo.",
+			"openPage": "Abrir página"
 		},
 		"new": {
 			"button": "Novo",
@@ -830,6 +848,17 @@
 			"inProgress": "Excluindo…",
 			"error": "Não foi possível excluir o cliente.",
 			"hasHistory": "Clientes com histórico não podem ser excluídos"
+		},
+		"actions": {
+			"menu": "Mais ações",
+			"inactivate": "Inativar",
+			"reactivate": "Reativar",
+			"delete": "Excluir"
+		},
+		"card": {
+			"version": "{form} · Versão {version}",
+			"moreFields": "{count, plural, one {Mais # campo na página do cliente} other {Mais # campos na página do cliente}}",
+			"close": "Fechar detalhes"
 		}
 	},
 	"services": {
@@ -845,7 +874,6 @@
 			"saveError": "Não foi possível salvar. Tente novamente.",
 			"discard": "Descartar cadastro?",
 			"newTitle": "Novo serviço",
-			"subtitle": "Modelo: {name}",
 			"save": "Salvar",
 			"cancel": "Cancelar",
 			"edit": "Editar",
@@ -862,6 +890,14 @@
 				"district": "Bairro",
 				"city": "Cidade",
 				"state": "UF"
+			},
+			"unsaved": "Alterações não salvas",
+			"requiredNote": "Campos com * são obrigatórios",
+			"placeholder": {
+				"empty": "Vazio",
+				"longText": "Escreva aqui…",
+				"select": "Escolher opção",
+				"email": "email@exemplo.com"
 			}
 		},
 		"toast": {
@@ -879,11 +915,11 @@
 			"reveal": "Mostrar",
 			"hide": "Ocultar",
 			"olderVersion": "Este cadastro usa uma versão anterior do modelo",
-			"version": "Modelo: {name} · Versão {version}",
 			"missingRequired": "Preenchimento pendente",
 			"yes": "Sim",
 			"no": "Não",
-			"empty": "—"
+			"empty": "—",
+			"versionTag": "Versão {version}"
 		},
 		"list": {
 			"title": "Procedimentos/Consultas",
@@ -912,6 +948,7 @@
 			},
 			"sort": {
 				"label": "Ordenar por",
+				"form": "Por modelo",
 				"nameAsc": "Nome (A–Z)",
 				"nameDesc": "Nome (Z–A)",
 				"updatedAt": "Última atualização"
@@ -923,7 +960,17 @@
 				"retry": "Tentar novamente"
 			},
 			"end": "Isso é tudo! Não há mais serviços por aqui.",
-			"loadedCount": "{loaded} de {total} serviços carregados"
+			"loadedCount": "{loaded} de {total} serviços carregados",
+			"emptyHint": "Cadastre os serviços que você oferece para usá-los na agenda.",
+			"add": "Adicionar serviço",
+			"errorHint": "Verifique sua internet e tente de novo.",
+			"openPage": "Abrir página",
+			"column": {
+				"name": "Serviço",
+				"duration": "Duração",
+				"price": "Preço",
+				"actions": "Ações"
+			}
 		},
 		"new": {
 			"button": "Novo",
@@ -955,6 +1002,11 @@
 			"reactivate": "Reativar",
 			"delete": "Excluir",
 			"menu": "Mais ações"
+		},
+		"card": {
+			"version": "{form} · Versão {version}",
+			"moreFields": "{count, plural, one {Mais # campo na página do serviço} other {Mais # campos na página do serviço}}",
+			"close": "Fechar detalhes"
 		}
 	},
 	"shell": {
