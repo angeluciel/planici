@@ -498,6 +498,95 @@ describe('protection and locks', () => {
     expect(await versionCount(ctx.pool, form.id)).toBe(2);
     expect((await fieldRow(form.fieldId('Hobby')))?.sensitive).toBe(true);
   });
+
+  describe('plural terms (v1.43)', () => {
+    it('AC-0002-106 locks an "Alergias" long text added without sensitive', async () => {
+      const form = await seedFicha();
+
+      const response = expectStatus(
+        await saveWith(form, [{ label: 'Alergias', type: 'long_text' }]),
+        200,
+      );
+
+      expect((response.body.fields as ReadField[]).at(-1)).toMatchObject({
+        label: 'Alergias',
+        type: 'long_text',
+        sensitive: true,
+        sensitiveLock: 'label',
+      });
+    });
+
+    it('AC-0002-107 rejects "Medicamentos em uso" sent with sensitive false', async () => {
+      const form = await seedFicha();
+
+      const response = expectStatus(
+        await saveWith(form, [
+          {
+            label: 'Medicamentos em uso',
+            type: 'long_text',
+            sensitive: false,
+          },
+        ]),
+        422,
+      );
+
+      expect(response.body).toEqual({
+        error: 'fieldSensitive.locked',
+        field: 'fields.3.sensitive',
+      });
+    });
+
+    it('AC-0002-108 locks a "MEDICACOES" text field added without sensitive', async () => {
+      const form = await seedFicha();
+
+      const response = expectStatus(
+        await saveWith(form, [{ label: 'MEDICACOES', type: 'text' }]),
+        200,
+      );
+
+      expect((response.body.fields as ReadField[]).at(-1)).toMatchObject({
+        label: 'MEDICACOES',
+        sensitive: true,
+        sensitiveLock: 'label',
+      });
+    });
+
+    it('AC-0002-109 locks "Orientações sexuais (opcional)"', async () => {
+      const form = await seedFicha();
+
+      const response = expectStatus(
+        await saveWith(form, [
+          { label: 'Orientações sexuais (opcional)', type: 'text' },
+        ]),
+        200,
+      );
+
+      expect((response.body.fields as ReadField[]).at(-1)).toMatchObject({
+        label: 'Orientações sexuais (opcional)',
+        sensitive: true,
+        sensitiveLock: 'label',
+      });
+    });
+
+    it('AC-0002-110 leaves "Pesquisas", "Corredores" and "Expressões" unprotected and unlocked', async () => {
+      const form = await seedFicha();
+
+      const response = expectStatus(
+        await saveWith(form, [
+          { label: 'Pesquisas', type: 'text' },
+          { label: 'Corredores', type: 'text' },
+          { label: 'Expressões', type: 'text' },
+        ]),
+        200,
+      );
+
+      expect((response.body.fields as ReadField[]).slice(3)).toMatchObject([
+        { label: 'Pesquisas', sensitive: false, sensitiveLock: null },
+        { label: 'Corredores', sensitive: false, sensitiveLock: null },
+        { label: 'Expressões', sensitive: false, sensitiveLock: null },
+      ]);
+    });
+  });
 });
 
 describe('field shape and rule errors', () => {

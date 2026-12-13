@@ -3,7 +3,7 @@ id: SPEC-0002
 title: Campos do modelo de formulário
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.49
+version: 1.50
 owner: Joao Izidoro
 satisfies: [RF-38, RF-39, RN-20, RN-21]
 depends_on: [SPEC-0001]
@@ -3317,3 +3317,4 @@ acceptance criteria.
 | 1.47 | 2026-12-13 | `/plan` wrote the plural-terms amendment of §11 (v1.43): the 63 plurals in the shared protected-terms list, the one-time migration `0008_protect_plural_labels`, and a named test for each of AC-0002-106 to -118. Its scope block is now the first in §11. plan_status stays Draft until the plan review and the owner's approval |
 | 1.48 | 2026-12-13 | Plan review of the plural-terms amendment: required change 1 applied with the owner's pick (a), 2026-12-13. The SQL label key collapses and trims the same whitespace characters as JavaScript's `\s` in `textKey` (no-break and other Unicode spaces), and the "§3.4 key" e2e test adds labels with a no-break space and an ideographic space. The review's non-blocking notes stay follow-ups. plan_status stays Draft |
 | 1.49 | 2026-12-13 | Plan of the plural-terms amendment approved by Joao Izidoro, 2026-12-13, after the plan review and its re-check of v1.48 (both 2026-12-13). plan_status Approved. The reviews' non-blocking notes stay follow-ups |
+| 1.50 | 2026-12-13 | Plural-terms amendment (v1.43) implemented per §11: the 63 plurals in the shared protected-terms list and the one-time migration `0008_protect_plural_labels`. AC-0002-106 to -118 verified by tests (unit, api e2e, web); AC-0002-114 and -118 render through the existing AC-0003-85 and AC-0001-08 tests, as the plan says. Status stays Approved until the owner accepts the behavior on a running system and applies 0008 to production before the release (plan Risks 1) |

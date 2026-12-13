@@ -2035,4 +2035,55 @@ describe("FormEditor field list (W-fld)", () => {
 			`${message.textContent} ${t("fields.requiredMark")}`,
 		);
 	});
+
+	// ---- plural terms (SPEC-0002 v1.43)
+
+	it('AC-0002-111 pasting "Medicações em uso" over a new card\'s title locks Dado protegido in its panel', async () => {
+		setScreen("wide");
+		renderApp(<FormEditor type="client" />);
+		fireEvent.click(screen.getByRole("button", { name: t("fields.add") }));
+		const card = cards().at(-1) as HTMLElement;
+		expect(panelOrNull()).toBeNull();
+		// a paste replaces the box's whole text: one change event, as AC-0002-88 does
+		fireEvent.change(inlineTitle(card), {
+			target: { value: "Medicações em uso" },
+		});
+
+		fireEvent.click(coverButton(card));
+
+		const dialog = await screen.findByRole("dialog", {
+			name: t("fields.panelTitle"),
+		});
+		const lock = within(dialog).getByRole("switch", {
+			name: t("fields.sensitive"),
+		});
+		expect(isOn(lock)).toBe(true);
+		expect(isDisabled(lock)).toBe(true);
+		await expectTooltip(lock, t("fields.sensitiveLockedLabel"));
+	});
+
+	it('AC-0002-112 relabelling a locked "Alergia" as "Alergias" keeps Dado protegido ON and disabled', async () => {
+		setScreen("wide");
+		renderApp(
+			<FormEditor
+				initialDraft={{
+					type: "client",
+					fields: [
+						...systemInputs,
+						{ label: "Alergia", type: "text", sensitive: true },
+					],
+				}}
+			/>,
+		);
+		const before = await switchIn(cardOf("Alergia"), t("fields.sensitive"));
+		expect(isOn(before)).toBe(true);
+		expect(isDisabled(before)).toBe(true);
+
+		await closePanel();
+		typeTitle(cardOf("Alergia"), "Alergias");
+
+		const after = await switchIn(cardOf("Alergias"), t("fields.sensitive"));
+		expect(isOn(after)).toBe(true);
+		expect(isDisabled(after)).toBe(true);
+	});
 });
