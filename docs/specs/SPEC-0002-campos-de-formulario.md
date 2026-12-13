@@ -2,8 +2,8 @@
 id: SPEC-0002
 title: Campos do modelo de formulário
 status: Approved # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 1.46
+plan_status: Approved # Draft | Approved
+version: 1.49
 owner: Joao Izidoro
 satisfies: [RF-38, RF-39, RN-20, RN-21]
 depends_on: [SPEC-0001]
@@ -1456,6 +1456,227 @@ Withdrawn IDs are never reused.
   exist; template versions replaced them (D-10, R10–R11).
 
 ## 11. Implementation plan
+
+### Plural-terms amendment (v1.43)
+
+Drafted by `/plan` on 2026-12-13 for the v1.43–v1.45 amendment, approved in v1.46 (§3.4 plural forms and "Fields
+saved before v1.43"; R15 exception; §9 Q27–Q31; AC-0002-106 to -118). Two changes ship together: the shared
+protected-terms list gains the plurals, so the api rule and the editor's lock both follow it with no other code
+change; and a one-time database change protects the fields saved before the release. Contracts, endpoints and copy
+stay as they are. Revised after the plan review (v1.48). **Approved by the owner on 2026-12-13.**
+
+Starting point. Nothing of v1.43 is built. `PROTECTED_TERMS` in `packages/schemas/src/forms/protected-terms.ts`
+holds the singular list. The api (`field-policy.ts`) and the web (`field-protection.ts`) both call
+`protectionLock` from it. `sensitive` is a column of `form_fields`, which every version of a template shares, so
+one update per field reaches every version and record. The last migration is `0007_default_service_template.sql`.
+
+#### Scope
+
+`task-lock.sh` reads the first `scope` block of the file, so this block is the lock while this amendment is
+implemented.
+
+```scope
+packages/schemas/src/forms/protected-terms.ts
+apps/api/src/modules/forms/domain/protected-terms.spec.ts
+apps/api/drizzle/0008_*.sql
+apps/api/drizzle/meta/*
+apps/api/test/e2e/form-fields*
+apps/web/tests/form-fields*
+docs/specs/SPEC-0002-campos-de-formulario.md
+```
+
+`apps/api/drizzle/meta/*` is written only by `drizzle-kit generate --custom`, never by hand.
+
+Not in scope:
+- `field-policy.ts` and `field-protection.ts`. They read the list through `protectionLock`, so the plurals reach
+  the api rule (R7) and the editor's lock (R6) without an edit.
+- `packages/i18n`. No copy key is added or changed.
+- The record page and the conflict banner. AC-0002-114, -115 and -118 rely on behavior SPEC-0003 R9 and
+  SPEC-0001 §6 already have; Tests says which existing tests prove the rendering.
+- The CD workflow. It applies no migration today (Risks 1).
+
+The SPEC-0001 and SPEC-0003 suites (`form-editor.test.tsx`, `record-view.test.tsx`, `forms*.e2e-spec.ts`,
+`clients-*.e2e-spec.ts`) are not in scope, and they must still pass.
+
+#### Contracts
+
+`PROTECTED_TERMS` gains 63 plural forms, each right after its singular, in the order of §3.4. The matcher and
+`protectionLock` are unchanged. Not breaking: no schema, type or error key changes. Consumers are the api policy
+and the web editor, through `protectionLock`; `pnpm --filter @planici/schemas build` runs before their typecheck.
+
+#### Persistence
+
+One custom migration, `0008_protect_plural_labels.sql`, made with
+`pnpm --filter api exec drizzle-kit generate --custom --name protect_plural_labels` and then filled in. It follows
+the pattern of `0005_default_client_template.sql`: it creates a function and calls it once.
+
+1. `planici_label_key(label text) RETURNS text`, immutable: `normalize(label, NFD)`, combining marks
+   `U+0300–U+036F` removed, lower case, then trimmed and with runs of whitespace collapsed to one space. Whitespace
+   is an explicit class, the same characters as JavaScript's `\s` that `textKey` uses: `U+0009–U+000D`, `U+0020`,
+   `U+00A0`, `U+1680`, `U+2000–U+200A`, `U+2028`, `U+2029`, `U+202F`, `U+205F`, `U+3000` and `U+FEFF`. Postgres's
+   `\s`, `[[:space:]]` and `trim()` are not used, because they depend on the locale or trim only `U+0020`, and a
+   pasted label with a no-break space would then miss a multi-word plural. It is the SQL twin of `textKey` for
+   Latin text (Decisions 2).
+2. `planici_protect_plural_labels() RETURNS void`, plpgsql:
+   - a `CTE` of the 63 plural keys (`'alergias'`, `'medicacoes'`, `'nome das maes'`, …), the `textKey` of each plural
+     added in v1.43;
+   - `UPDATE form_fields SET sensitive = true` where `system_key IS NULL`, `sensitive = false`, `type` is a
+     "label check" type (§3.1), and `planici_label_key(label)` contains a key bounded on both sides by the start or
+     end of the text or by a character that is not a letter or digit (`(^|[^[:alnum:]])key([^[:alnum:]]|$)`,
+     with the key's regex characters escaped), `RETURNING form_id`;
+   - `UPDATE forms SET revision = revision + 1` for each distinct `form_id` returned, once per template however
+     many of its fields changed (§3.4). `updated_at` is left as it is (Decisions 3).
+3. `SELECT planici_protect_plural_labels();`
+
+It runs across tenants on purpose: it is the one-time change of §3.4. Each row keeps its own `tenant_id`, and no
+row is read or written for another tenant's template. It touches no version, option, record or answer
+(AC-0002-113). Archived templates and fields that exist only in older versions are included, because the update
+filters `form_fields` and not the latest version (R15 exception). System fields are excluded twice: by
+`system_key IS NULL`, and by the existing check `ck_form_fields_system_not_sensitive`.
+
+Running it again changes nothing: every field it would change is already protected, so no revision moves. The
+functions stay in the database, as 0005's do, so the e2e tests can call it.
+
+Rollback. Turning the fields back is not possible from the data: after the change, a field protected by it cannot
+be told from one the professional protected. The migration is forward only; that is safe, since protecting is the
+safe direction (§3.4). Removing the plurals from the list later would need a spec amendment anyway (§3.4).
+
+#### API
+
+No endpoint changes. With the new list:
+- `PATCH /v1/forms/:id` returns a field labelled with a plural as `sensitive: true, sensitiveLock: "label"` when
+  `sensitive` is omitted (AC-0002-106, -108, -109), and 422 `fieldSensitive.locked` on `fields.N.sensitive` when it
+  is sent false (AC-0002-107).
+- After the migration, `GET /v1/forms/:id` and `GET /v1/forms/:id/versions/:n` return the backfilled fields as
+  `sensitive: true, sensitiveLock: "label"` (AC-0002-113, -115, -116), and a save sent with the old revision gets
+  409 `form.revision-conflict` on `revision` (AC-0002-118).
+
+#### Web
+
+No component changes. The editor's lock comes from `protectionLock`, so it follows the list (AC-0002-111, -112).
+
+#### Tests
+
+API unit, `apps/api/src/modules/forms/domain/protected-terms.spec.ts`. The existing `describe.each(PROTECTED_TERMS)`
+already runs, for every listed form, "matches as written", "in upper case", "without accents", "inside a phrase" and
+"before punctuation"; once the list holds the plurals, it covers AC-0002-108 for each of them. New tests:
+
+| AC | Test name |
+| --- | --- |
+| AC-0002-108 | "AC-0002-108 lists each §3.4 plural right after its singular" |
+| AC-0002-108 | "AC-0002-108 locks \"MEDICACOES\" by its label" |
+| AC-0002-110 | "AC-0002-110 does not match \"Pesquisas\", \"Corredores\" or \"Expressões\"" |
+
+The first test holds a frozen copy of the 63 plurals of §3.4 and checks that each one follows its singular in
+`PROTECTED_TERMS`, so a plural dropped or misspelt in the list fails here.
+
+API e2e, `apps/api/test/e2e/form-fields.e2e-spec.ts`, new `describe('plural terms (v1.43)')` inside "protection
+and locks":
+
+| AC | Test name |
+| --- | --- |
+| AC-0002-106 | "AC-0002-106 locks an \"Alergias\" long text added without sensitive" |
+| AC-0002-107 | "AC-0002-107 rejects \"Medicamentos em uso\" sent with sensitive false" |
+| AC-0002-108 | "AC-0002-108 locks a \"MEDICACOES\" text field added without sensitive" |
+| AC-0002-109 | "AC-0002-109 locks \"Orientações sexuais (opcional)\"" |
+| AC-0002-110 | "AC-0002-110 leaves \"Pesquisas\", \"Corredores\" and \"Expressões\" unprotected and unlocked" |
+
+API e2e, new `apps/api/test/e2e/form-fields-plurals.e2e-spec.ts`, `describe('the one-time change
+(planici_protect_plural_labels, as the migration runs it)')`. Each test seeds the "before the release" state
+straight into the database with `seedForm` and `seedRecord` (`sensitive: false` on a plural label, which the api
+would now refuse), calls `select planici_protect_plural_labels()`, and reads back through the api:
+
+| AC | Test name |
+| --- | --- |
+| AC-0002-113 | "AC-0002-113 protects \"Alergias\" at version 2, keeps the answer \"Dipirona\" and raises the revision by 1" |
+| AC-0002-114 | "AC-0002-114 the client's version read shows \"Alergias\" protected" |
+| AC-0002-115 | "AC-0002-115 protects \"Medicamentos em uso\" that exists only in version 1" |
+| AC-0002-116 | "AC-0002-116 protects \"Cirurgias\" in an active template of studio-ana and an archived one of studio-bia, each read by its own tenant" |
+| AC-0002-117 | "AC-0002-117 leaves client.phone \"Telefones\" and \"Hobby\" unprotected and the revision unchanged" |
+| AC-0002-118 | "AC-0002-118 rejects a save sent with the revision read before the change with 409 form.revision-conflict" |
+| §3.4 "once" | "a second run changes no field and no revision" |
+| §3.4 key | "protects labels written in upper case, without accents, decomposed (NFD) and with a no-break space" |
+
+AC-0002-113 also asserts that `latestVersion` is still 2, the version count is unchanged, and `storedValue` still
+holds "Dipirona". AC-0002-116 also asserts that studio-ana cannot read studio-bia's template (404). The last row
+runs a few labels per form (`"ALERGIAS"`, `"medicacoes"`, `"Medicações"` in NFD, and `"Orientações\u00A0sexuais"` and
+`" Nomes das\u3000mães "` with Unicode spaces) through the SQL key, and asserts that each is protected, so the SQL
+twin and `textKey` cannot drift unseen (Decisions 2).
+
+AC-0002-114 and -115 are about the client page. The page masks a value when the record's version field is
+`sensitive`; "AC-0003-85 masks a field turned protected after the record was saved" (`record-view.test.tsx`)
+already proves that rendering. The e2e tests prove the data the page reads, so together they cover both ACs.
+AC-0002-118's banner is "AC-0001-08 shows the conflict banner and keeps local edits when the save is rejected with
+a stale revision" (`form-editor.test.tsx`); the e2e test proves the 409 the banner reacts to.
+
+Web, `apps/web/tests/form-fields.test.tsx`, a new block `// ---- plural terms (SPEC-0002 v1.43)` after the v1.34
+block:
+
+| AC | Test name |
+| --- | --- |
+| AC-0002-111 | "AC-0002-111 pasting \"Medicações em uso\" over a new card's title locks Dado protegido in its panel" |
+| AC-0002-112 | "AC-0002-112 relabelling a locked \"Alergia\" as \"Alergias\" keeps Dado protegido ON and disabled" |
+
+The web suite has no user-event, so the paste is one `fireEvent.change` that replaces the box's whole text, as
+AC-0002-88 does; no dependency is added. AC-0002-111 then clicks the cover button and checks the switch is ON,
+disabled, with the `forms.fields.sensitiveLockedLabel` tooltip.
+
+#### Deferred checks
+
+- None waits on another spec.
+- The production run (Risks 1): the owner confirms after the release that the migration ran, for example by reading
+  one known backfilled field. The tests run the same function on a test database.
+
+#### Sequence
+
+1. Failing tests: the unit, e2e and web tests above. Run: they fail on the missing plurals and the missing function.
+2. List: the 63 plurals in `PROTECTED_TERMS`. Build `@planici/schemas`. Run the unit tests, the "plural terms"
+   e2e block and the web tests.
+3. Migration: generate `0008_protect_plural_labels` with `drizzle-kit generate --custom`, fill in the two functions
+   and the call. Run the api e2e suite; the global setup applies it to the test database.
+4. Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter api test:e2e`.
+5. Release (owner): apply the migrations to production, then deploy the release tag (Risks 1).
+
+#### Decisions this plan makes
+
+1. **A SQL migration, not code at start-up.** It runs once by the migration journal, before the new code serves,
+   and it follows 0005 and 0007. A start-up job would need a marker table and would race between tasks.
+2. **The SQL key mirrors `textKey` for Latin text.** `normalize(…, NFD)` and stripping `U+0300–U+036F` covers
+   Portuguese and English accents, which are all the list needs. Whitespace uses the explicit class of JavaScript's
+   `\s` (Persistence 1), so pasted labels with no-break or other Unicode spaces match as in the editor. The test in Tests, last row of the one-time
+   change table, keeps it honest.
+3. **`updated_at` stays as it is.** No professional edited the template. Moving it would reorder templates sorted
+   by last change. The revision still moves, because §3.4 says so (an editor left open must reload, SPEC-0001 R11)
+   and AC-0002-113 and -118 test it. The owner confirms or picks otherwise.
+4. **Only the 63 new plurals are matched.** A field with a singular term was already locked by R7 when it was saved,
+   so matching the whole list would change nothing more and would hide a bug in the plural keys.
+
+#### Risks
+
+1. **Production migrations are applied by hand.** `cd.yaml` builds and deploys the images and runs no migration,
+   while RFC §5.5 says the pipeline applies migrations before publishing. The trigger in §3.4 ("before that
+   deployment serves requests") therefore holds only if the owner applies 0008 before deploying the tag. If the new
+   code serves first, a template with an unchanged "Alergias" stored unprotected reads as locked by label while
+   stored unprotected, and its next save is refused until the professional turns protection on. Cheapest check:
+   confirm with the owner how 0001–0007 reached production, and put "apply migrations" first in the release
+   checklist. Automating it in CD is a follow-up outside this amendment.
+2. **`normalize()` needs a UTF8 database and Postgres 13 or later.** The tests run Postgres 17. Cheapest check:
+   `SHOW server_encoding; SHOW server_version;` on production before the release.
+3. **A plural key with regex characters.** Only "e-mails" has one (`-`, harmless outside brackets). The function
+   escapes keys anyway, and the "e-mails" plural is in the AC-0002-108 unit table through `describe.each`.
+4. **Labels with unusual marks.** Marks outside `U+0300–U+036F` stay in the SQL key
+   but not in `textKey`, so a label like that could match in the editor and not in the backfill. Its next save
+   then protects it through R7. Accepted; no such label is expected in Portuguese or English.
+
+#### New dependencies
+
+None.
+
+#### Spec findings (not taken; the owner picks)
+
+1. RFC §5.5 and the CD workflow disagree on who applies migrations (Risks 1).
+2. The v1.46 review's non-blocking notes still stand: AC-0002-108 as a table, the "Pesquisas" case of AC-0002-110,
+   no criterion for the editor of a field the change protected, and §3.5 placed before §3.4.
 
 ### Required-marker amendment (v1.36)
 
@@ -3093,3 +3314,6 @@ acceptance criteria.
 | 1.44 | 2026-12-13 | Owner decisions (Joao Izidoro, 2026-12-13) on §9 Q27 to Q31, each as proposed: list each plural (Q27); fields already saved unprotected with a plural label are protected once at release, in every tenant (Q28), with no notice (Q29), including fields only in older versions, as a one-time exception to R15 (Q30); keep "cores" (Q31). No criterion changed. Status stays Review and plan_status Draft until `/spec-review` and the owner's approval |
 | 1.45 | 2026-12-13 | Spec review of v1.44: required changes 1–4 applied with the owner's yes, 2026-12-13. AC-0002-113 also checks that the changed template's revision goes up; AC-0002-118 added (an editor left open across the release gets 409 `form.revision-conflict` and the `forms.editor.conflict` banner); §3.4 defines the trigger (the one-time change runs with the deployment that first applies the v1.43 list, before it serves requests) and AC-0002-113 to -117 use it; R15 names the one-time exception (§9 Q30). Status stays Review |
 | 1.46 | 2026-12-13 | Approved by Joao Izidoro, 2026-12-13, after the spec review of v1.44 and its re-check of v1.45 (both 2026-12-13). The reviews' non-blocking notes stay follow-ups. plan_status stays Draft: §11 still describes v1.36 and needs `/plan` for the v1.43 changes |
+| 1.47 | 2026-12-13 | `/plan` wrote the plural-terms amendment of §11 (v1.43): the 63 plurals in the shared protected-terms list, the one-time migration `0008_protect_plural_labels`, and a named test for each of AC-0002-106 to -118. Its scope block is now the first in §11. plan_status stays Draft until the plan review and the owner's approval |
+| 1.48 | 2026-12-13 | Plan review of the plural-terms amendment: required change 1 applied with the owner's pick (a), 2026-12-13. The SQL label key collapses and trims the same whitespace characters as JavaScript's `\s` in `textKey` (no-break and other Unicode spaces), and the "§3.4 key" e2e test adds labels with a no-break space and an ideographic space. The review's non-blocking notes stay follow-ups. plan_status stays Draft |
+| 1.49 | 2026-12-13 | Plan of the plural-terms amendment approved by Joao Izidoro, 2026-12-13, after the plan review and its re-check of v1.48 (both 2026-12-13). plan_status Approved. The reviews' non-blocking notes stay follow-ups |
