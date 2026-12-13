@@ -1,4 +1,5 @@
 import type {
+  ServiceFormCount,
   ServiceSort,
   ServiceStatus,
   ServiceStatusFilter,
@@ -47,6 +48,10 @@ export type ServiceListRow = {
   currency: 'BRL';
   formId: string;
   formName: string;
+  /** The number of the template version the service is linked to (SPEC-0016 R5). */
+  formVersion: number;
+  /** How many fields of that version are not service system fields (SPEC-0016 R5). */
+  customFieldCount: number;
   status: ServiceStatus;
   updatedAt: Date;
   /** What the next cursor carries for this row under the requested sort. */
@@ -114,6 +119,15 @@ export interface ServiceRepository {
 
   /** The number of services `list` would return without the cursor and the limit. */
   count(tenantId: string, filter: ServiceCountFilter): Promise<number>;
+
+  /**
+   * The services `count` counts, per template: only templates with at least one
+   * (SPEC-0016 R3).
+   */
+  countByForm(
+    tenantId: string,
+    filter: ServiceCountFilter,
+  ): Promise<ServiceFormCount[]>;
 
   /** The narrow chips (R14). */
   templateSummary(tenantId: string): Promise<ServiceTemplateSummary>;

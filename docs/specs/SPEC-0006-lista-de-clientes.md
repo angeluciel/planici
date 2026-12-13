@@ -3,7 +3,7 @@ id: SPEC-0006
 title: Lista de clientes — filtro por modelo, total e ordenação
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.13
+version: 1.14
 owner: Joao Izidoro
 satisfies: [RF-09, RN-02]
 depends_on: [SPEC-0001, SPEC-0003, SPEC-0004]
@@ -149,12 +149,14 @@ step 7. This section describes wide screens; narrow screens follow §4.6 (R10).
 1. On wide screens, an "Ordenar por" control above the list on its right side, after the "Modelo" control, offers, in
    order, "Nome (A–Z)", "Nome (Z–A)" and "Última atualização" (R4). It shows the current sort. On first load it is
    "Nome (A–Z)". Both controls stay in place while the list loads, fails or is empty (owner decision, 2026-11-20).
+   _(amended by SPEC-0016 R2 for services: "Por modelo" comes first and is the default)_
 2. "Última atualização" lists the most recently updated clients first (R9).
 3. Choosing a sort reloads the list from the first page and returns to its top (R8). The search and filters stay as
    they were.
 4. The next page (4.5) loads with the same search, filters and sort as the rows already shown (R5).
 5. Narrow screens have no sort control: the list is always "Nome (A–Z)" (§4.6).
-6. Leaving and reopening `/clients` starts again from "Nome (A–Z)" (§9 Q8).
+6. Leaving and reopening `/clients` starts again from "Nome (A–Z)" (§9 Q8). _(amended by SPEC-0016 §4.1 for services:
+   from "Por modelo")_
 
 ### 4.5 Infinite scroll and end of list
 1. When the last loaded row comes into view, by scrolling or by keyboard focus, and the latest response had a next
@@ -1219,3 +1221,4 @@ with counters. The owner removed `@tanstack/react-table` and `@tanstack/react-vi
 | 1.11 | 2026-11-20 | Implemented per §11 by `/implement`. Contract: `formId` and `sort` (`name`, `-name`, `-updatedAt`) on the list query, `updatedAt` on each row, `total` on the response, error `clientSort.invalid`. API: template filter, three keyset sorts with the cursor bound to filter and sort, `-updatedAt` keyed by its exact microsecond text (G-6), total from a tenant-scoped count or the single-page rule, inactivate and reactivate return the moved `updatedAt` (R9). Web: one TanStack Query `useInfiniteQuery` hook keyed by layout and inputs, wide rows (name, e-mail below, phone below), narrow cards with letter headings and a browser-zone date badge, infinite scroll with inline retry, floating "+" on narrow screens. All 69 criteria pass in automated tests (24 API e2e, 7 of them also unit; 45 W-list). Review 2026-11-20: one blocking item (wide-row layout) fixed, re-check PASS. Deferred checks: none. Manual look at 375px and 1280px and back navigation checked by the owner on the running system, 2026-11-20: correct (§11 step 5, G-2). `status` stays Approved until the owner accepts the behavior. |
 | 1.12 | 2026-11-20 | Status Implemented: Joao Izidoro accepts the behavior on a running system, 2026-11-20, as implemented per §11 (1.10) and recorded in 1.11. Deferred checks: none. |
 | 1.13 | 2026-11-20 | Owner decision, 2026-11-20: the "Modelo" and "Ordenar por" controls move from beside the status filter to above the list, on its right, and stay there while the list loads, fails or is empty (§4.2 step 1, §4.4 step 1). They now open a menu of single choices, and each control's accessible name carries its label and current choice. No criterion changes. |
+| 1.14 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): for services, the wide list's sorts and default sort (§4.4 steps 1 and 6). Nothing changes for clients |
