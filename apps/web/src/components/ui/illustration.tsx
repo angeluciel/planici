@@ -2,6 +2,7 @@
 const SIZES = {
 	rocket: [210, 206],
 	"rocket-crash": [212, 211],
+	telescope: [201, 209],
 } as const;
 
 // A decorative drawing for an empty or error message. The file is drawn in

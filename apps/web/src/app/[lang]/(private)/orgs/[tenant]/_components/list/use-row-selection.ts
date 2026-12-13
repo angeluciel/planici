@@ -13,12 +13,12 @@ function escBelongsElsewhere(event: KeyboardEvent): boolean {
 	return event.target instanceof Element && event.target.matches(SEARCH_BOX);
 }
 
-// Which row of the list is selected (SPEC-0016 R4, R8). `resetKey` says what
+// Which row of a wide list is selected (SPEC-0016 R4, R8; SPEC-0018 R4, R8). `resetKey` says what
 // the list shows: when it changes, or the selected row leaves `rows`, the
 // selection is gone for good, so going back does not select the row again.
 // `selectedNameRef` goes on the selected row's name, which gets the focus when
 // the professional closes the card.
-export function useServiceSelection<Row extends { id: string }>(
+export function useRowSelection<Row extends { id: string }>(
 	rows: readonly Row[],
 	resetKey: string,
 ) {

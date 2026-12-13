@@ -806,7 +806,19 @@
 				"updatedAt": "Last updated"
 			},
 			"end": "That's all! No more clients here.",
-			"loadedCount": "{loaded} of {total} clients loaded"
+			"loadedCount": "{loaded} of {total} clients loaded",
+			"column": {
+				"name": "Client",
+				"email": "E-mail",
+				"phone": "Phone",
+				"form": "Template",
+				"actions": "Actions"
+			},
+			"noPhone": "No phone",
+			"emptyHint": "Add your clients here to know who has an appointment and when.",
+			"add": "Add client",
+			"errorHint": "Check your connection and try again.",
+			"openPage": "Open page"
 		},
 		"new": {
 			"button": "New",
@@ -838,7 +850,15 @@
 			"hasHistory": "Clients with history cannot be deleted"
 		},
 		"actions": {
-			"menu": "More actions"
+			"menu": "More actions",
+			"inactivate": "Inactivate",
+			"reactivate": "Reactivate",
+			"delete": "Delete"
+		},
+		"card": {
+			"version": "{form} · Version {version}",
+			"moreFields": "{count, plural, one {# more field on the client page} other {# more fields on the client page}}",
+			"close": "Close details"
 		}
 	},
 	"services": {

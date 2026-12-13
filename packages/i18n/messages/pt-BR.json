@@ -806,7 +806,19 @@
 				"updatedAt": "Última atualização"
 			},
 			"end": "Isso é tudo! Não há mais clientes por aqui.",
-			"loadedCount": "{loaded} de {total} clientes carregados"
+			"loadedCount": "{loaded} de {total} clientes carregados",
+			"column": {
+				"name": "Cliente",
+				"email": "E-mail",
+				"phone": "Telefone",
+				"form": "Modelo",
+				"actions": "Ações"
+			},
+			"noPhone": "Sem telefone",
+			"emptyHint": "Cadastre seus clientes aqui para saber quem tem horário e quando.",
+			"add": "Adicionar cliente",
+			"errorHint": "Verifique sua internet e tente de novo.",
+			"openPage": "Abrir página"
 		},
 		"new": {
 			"button": "Novo",
@@ -838,7 +850,15 @@
 			"hasHistory": "Clientes com histórico não podem ser excluídos"
 		},
 		"actions": {
-			"menu": "Mais ações"
+			"menu": "Mais ações",
+			"inactivate": "Inativar",
+			"reactivate": "Reativar",
+			"delete": "Excluir"
+		},
+		"card": {
+			"version": "{form} · Versão {version}",
+			"moreFields": "{count, plural, one {Mais # campo na página do cliente} other {Mais # campos na página do cliente}}",
+			"close": "Fechar detalhes"
 		}
 	},
 	"services": {

@@ -1,7 +1,8 @@
-// W-list: SPEC-0004 AC-0004-01 (menu part), -02, -03, -12 (badge), -18, -19, -48,
-// -49, -53, -62 and AC-0001-10 (the menu link to /forms/new?from=clients), and
-// SPEC-0006 AC-0006-08 to -15, -19 to -21, -28 to -33, -35 to -41, -43 to -52,
-// -58 to -68. The BFF transport is faked by clients-harness; the page runs with
+// W-list: SPEC-0004 AC-0004-01 (menu part), -02, -03, -12 (badge), -19, -48,
+// -49, -53, -62 and AC-0001-10 (the menu link to /forms/new?from=clients),
+// SPEC-0006 AC-0006-10 to -15, -19 to -21, -28 to -33, -35 to -41, -43 to -52,
+// -58 to -65, -67, -68, and SPEC-0018 AC-0018-32, -34 to -37 and -39 (AC-0006-08,
+// -09 and -66, and AC-0004-18, are superseded by SPEC-0018 and removed). The BFF transport is faked by clients-harness; the page runs with
 // the real adapter, the real Query client factory and the real messages.
 import type { ClientSummary } from "@planici/schemas";
 import {
@@ -99,14 +100,25 @@ function menuEntries(menu: HTMLElement): string[] {
 	);
 }
 
-/** The row (wide) or card (narrow) of a client: the list item that shows the name. */
+/** The table row (wide) or card (narrow) of a client: the one that shows the name. */
 const rowOf = (name: string) => {
-	const row = screen
-		.getAllByRole("listitem")
-		.find((r) => within(r).queryByText(name));
+	const row = [
+		...screen.queryAllByRole("row").filter((r) => !r.closest("thead")),
+		...screen.queryAllByRole("listitem"),
+	].find((r) => within(r).queryByText(name));
 	if (!row) throw new Error(`no row for ${name}`);
 	return row;
 };
+
+/** The body rows of the wide table, or the cards of the narrow list. */
+const clientRows = () => [
+	...screen
+		.queryAllByRole("row")
+		.filter(
+			(r) => !r.closest("thead") && within(r).queryAllByRole("cell").length > 0,
+		),
+	...screen.queryAllByRole("listitem"),
+];
 
 /** The texts of an element's leaves, in order: badges and fields, no wrappers. */
 const leafTexts = (el: HTMLElement) =>
@@ -306,16 +318,6 @@ describe("[Novo] menu", () => {
 // -------------------------------------------------------------- list states
 
 describe("List states", () => {
-	it("AC-0004-18 shows the empty state and a Novo button when the tenant has no clients", async () => {
-		serveList(() => EMPTY_LIST); // also answers the status=all&limit=1 check
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-
-		await screen.findByText(tc("list.empty"));
-		expect(await novoButton()).toBeTruthy();
-		expect(screen.queryByText(tc("list.emptyFilter"))).toBeNull();
-	});
-
 	it("AC-0004-62 shows 'emptyFilter', not 'empty', when the only client is inactive and the filter is the default", async () => {
 		serveList((query) =>
 			query.get("status") === "all"
@@ -426,54 +428,7 @@ describe("Search", () => {
 // -------------------------------------------------------------- wide rows
 
 describe("Wide rows", () => {
-	it("AC-0006-08 a wide row shows initials, name, e-mail, phone and the template badge, with no column headers", async () => {
-		serveList(
-			listReply([
-				clientRow("Ana Souza", {
-					email: "ana@example.com",
-					phone: "11987654321",
-					formName: "Anamnese",
-				}),
-			]),
-		);
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-		await screen.findByText("Ana Souza");
-
-		const row = rowOf("Ana Souza");
-
-		expect(leafTexts(row)).toEqual(
-			expect.arrayContaining([
-				"AS",
-				"Ana Souza",
-				"ana@example.com",
-				"(11) 98765-4321",
-				"Anamnese",
-			]),
-		);
-		expect(
-			within(row).getByRole("link", { name: "Ana Souza" }).getAttribute("href"),
-		).toContain("/clients/");
-		expect(screen.queryByRole("table")).toBeNull();
-		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
-	});
-
-	it('AC-0006-09 a client without a phone has no phone line and no "—"', async () => {
-		serveList(listReply([clientRow("Ana Souza", { phone: null })]));
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-		await screen.findByText("Ana Souza");
-
-		const row = rowOf("Ana Souza");
-
-		expect(row.textContent).not.toContain("—");
-		expect(row.textContent).not.toMatch(/\(\d{2}\)/);
-		expect(leafTexts(row)).toEqual(
-			expect.arrayContaining(["AS", "Ana Souza", "ana.souza@example.com"]),
-		);
-	});
-
-	it("AC-0006-65 an archived template's badge shows its name alone", async () => {
+	it("AC-0006-65 an archived template's name shows alone in the Modelo column", async () => {
 		serveList(listReply([clientRow("Carla Dias", { formName: "Antigo" })]));
 		serveClientTemplates([summary({ name: "Antigo", status: "archived" })]);
 		renderClients(<ClientsList />);
@@ -481,29 +436,123 @@ describe("Wide rows", () => {
 
 		const row = rowOf("Carla Dias");
 
-		expect(within(row).getByText("Antigo")).toBeTruthy();
+		const column = screen
+			.getAllByRole("columnheader")
+			.findIndex(
+				(h) => (h.textContent ?? "").trim() === tc("list.column.form"),
+			);
+		expect(column).toBeGreaterThanOrEqual(0);
+		expect(
+			(within(row).getAllByRole("cell")[column]?.textContent ?? "").trim(),
+		).toBe("Antigo");
 		expect(row.textContent).not.toContain("(arquivado)");
 	});
+});
 
-	it("AC-0006-66 a wide row shows Inativo right before the template badge", async () => {
+// ------------------------------------------------- SPEC-0018 states (wide)
+
+describe("Table states", () => {
+	it("AC-0018-34 with no clients shows the text and hint with no total, and 'Adicionar cliente' opens the [Novo] menu", async () => {
+		serveList(() => EMPTY_LIST);
+		serveClientTemplates([summary({ name: "Cliente" })]);
+		renderClients(<ClientsList />);
+
+		await screen.findByText(tc("list.empty"));
+		expect(screen.getByText(tc("list.emptyHint"))).toBeTruthy();
+		expect(tc("list.emptyHint")).toBe(
+			"Cadastre seus clientes aqui para saber quem tem horário e quando.",
+		);
+		expect(total()).toBeNull();
+		expect(screen.queryByRole("table")).toBeNull();
+		expect(screen.queryByText(tc("list.emptyFilter"))).toBeNull();
+
+		press(await screen.findByRole("button", { name: tc("list.add") }));
+
+		const menu = await screen.findByRole("menu");
+		await within(menu).findByRole("menuitem", { name: "Cliente" });
+		expect(menuEntries(menu)).toEqual([
+			tc("new.createTemplate"),
+			"---",
+			"Cliente",
+		]);
+	});
+
+	it("AC-0018-35 while loading shows the column names and skeleton rows, with no total", async () => {
+		on("GET", "/api/clients", never);
+		serveClientTemplates([]);
+		renderClients(<ClientsList />);
+
+		const marks = await screen
+			.findAllByLabelText(tc("list.loading"))
+			.catch(() => screen.findAllByText(tc("list.loading")));
+
+		expect(marks.length).toBeGreaterThan(0);
+		for (const name of ["Cliente", "E-mail", "Telefone", "Modelo"]) {
+			expect(screen.getByRole("columnheader", { name })).toBeTruthy();
+		}
+		expect(total()).toBeNull();
+		expect(screen.queryByText(tc("list.empty"))).toBeNull();
+	});
+
+	it("AC-0018-36 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
+		let fail = true;
+		serveList(() => (fail ? 500 : listReply([clientRow("Ana Souza")])));
+		serveClientTemplates([]);
+		renderClients(<ClientsList />);
+
+		await screen.findByText(tc("list.error"));
+		expect(screen.getByText(tc("list.errorHint"))).toBeTruthy();
+		expect(tc("list.errorHint")).toBe(
+			"Verifique sua internet e tente de novo.",
+		);
+		expect(total()).toBeNull();
+		const before = listCalls().length;
+		fail = false;
+
+		fireEvent.click(await retryButton());
+
+		await screen.findByText("Ana Souza");
+		expect(listCalls().length).toBeGreaterThan(before);
+		expect(screen.queryByText(tc("list.error"))).toBeNull();
+		expect(screen.queryByText(tc("list.errorHint"))).toBeNull();
+	});
+
+	it("AC-0018-37 a search with no result shows the message, with no table or card", async () => {
 		serveList((query) =>
-			query.get("status") === "all"
-				? listReply([
-						clientRow("Ana Reis", { status: "inactive", formName: "Ficha" }),
-					])
-				: EMPTY_LIST,
+			query.get("q") === "xyz"
+				? EMPTY_LIST
+				: listReply([clientRow("Ana Souza"), clientRow("Bruno Lima")]),
 		);
 		serveClientTemplates([]);
 		renderClients(<ClientsList />);
-		await chooseStatus(tc("list.status.all"));
-		await screen.findByText("Ana Reis");
+		await screen.findByText("Ana Souza");
 
-		const texts = leafTexts(rowOf("Ana Reis"));
+		typeSearch("xyz");
 
-		expect(texts).toContain(tc("list.inactiveBadge"));
-		expect(texts.indexOf("Ficha")).toBe(
-			texts.indexOf(tc("list.inactiveBadge")) + 1,
+		await screen.findByText(tc("list.noResults", { q: "xyz" }));
+		expect(screen.queryByRole("table")).toBeNull();
+		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
+		expect(screen.queryByRole("region", { name: "Ana Souza" })).toBeNull();
+	});
+
+	it("AC-0018-39 the closing block shows below the table", async () => {
+		serveList(
+			listReply([
+				clientRow("Ana Souza"),
+				clientRow("Bruno Lima"),
+				clientRow("Carla Dias"),
+			]),
 		);
+		serveClientTemplates([]);
+		renderClients(<ClientsList />);
+
+		const end = await screen.findByText(tc("list.end"));
+
+		const table = screen.getByRole("table");
+		expect(table.contains(end)).toBe(false);
+		expect(
+			table.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 });
 
@@ -909,7 +958,9 @@ describe("Infinite scroll", () => {
 	it("AC-0006-44 Tab to the 50th name loads the next page", async () => {
 		await renderFirstPage();
 
-		const link = screen.getByRole("link", { name: "Cliente 049" });
+		// the name is a link on narrow screens and a button in the wide table
+		const link = (screen.queryByRole("link", { name: "Cliente 049" }) ??
+			screen.getByRole("button", { name: "Cliente 049" })) as HTMLElement;
 		act(() => link.focus());
 
 		await waitFor(() => expect(pageCalls().length).toBeGreaterThan(0));
@@ -1002,7 +1053,7 @@ describe("Infinite scroll", () => {
 
 		await screen.findByText(tc("list.end"));
 
-		expect(screen.getAllByRole("listitem")).toHaveLength(3);
+		expect(clientRows()).toHaveLength(3);
 		expect(pageCalls()).toHaveLength(0);
 	});
 
@@ -1130,6 +1181,28 @@ describe("Narrow screens", () => {
 			expect(call.query.get("sort")).toBeNull();
 			expect(call.query.get("formId")).toBeNull();
 		}
+	});
+
+	it("AC-0018-32 narrow: shows the cards of SPEC-0006 §4.6, with no table and no details card", async () => {
+		setClientsScreen("narrow");
+		serveList(
+			listReply([
+				clientRow("Ana Souza"),
+				clientRow("Bruno Lima"),
+				clientRow("Carla Dias"),
+			]),
+		);
+		serveClientTemplates([]);
+		renderClients(<ClientsList />);
+		await screen.findByText("Ana Souza");
+
+		expect(screen.getAllByRole("listitem")).toHaveLength(3);
+		expect(leafTexts(rowOf("Ana Souza"))).toContain("AS");
+		expect(screen.queryByRole("table")).toBeNull();
+		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
+		expect(screen.queryAllByRole("button", { pressed: false })).toHaveLength(0);
+		expect(screen.queryByRole("region", { name: "Ana Souza" })).toBeNull();
+		expect(screen.queryByText(tc("list.openPage"))).toBeNull();
 	});
 
 	it("AC-0006-41 narrowing drops sort and formId, keeps q and status, and goes back to the top", async () => {

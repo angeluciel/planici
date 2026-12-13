@@ -28,7 +28,7 @@ import {
 	openRecordMenu,
 	pageHeader,
 	recordMenuItems,
-	renderApp,
+	renderClients,
 	resetApi,
 	restoreClientsScreen,
 	serveClient,
@@ -86,7 +86,7 @@ async function openView(
 		...customs,
 	]);
 	serveClient(box);
-	renderApp(<ClientViewPage clientId={box.current.id} />);
+	renderClients(<ClientViewPage clientId={box.current.id} />);
 	await screen.findAllByText(box.current.name);
 }
 

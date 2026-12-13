@@ -4,15 +4,19 @@ import type { ClientSummary } from '@planici/schemas';
 import { createTestApp, type TestContext } from '../setup/test-app.js';
 import {
   formsApi,
+  manyCustomFields,
   signUpOwner,
   type Session,
 } from '../utils/forms-fixtures.js';
 import {
+  changeTemplate,
   createTemplate,
   type RecordTemplate,
 } from '../utils/records-fixtures.js';
 import {
   clientsApi,
+  createClientVia,
+  FakeClientHistory,
   readClient,
   seedClient,
   seedClients,
@@ -26,6 +30,8 @@ import {
 // (SPEC-0004 plan, Tests)
 
 let ctx: TestContext;
+let historyCtx: TestContext;
+let history: FakeClientHistory;
 let ana: Session;
 let bia: Session;
 let ficha: RecordTemplate;
@@ -34,6 +40,8 @@ const asAna = () => clientsApi(ctx.app, ana);
 
 beforeAll(async () => {
   ctx = await createTestApp();
+  history = new FakeClientHistory();
+  historyCtx = await createTestApp({ clientHistory: history });
 });
 
 beforeEach(async () => {
@@ -45,6 +53,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await ctx?.close();
+  await historyCtx?.close();
 });
 
 type Seed = Pick<
@@ -689,5 +698,134 @@ describe('SPEC-0006 last update', () => {
       Date.parse(before.updatedAt),
     );
     expect(list.body.clients[0].updatedAt).toBe(after.updatedAt);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SPEC-0018: formVersion, customFieldCount and hasHistory in each list item
+
+describe('SPEC-0018 list item fields', () => {
+  it('AC-0018-40 a client on an older version keeps that version number and field count', async () => {
+    // version 1 has 8 custom fields, version 2 has 9: "Ana Souza" is linked
+    // to version 2, then version 3, with 10, is published
+    const anamnese = await createTemplate(
+      ctx,
+      ana,
+      'client',
+      'Anamnese',
+      manyCustomFields(8),
+    );
+    const v2 = await changeTemplate(
+      ctx,
+      ana,
+      anamnese,
+      (inputs) => [...inputs, { label: 'Campo 9', type: 'text' } as never],
+      { mode: 'keep' },
+    );
+    expect(v2.version).toBe(2);
+    await seed({ name: 'Ana Souza', email: 'ana@example.com' }, ana, v2);
+    const v3 = await changeTemplate(
+      ctx,
+      ana,
+      anamnese,
+      (inputs) => [...inputs, { label: 'Campo 10', type: 'text' } as never],
+      { mode: 'keep' },
+    );
+    expect(v3.version).toBe(3);
+
+    const response = await asAna().list().expect(200);
+
+    const item = (response.body.clients as ClientSummary[]).find(
+      (client) => client.name === 'Ana Souza',
+    );
+    expect(item?.formVersion).toBe(2);
+    expect(item?.customFieldCount).toBe(9);
+  });
+
+  // partly (§9 Q14): the history is a fake ClientHistoryReader, no appointment exists
+  it('AC-0018-41 partly: lists hasHistory true for a client with history and false for one without', async () => {
+    await seed({ name: 'Bruno Lima', email: 'bruno@example.com' });
+    const marina = await seed({
+      name: 'Marina Alves',
+      email: 'marina@example.com',
+    });
+    history.setHistory(marina.id);
+
+    const response = await clientsApi(historyCtx.app, ana)
+      .list({ status: 'all' })
+      .expect(200);
+
+    const flags = Object.fromEntries(
+      (response.body.clients as ClientSummary[]).map((client) => [
+        client.name,
+        client.hasHistory,
+      ]),
+    );
+    expect(flags).toEqual({ 'Bruno Lima': false, 'Marina Alves': true });
+  });
+
+  it('AC-0018-42 the list carries neither a protected value nor its field label', async () => {
+    const value = 'valor-protegido-4f9a';
+    const label = 'Campo protegido 4f9a';
+    const template = await createTemplate(ctx, ana, 'client', 'Anamnese', [
+      { label, type: 'text', sensitive: true } as never,
+    ]);
+    const created = await createClientVia(
+      ctx,
+      ana,
+      template,
+      { name: 'Ana Souza', email: 'ana@example.com' },
+      { [template.fieldId(label)]: value },
+    );
+    // the value and the label exist: the client read by id carries the value
+    // (masked or not), and the template read marks that field as protected
+    const stored = await readClient(ctx, ana, created.id);
+    expect(Object.values(stored.values)).toContain(value);
+    const read = await formsApi(ctx.app, ana).read(template.id).expect(200);
+    expect(
+      (read.body.fields as { label: string; sensitive: boolean }[]).find(
+        (field) => field.label === label,
+      )?.sensitive,
+    ).toBe(true);
+
+    const response = await asAna().list().expect(200);
+
+    const listed = JSON.stringify(response.body);
+    expect(listed).toContain('Ana Souza');
+    expect(listed).not.toContain(value);
+    expect(listed).not.toContain(label);
+  });
+
+  it('AC-0018-43 answers 401 without a session', async () => {
+    await clientsApi(ctx.app, { tenantId: ana.tenantId }).list().expect(401);
+  });
+
+  it("AC-0018-44 lists none of another tenant's clients, and the new fields describe the tenant's own templates", async () => {
+    const theirs = await createTemplate(
+      ctx,
+      bia,
+      'client',
+      'Anamnese',
+      manyCustomFields(4),
+    );
+    await seed({ name: 'Bia Lima', email: 'bia@example.com' }, bia, theirs);
+    const ours = await createTemplate(
+      ctx,
+      ana,
+      'client',
+      'Anamnese',
+      manyCustomFields(2),
+    );
+    await seed({ name: 'Ana Souza', email: 'ana@example.com' }, ana, ours);
+
+    const response = await asAna().list({ status: 'all' }).expect(200);
+
+    expect(namesOf(response.body)).toEqual(['Ana Souza']);
+    expect(response.body.total).toBe(1);
+    const [item] = response.body.clients as ClientSummary[];
+    expect(item?.formId).toBe(ours.id);
+    expect(item?.formVersion).toBe(1);
+    expect(item?.customFieldCount).toBe(2);
+    expect(JSON.stringify(response.body)).not.toContain('Bia Lima');
   });
 });

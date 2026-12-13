@@ -81,6 +81,9 @@ export function clientRow(
 		formName: "Ficha",
 		status: "active",
 		updatedAt: "2026-11-01T12:00:00.000Z",
+		formVersion: 1,
+		customFieldCount: 0,
+		hasHistory: false,
 		...over,
 	};
 }
