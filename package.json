@@ -11,6 +11,7 @@
 		"db:down": "docker compose -f compose.dev.yaml down",
 		"db:migrate": "cross-env DATABASE_URL=postgresql://planici:planici@127.0.0.1:5433/planici_dev pnpm --filter api exec drizzle-kit migrate",
 		"dev:web": "turbo run dev --filter=web",
+		"storybook": "pnpm --filter web storybook",
 		"dev:email": "turbo run dev --filter=@planici/emails",
 		"build": "turbo run build",
 		"lint": "turbo run lint",

@@ -1,4 +1,5 @@
-// W-title: SPEC-0007 AC-0007-01 to -06, -09 to -14, -17, -18, -20, -21 and R6.
+// W-title: SPEC-0007 AC-0007-01 to -06, -09 to -14, -17, -18, -20, -21 and R6, and
+// SPEC-0017 AC-0017-23 (the name's error inside the header).
 // The record's name is the page heading input. Run for `clients` and `services`:
 // the services run is the service form of each criterion (SPEC-0007 section 10).
 // Criteria that need the real name copy or the consent checkbox (AC-0007-07, -08,
@@ -26,6 +27,7 @@ import {
 	navigatedTo,
 	never,
 	on,
+	pageHeader,
 	RECORD_ID,
 	record,
 	renderApp,
@@ -81,12 +83,13 @@ function nameOf(el: HTMLInputElement): string {
 	return raw.replace(/\s*\*$/, "");
 }
 
-/** The names of the form's inputs that come after `anchor`, in page order. */
+/** The names of the form's inputs that come after `anchor` (not inside it), in page order. */
 function inputNamesAfter(anchor: Element): string[] {
 	const form = document.querySelector("form") as HTMLFormElement;
 	return [...form.querySelectorAll("input")]
 		.filter(
 			(el) =>
+				!anchor.contains(el) &&
 				anchor.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
 				el.type !== "checkbox",
 		)
@@ -102,10 +105,10 @@ function render(
 	return renderApp(<RecordForm adapter={h.adapter} {...props} />);
 }
 
-async function openNew(entity: Entity, h: FakeAdapter) {
+async function openNew(_entity: Entity, h: FakeAdapter) {
 	render(h, { mode: "create", formId: FORM_ID });
-	await screen.findByText(
-		ENTITY[entity].tr("form.subtitle", { name: "Ficha" }),
+	await waitFor(() =>
+		expect(document.querySelector("form input")).not.toBeNull(),
 	);
 }
 
@@ -118,8 +121,8 @@ async function openEdit(
 	serveVersion(rec.form.version, fields);
 	h.state.read = async () => ({ ok: true, record: rec });
 	render(h, { mode: "edit", recordId: RECORD_ID });
-	await screen.findByText(
-		ENTITY[entity].tr("form.subtitle", { name: rec.form.name }),
+	await waitFor(() =>
+		expect(document.querySelector("form input")).not.toBeNull(),
 	);
 }
 
@@ -131,14 +134,13 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 	const nameLabel = sysLabels[0];
 	const others = sysLabels.slice(1);
 	const newTitle = tr("form.newTitle");
-	const subtitle = () =>
-		screen.getByText(tr("form.subtitle", { name: "Ficha" }));
+	const header = () => pageHeader();
 	let h: FakeAdapter;
 	beforeEach(() => {
 		h = fakeAdapter(entity);
 	});
 
-	it("AC-0007-01 the heading input comes first, above the subtitle, empty, named and placeholdered by the name label, required, with no *", async () => {
+	it("AC-0007-01 the heading input comes first, in the header, empty, named and placeholdered by the name label, required, with no *", async () => {
 		serveTemplateOf(entityTemplate(entity, []));
 
 		await openNew(entity, h);
@@ -150,25 +152,19 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 		expect(el.getAttribute("placeholder")).toBe(nameLabel);
 		expect(el.getAttribute("aria-required")).toBe("true");
 		expect(el.labels?.length ?? 0).toBe(0);
-		// first input of the page, above the subtitle
+		// first input of the page, in the header
 		expect(document.querySelector("form input")).toBe(el);
-		expect(
-			el.compareDocumentPosition(subtitle()) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
+		expect(header().contains(el)).toBe(true);
 	});
 
-	it("AC-0007-02 the field inputs follow the subtitle in version order and the name is not repeated", async () => {
+	it("AC-0007-02 the field inputs follow the header in version order and the name is not repeated", async () => {
 		const profissao = field({ label: "Profissão", type: "text" });
 		serveTemplateOf(entityTemplate(entity, [profissao]));
 
 		await openNew(entity, h);
 
-		expect(inputNamesAfter(subtitle())).toEqual([...others, "Profissão"]);
+		expect(inputNamesAfter(header())).toEqual([...others, "Profissão"]);
 		expect(screen.getAllByLabelText(labelRe(nameLabel))).toHaveLength(1);
-		expect(
-			titleInput(nameLabel).compareDocumentPosition(subtitle()) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
 	});
 
 	it("AC-0007-03 the hidden level-1 heading reads the new-record title, then the typed name", async () => {
@@ -211,13 +207,14 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 		const el = titleInput(nameLabel);
 		expect(describedText(el)).toContain("Como aparece na agenda");
 		const help = screen.getByText("Como aparece na agenda");
-		// under the heading input and above the subtitle
+		// under the heading input and above the first field
 		expect(
 			el.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 		expect(
-			help.compareDocumentPosition(subtitle()) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
+			help.compareDocumentPosition(
+				screen.getByLabelText(labelRe(others[0] as string)),
+			) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 	});
 
@@ -251,7 +248,7 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 		expect(navigatedTo()).toHaveLength(0);
 	});
 
-	it("AC-0007-11 a name placed last by the template is still the heading input; the other fields keep their order", async () => {
+	it("AC-0007-11 a name placed last by the template is still the heading input, in the header; the other fields keep their order", async () => {
 		const [name, ...rest] = systemFieldsOf(entity);
 		serveTemplateOf(
 			entityTemplate(entity, [], {}, [
@@ -263,10 +260,8 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 		await openNew(entity, h);
 
 		const el = titleInput(nameLabel);
-		expect(
-			el.compareDocumentPosition(subtitle()) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		expect(inputNamesAfter(subtitle())).toEqual(others);
+		expect(header().contains(el)).toBe(true);
+		expect(inputNamesAfter(header())).toEqual(others);
 	});
 
 	it("AC-0007-12 the edit page pre-fills the heading input with the stored name and does not repeat it", async () => {
@@ -276,7 +271,7 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 		const el = titleInput(nameLabel);
 		expect(el.value).toBe(stored);
 		expect(screen.getAllByLabelText(labelRe(nameLabel))).toHaveLength(1);
-		expect(inputNamesAfter(subtitle())).toEqual(others);
+		expect(inputNamesAfter(header())).toEqual(others);
 	});
 
 	it("AC-0007-13 on the edit page the hidden level-1 heading keeps the stored name while the name is retyped", async () => {
@@ -372,6 +367,30 @@ describe.each(ENTITIES)("W-title (%s)", (entity) => {
 			).toBe("true"),
 		);
 		expect(document.activeElement).toBe(titleInput(nameLabel));
+		expect(h.log.creates).toHaveLength(0);
+	});
+
+	it("AC-0017-23 a blank name shows its error under the heading input, inside the header, with focus on that input", async () => {
+		const profissao = field({ label: "Profissão", type: "text" });
+		serveTemplateOf(entityTemplate(entity, [profissao]));
+		await openNew(entity, h);
+		for (const [label, typed] of VALID_SYSTEM[entity])
+			if (label !== nameLabel)
+				typeInto(screen.getByLabelText(labelRe(label)), typed);
+
+		fireEvent.click(screen.getByRole("button", { name: tr("form.save") }));
+
+		await waitFor(() =>
+			expect(titleInput(nameLabel).getAttribute("aria-invalid")).toBe("true"),
+		);
+		const el = titleInput(nameLabel);
+		const message = document.getElementById(
+			el.getAttribute("aria-describedby") ?? "",
+		);
+		expect(message?.textContent).not.toBe("");
+		expect(pageHeader().contains(el)).toBe(true);
+		expect(pageHeader().contains(message)).toBe(true);
+		expect(document.activeElement).toBe(el);
 		expect(h.log.creates).toHaveLength(0);
 	});
 });

@@ -54,12 +54,22 @@ export class ListServicesHandler implements IQueryHandler<ListServicesQuery> {
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
 
-    // single-page rule (SPEC-0006 plan, API): a first page that holds every
-    // match is its own total; otherwise count
-    const total =
-      after === undefined && rows.length <= limit
-        ? rows.length
-        : await this.services.count(tenantId, criteria);
+    // how many services each template has in the whole list (SPEC-0016 §7)
+    const formCounts =
+      sort === 'form'
+        ? await this.services.countByForm(tenantId, criteria)
+        : undefined;
+
+    // the counts add up to the total; else the single-page rule (SPEC-0006 plan,
+    // API): a first page that holds every match is its own total, otherwise count
+    let total: number;
+    if (formCounts) {
+      total = formCounts.reduce((sum, { count }) => sum + count, 0);
+    } else if (after === undefined && rows.length <= limit) {
+      total = rows.length;
+    } else {
+      total = await this.services.count(tenantId, criteria);
+    }
 
     // one call per page (G-9)
     const withHistory = await this.history.withHistory(
@@ -76,6 +86,8 @@ export class ListServicesHandler implements IQueryHandler<ListServicesQuery> {
         currency: row.currency,
         formId: row.formId,
         formName: row.formName,
+        formVersion: row.formVersion,
+        customFieldCount: row.customFieldCount,
         status: row.status,
         updatedAt: row.updatedAt.toISOString(),
         hasHistory: withHistory.has(row.id),
@@ -88,6 +100,7 @@ export class ListServicesHandler implements IQueryHandler<ListServicesQuery> {
             })
           : null,
       total,
+      ...(formCounts && { formCounts }),
     };
   }
 }

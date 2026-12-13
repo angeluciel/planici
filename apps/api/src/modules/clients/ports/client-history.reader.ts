@@ -12,4 +12,10 @@ export interface ClientHistoryReader {
     clientId: string,
     tx?: TransactionHandle,
   ): Promise<boolean>;
+
+  /** The ids, among `clientIds`, of clients with linked history; one read per list page. */
+  withHistory(
+    tenantId: string,
+    clientIds: readonly string[],
+  ): Promise<Set<string>>;
 }

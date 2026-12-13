@@ -18,7 +18,7 @@ import {
 	updateService,
 } from "@/lib/api/services";
 import { formatDuration, parseDuration } from "@/lib/services/duration";
-import { formatPrice, parsePriceMask } from "@/lib/services/price";
+import { formatPrice, maskPrice, parsePriceMask } from "@/lib/services/price";
 import type {
 	RecordAdapter,
 	RecordResult,
@@ -32,8 +32,8 @@ import {
 const asRecord = (result: ServiceResult): RecordResult =>
 	result.ok ? { ok: true, record: result.service } : result;
 
-// The typed duration is text ("1h 30"); a stored one arrives as minutes (the
-// edit page's draft, R13). Unreadable text is out of range for the schema.
+// The typed duration is text ("1h 30"), read as minutes (R13). Unreadable text
+// is out of range for the schema.
 const DurationTyped = z.unknown().transform((raw, ctx) => {
 	const minutes = typeof raw === "string" ? parseDuration(raw) : raw;
 	const parsed = ServiceDurationSchema.safeParse(
@@ -48,7 +48,7 @@ const DurationTyped = z.unknown().transform((raw, ctx) => {
 	return z.NEVER;
 });
 
-// The typed price is the mask "150,00"; a stored one arrives as centavos.
+// The typed price is the mask "150,00", read as centavos.
 const PriceTyped = z.unknown().transform((raw, ctx) => {
 	const cents = typeof raw === "string" ? parsePriceMask(raw) : raw;
 	const parsed = ServicePriceCentsSchema.safeParse(
@@ -108,12 +108,14 @@ export function useServiceAdapter(): RecordAdapter {
 				"service.duration": {
 					attribute: "durationMinutes",
 					input: ServiceDurationInput,
+					toInput: (value) => formatDuration(Number(value)),
 					schema: DurationTyped,
 					format: (value) => formatDuration(Number(value)),
 				},
 				"service.price": {
 					attribute: "priceCents",
 					input: ServicePriceInput,
+					toInput: (value) => maskPrice(String(value)),
 					schema: PriceTyped,
 					format: (value) => formatPrice(Number(value)),
 				},

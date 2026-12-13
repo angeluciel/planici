@@ -20,6 +20,7 @@
 
 	--text-status-danger: var(--color-red-800);
 	--text-status-danger-bolder: var(--color-red-900);
+	--text-status-danger-inverse: var(--color-neutral-0);
 	--text-status-information: var(--color-blue-800);
 	--text-status-information-bolder: var(--color-blue-900);
 	--text-status-warning: var(--color-yellow-700);
@@ -50,6 +51,7 @@
 
 	--text-status-danger: var(--color-red-300);
 	--text-status-danger-bolder: var(--color-red-200);
+	--text-status-danger-inverse: var(--color-darkNeutral-1200);
 	--text-status-information: var(--color-blue-300);
 	--text-status-information-bolder: var(--color-blue-200);
 	--text-status-warning: var(--color-yellow-300);

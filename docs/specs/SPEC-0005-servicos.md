@@ -3,7 +3,7 @@ id: SPEC-0005
 title: Cadastro de serviços
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.8
+version: 1.9
 owner: Joao Izidoro
 satisfies: [RF-11, RF-12, RF-13, RN-02, RN-06, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006]
@@ -70,6 +70,7 @@ are the same entity (RN-22). Template filling is shared with clients in SPEC-000
   records). Otherwise the delete is rejected with 409 `service.has-history`. The view page then offers only
   "Arquivar"; on a narrow row, "Excluir" shows the reason with an "Arquivar" action instead of a dialog (R15).
   (RF-12, RN-06, RN-24; owner decisions, §9 Q7, as for clients in SPEC-0004 §9 Q5, and §9 Q15)
+  _(amended by SPEC-0017 R4: the view page offers "Arquivar" and shows "Excluir" disabled, described by the hint)_
 - **R8.** Archiving (inactivating) a service takes effect at once, with no confirmation; a toast offers
   "Desfazer", which reactivates it (owner decision, §9 Q14). Deleting requires typing the service name, and the
   server checks it:
@@ -78,6 +79,8 @@ are the same entity (RN-22). Template filling is shared with clients in SPEC-000
 - **R9.** The default sort is by name (ignoring case and accents), then by `id`. Search uses the query after
   trimming; a blank query means no filter. A query of 2 or more characters matches services whose name contains
   it, ignoring case and accents. A 1-character query is rejected. (RF-13; trimming and blank query as SPEC-0004 R9)
+  _(amended by SPEC-0016 R2: on wide screens the page's default sort is "Por modelo"; the list request's default
+  stays `name`)_
 - **R10.** Every tenant has a service template named "Serviço" containing only the service system fields, from the
   moment the tenant exists. It is an ordinary template: editable, archivable and deletable under the same rules as
   any other template (SPEC-0001 R8). An existing tenant gets it only if it has no service template at all, active
@@ -97,7 +100,8 @@ are the same entity (RN-22). Template filling is shared with clients in SPEC-000
   - a service's last update time, set when it is created and changed on every edit saved, inactivation and
     reactivation (SPEC-0006 R9);
   - wide and narrow layouts split at 48rem (SPEC-0006 R10). Wide screens follow SPEC-0006; narrow screens
-    follow R14 and R15 instead of SPEC-0006 §4.6 (§9 Q21).
+    follow R14 and R15 instead of SPEC-0006 §4.6 (§9 Q21). _(amended by SPEC-0016 R1–R3: wide screens show a
+    table, offer the sort "Por modelo" and start with it)_
 - **R12.** **Duration display.** A duration shows as minutes under one hour ("45min"), whole hours ("2h"), or hours
   and minutes ("1h 30min"). (owner decision, §9 Q12)
 - **R13.** **Duration input.** The duration field accepts, ignoring case and spaces: hours and minutes ("1h 30",
@@ -142,7 +146,8 @@ On wide screens, SPEC-0004 §4.1 as amended by SPEC-0006 §4.1–§4.5 applies, 
 1. **Row content.** A wide-screen row shows the service's initials, its name (which opens the service view page,
    SPEC-0003 §4.2), below the name its duration (R12) and price ("R$ 150,00") in a quieter style, and the template
    badge on the right. An archived service carries the "Arquivado" badge just before the template badge (R16).
-   A narrow row is described in R14; tapping it opens the view page.
+   A narrow row is described in R14; tapping it opens the view page. _(amended by SPEC-0016 R1, R4: a wide-screen
+   row is a table row with no initials, and the first click selects it)_
 2. **Search** matches the name only (R9). The hint for a short query is "Digite ao menos 2 caracteres para buscar."
 3. **Total** (wide): "1 serviço" / "12 serviços".
 4. **Template filter** (wide): the "Modelo" control lists the tenant's service templates. The status filter reads
@@ -163,7 +168,9 @@ shows the duration as R12. An unreadable duration (R13), or one outside R4, show
 the page sends it with currency "BRL".
 
 ### 4.4 Archive, reactivate and delete
-SPEC-0004 §4.4–§4.5 apply with service wording (R16), except (R7, R8, R15):
+SPEC-0004 §4.4–§4.5 apply with service wording (R16), except (R7, R8, R15): _(amended by SPEC-0016 R7: wide rows
+offer the actions too; and by SPEC-0017 R4: on the view page of a service with history, "Excluir" shows disabled,
+described by the hint)_
 1. **Arquivar**, on the view page or a narrow row, takes effect at once, with no dialog. The service becomes
    inactive and its narrow row leaves the current chip. The toast "Serviço arquivado" offers "Desfazer", which
    reactivates it. While the request runs, the control is disabled; if it fails, an error toast appears and the
@@ -253,11 +260,11 @@ New, non-breaking. Consumers: `apps/web`; later the scheduling module.
   time of R11, the same value the list reports).
 - **ServiceSummary** (list item): `id`, `name`, `durationMinutes`, `priceCents`, `currency`, `formId`, `formName`,
   `status`, `updatedAt` (ISO-8601 UTC), `hasHistory` (bool, R15). `formName` feeds the template badge and the
-  narrow section headers.
+  narrow section headers. _(amended by SPEC-0016 §7: plus `formVersion` and `customFieldCount`)_
 - **List**: query `q?` (trimmed; blank means no filter, R9), `status?` (`active` default, `inactive`, `all`),
   `formId?` (template filter, R11), `sort?` (`name` default, `-name`, `-updatedAt`, `form`), `limit?`, `after?`
   (`api-convention.md`, Pagination). Response `{ services: ServiceSummary[], nextCursor: string | null, total:
-  number }`.
+  number }`. _(amended by SPEC-0016 §7: plus `formCounts` when the sort is `form`)_
 - **Service template summary** (the narrow chips, R14): `{ templates: { id, name, status, activeCount }[],
   archivedCount }` — the tenant's service templates, active or archived (`status`: `active | archived`), with at
   least one active service, by name, and the number of archived services. Read-only, tenant-scoped; its path is
@@ -281,19 +288,19 @@ New, non-breaking. Consumers: `apps/web`; later the scheduling module.
 
 | Screen | State | Behavior | Copy key |
 | --- | --- | --- | --- |
-| `/services` | loading | Skeleton rows; no total | `services.list.loading` |
-| `/services` | empty (no services at all) | "Nenhum serviço cadastrado." + [Novo]; no total | `services.list.empty` |
+| `/services` | loading | Skeleton rows; no total (amended by SPEC-0016 §8: with the table's header on wide screens) | `services.list.loading` |
+| `/services` | empty (no services at all) | "Nenhum serviço cadastrado." + [Novo]; no total (amended by SPEC-0016 §8: on wide screens, a hint and "Adicionar serviço") | `services.list.empty` |
 | `/services` | empty under the chosen filters | "Nenhum serviço com este filtro." (status or template); no total | `services.list.emptyFilter` |
 | `/services` | no search results | "Nenhum serviço encontrado para “<q>”."; no total | `services.list.noResults` |
 | `/services` | search too short | Hint "Digite ao menos 2 caracteres para buscar."; no request | `services.list.searchHint` |
-| `/services` | error | "Não foi possível carregar os serviços." + retry; no total | `services.list.error` |
-| `/services` | success, wide screen | Full-width rows: initials, name, duration and price, template badge on the right (4.1); total above them | `services.list.title`, `services.list.count` |
+| `/services` | error | "Não foi possível carregar os serviços." + retry; no total (amended by SPEC-0016 §8: with an illustration and a hint on wide screens) | `services.list.error` |
+| `/services` | success, wide screen | Full-width rows: initials, name, duration and price, template badge on the right (4.1); total above them (amended by SPEC-0016 §8: a table) | `services.list.title`, `services.list.count` |
 | `/services` | success, narrow screen | Title, search icon, chips; rows with status dot, name, duration, price; section headers under "Todos" (R14); no total | `services.list.title`, `services.list.chips.all`, `services.list.chips.archived`, `services.list.searchOpen` |
 | `/services` | chips loading (narrow) | "Todos" followed by placeholder chips (R14) | `services.list.chips.loading` |
 | `/services` | chips failed (narrow) | "Todos" followed by "Tentar novamente", which loads the chips again; the list keeps working under "Todos" (R14) | `services.list.chips.retry` |
-| `/services` | archived service (wide) | "Arquivado" badge just before the template badge | `services.list.inactiveBadge` |
+| `/services` | archived service (wide) | "Arquivado" badge just before the template badge (amended by SPEC-0016 R1: after the name) | `services.list.inactiveBadge` |
 | `/services` | template filter (wide) | "Modelo" control with "Todos os modelos" and each service template; archived ones followed by "(arquivado)"; shown only with two or more service templates | `services.list.filter.form`, `services.list.filter.allForms`, `services.list.filter.archivedForm` |
-| `/services` | sort (wide) | "Ordenar por" control with "Nome (A–Z)", "Nome (Z–A)", "Última atualização" | `services.list.sort.label`, `services.list.sort.nameAsc`, `services.list.sort.nameDesc`, `services.list.sort.updatedAt` |
+| `/services` | sort (wide) | "Ordenar por" control with "Nome (A–Z)", "Nome (Z–A)", "Última atualização" (amended by SPEC-0016 R2: "Por modelo" first, the default) | `services.list.sort.label`, `services.list.sort.nameAsc`, `services.list.sort.nameDesc`, `services.list.sort.updatedAt` |
 | `/services` | narrow screen | No status filter, template picker, sort control or total; floating "+" opens the active chip's template or [Novo] (R14) | `services.new.floating` |
 | Narrow row | swiped open | "Arquivar" (or "Reativar") and "Excluir" revealed; one row open at a time (R15) | `services.actions.archive`, `services.actions.reactivate`, `services.actions.delete` |
 | Narrow row | actions menu | "⋯" button or long press opens a menu with the same actions | `services.actions.menu` |
@@ -313,8 +320,8 @@ New, non-breaking. Consumers: `apps/web`; later the scheduling module.
 | Delete dialog | confirm | Typed name enables [Excluir] | `services.delete.confirm` |
 | Delete dialog | in progress | [Excluir] disabled with spinner | `services.delete.inProgress` |
 | Delete dialog | failed | Error toast; service kept | `services.delete.error` |
-| Delete dialog | history found on delete (409) | Dialog closes; the view page reloads with only "Arquivar" + hint; a narrow row snaps closed with the toast of 4.4 step 3 | `services.delete.hasHistory` |
-| Delete action | disabled (history) | Hint (4.4) | `services.delete.hasHistory` |
+| Delete dialog | history found on delete (409) | Dialog closes; the view page reloads with only "Arquivar" + hint (amended by SPEC-0017 R4: "Excluir" disabled, described by the hint); a narrow row snaps closed with the toast of 4.4 step 3 | `services.delete.hasHistory` |
+| Delete action | disabled (history) | Hint (4.4) (amended by SPEC-0017 R4: it describes the disabled "Excluir") | `services.delete.hasHistory` |
 | Toasts | created / saved / archived / reactivated / deleted | — | `services.toast.*` |
 
 Copy specific to services (other list copy as SPEC-0006 §8, under `services.*`):
@@ -461,6 +468,8 @@ When  the owner opens /services
 Then  they are listed in the order "Avaliação", "Retorno", "sessão"
 ```
 
+_On wide screens, AC-0005-12 is superseded by AC-0016-02 (amended by SPEC-0016 R2). Its check of the list request's default order stays._
+
 ```
 AC-0005-13
 Given an active service "Sessão individual"
@@ -507,6 +516,8 @@ Given tenant "studio-ana" with no services
 When  its owner opens /services
 Then  the empty state with copy key services.list.empty and a Novo button is shown
 ```
+
+_On wide screens, AC-0005-18 is superseded by AC-0016-32 (amended by SPEC-0016 §8)._
 
 ```
 AC-0005-19
@@ -774,6 +785,8 @@ Then  no "Excluir" action is offered
 And   "Arquivar" is offered with the hint with copy key services.delete.hasHistory
 ```
 
+_AC-0005-55 is amended by SPEC-0017 R4: "Excluir" is shown disabled and described by the hint, and "Arquivar" is offered._
+
 ```
 AC-0005-56
 Given the owner on the fill-in page of template "Serviço" with a valid name and price
@@ -787,6 +800,8 @@ Given a service "Sessão individual" from template "Serviço" with durationMinut
 When  the owner opens /services on a wide screen
 Then  its row shows "Sessão individual", "1h 30min", "R$ 150,00" and the template badge "Serviço"
 ```
+
+_AC-0005-57 is superseded by AC-0016-01 and AC-0016-05 (amended by SPEC-0016 R1)._
 
 ```
 AC-0005-58
@@ -987,6 +1002,8 @@ And   an appointment is then linked to the service
 When  the owner confirms the delete dialog
 Then  the dialog closes and the page offers only "Arquivar" with the hint with copy key services.delete.hasHistory
 ```
+
+_AC-0005-84 is amended by SPEC-0017 R4: the page offers "Arquivar", and shows "Excluir" disabled and described by the hint._
 
 Narrow screens (R14, R15), from v1.2:
 
@@ -1642,3 +1659,4 @@ fixes the reference of G-7.
 | 1.6 | 2026-11-24 | Owner decisions on plan review follow-ups 7a–7d (§9 Q23–Q26): an archived narrow row's history toast has no action (R15, §4.4); the floating "+" opens the [Novo] menu under an archived template's chip, and the template summary carries each template's `status` (R14, §7); chips show placeholders while loading and "Tentar novamente" on failure (R14, §8); the editor's `duration` type name becomes "Duração" (§2, §8). AC-0005-114 to -120 added. §11 updated to match (contracts, API, web, copy, tests, deferred checks, sequence); scope unchanged. `status` and `plan_status` stay Approved: each change is an explicit owner decision |
 | 1.7 | 2026-11-25 | Implemented per §11; `status` stays Approved until the owner accepts the behavior on a running system and the manual swipe check of G-8 (iOS Safari, Android Chrome) is recorded. Built: the services contracts and `validation.*` copy; the shared API list helpers (G-2) and web list pieces (G-1), behavior-preserving; the `services` table, `0006_services` and `0007_default_service_template` (seed and backfill of "Serviço"); the services module (list with sort `form` and `hasHistory`, template summary, create, read, update, archive, reactivate, delete); the BFF, `SwipeRow`, the menu and toast additions, and the wide and narrow `/services` UI with copy in both locales; sidebar link; "Duração" label and type name. All 119 in-scope criteria (AC-0005-76 withdrawn) have passing tests. Partly verified, per Deferred checks: AC-0005-15, -55, -58, -84, -99, -101, -111 and -114 (a fake `ServiceHistoryReader`; the first scheduling spec) and AC-0005-91 to -95 (jsdom; the manual phone check). Owner decision at review, 2026-11-25: the narrow list's carry-over of previous rows is dropped; a chip or search change shows the skeleton (§8) |
 | 1.8 | 2026-11-25 | Status Implemented: Joao Izidoro accepts the behavior on a running system and reports the manual swipe check of G-8 (iOS Safari, Android Chrome) as done, 2026-11-25, so AC-0005-91 to -95 are verified (snap rule and group logic in jsdom, the gesture by hand). Still deferred to the first scheduling spec: AC-0005-15, -55, -58, -84, -99, -101, -111 and -114 (fake `ServiceHistoryReader`). SPEC-0007, which `depends_on` this spec, can start `/implement`. |
+| 1.9 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): on wide screens the list is a table sorted "Por modelo" by default (R9, R11, §4.1, §4.4, §7, §8); on wide screens AC-0005-12 and -18 are superseded by AC-0016-02 and -32, and AC-0005-57 by AC-0016-01 and -05. Amended by SPEC-0017 (approved the same day): the view page of a service with history shows "Excluir" disabled (R7, §4.4, §8, AC-0005-55, AC-0005-84) |

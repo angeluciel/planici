@@ -10,6 +10,10 @@ import {
 import { ClientCursorInvalidError } from '../../domain/errors/client.errors.js';
 import { CLIENT_CURSOR_KEY } from '../../ports/client-cursor-key.js';
 import {
+  CLIENT_HISTORY_READER,
+  type ClientHistoryReader,
+} from '../../ports/client-history.reader.js';
+import {
   CLIENT_REPOSITORY,
   type ClientRepository,
 } from '../../ports/client.repository.js';
@@ -20,6 +24,8 @@ export class ListClientsHandler implements IQueryHandler<ListClientsQuery> {
   constructor(
     @Inject(CLIENT_REPOSITORY) private readonly clients: ClientRepository,
     @Inject(CLIENT_CURSOR_KEY) private readonly cursorKey: Buffer,
+    @Inject(CLIENT_HISTORY_READER)
+    private readonly history: ClientHistoryReader,
   ) {}
 
   async execute(query: ListClientsQuery): Promise<ClientListResponse> {
@@ -55,6 +61,15 @@ export class ListClientsHandler implements IQueryHandler<ListClientsQuery> {
         ? rows.length
         : await this.clients.count(tenantId, criteria);
 
+    // one read for the whole page (SPEC-0018 R7)
+    const withHistory =
+      page.length > 0
+        ? await this.history.withHistory(
+            tenantId,
+            page.map((row) => row.id),
+          )
+        : new Set<string>();
+
     return {
       clients: page.map((row) => ({
         id: row.id,
@@ -63,6 +78,9 @@ export class ListClientsHandler implements IQueryHandler<ListClientsQuery> {
         phone: row.phone,
         formId: row.formId,
         formName: row.formName,
+        formVersion: row.formVersion,
+        customFieldCount: row.customFieldCount,
+        hasHistory: withHistory.has(row.id),
         status: row.status,
         updatedAt: row.updatedAt.toISOString(),
       })),

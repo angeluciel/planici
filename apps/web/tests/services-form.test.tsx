@@ -1,5 +1,5 @@
-// W-sform: SPEC-0005 AC-0005-20, -56, -77 to -81 and the §8 inline "name taken"
-// state. The pages run with the real service adapter (price mask, duration
+// W-sform: SPEC-0005 AC-0005-20, -56, -77 to -81, the §8 inline "name taken"
+// state and SPEC-0017 AC-0017-15 (duration and price typed back). The pages run with the real service adapter (price mask, duration
 // input of R13) and the real record form; the BFF is faked by services-harness.
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -343,5 +343,36 @@ describe("Edit page of an existing service", () => {
 		expect(titleInput().getAttribute("aria-invalid")).toBe("true");
 		expect(h1s().map((e) => e.textContent)).toEqual(["Sessão individual"]);
 		expect(callsTo("PATCH", servicePath(s.id))).toHaveLength(0);
+	});
+
+	it("SPEC-0017 §4.1 step 2 (P-3): an empty duration and price hint their formats", async () => {
+		await openNew();
+
+		expect(input("Duração").placeholder).toBe("1h 30");
+		expect(input("Preço").placeholder).toBe("0,00");
+	});
+
+	it("AC-0017-15 typing the duration back, as the page showed it, removes the unsaved text", async () => {
+		await openEdit({ durationMinutes: 90 });
+		const opened = input("Duração").value;
+		expect(screen.queryByText(ts("form.unsaved"))).toBeNull();
+
+		typeInto("Duração", "2h");
+		expect(screen.getByText(ts("form.unsaved"))).toBeTruthy();
+		typeInto("Duração", opened);
+
+		expect(screen.queryByText(ts("form.unsaved"))).toBeNull();
+	});
+
+	it("AC-0017-15 typing the price back, as the page showed it, removes the unsaved text", async () => {
+		await openEdit({ priceCents: 15000 });
+		const opened = input("Preço").value;
+		expect(screen.queryByText(ts("form.unsaved"))).toBeNull();
+
+		typeInto("Preço", "200,00");
+		expect(screen.getByText(ts("form.unsaved"))).toBeTruthy();
+		typeInto("Preço", opened);
+
+		expect(screen.queryByText(ts("form.unsaved"))).toBeNull();
 	});
 });
