@@ -3,7 +3,7 @@ id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
 status: Draft # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.26
+version: 0.27
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -174,7 +174,8 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
   notes. They are encrypted at rest as custom-field values are (SPEC-0003 R11; RFC §6, "Dados Sensíveis"), are never
   searched, and are returned only when one appointment is read, not in the range list (RNF-15). (§9 Q23 (c))
 - **R18. Conflict shown before sending.** While the dialog is open and its date, start and end form a valid time, the
-  web compares that time with the tenant's appointments of the chosen date (R6's rule). If one overlaps, the dialog
+  web compares that time with the tenant's appointments that overlap it, from its start to its end, including the
+  next day when the end falls after midnight (R6's rule). If one overlaps, the dialog
   names the earliest-starting one by service and time and does not send the request. The API's refusal (R6) stays the
   guarantee: the web check only saves a round trip. (§9 Q23)
 
@@ -242,8 +243,8 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 6. **Observações**: an optional text area, "Opcional" while empty, that takes at most 2000 characters (R17).
 7. Once Data, Início and Fim form a valid time, a block "Novo agendamento" with that time range shows in the grid at
    that place, if the date is in the shown period (Figma `1267:2864`). It is not a link and takes no focus.
-8. At the same moment the dialog checks that time against the tenant's appointments of the chosen date, loading them
-   if that date is not shown (R18). If one overlaps, "Horário ocupado: Consulta de retorno, 14:30 – 15:00." shows
+8. At the same moment the dialog checks that time against the tenant's appointments from its start to its end, loading
+   those not already loaded, such as another date or the next day when Fim falls after midnight (R18). If one overlaps, "Horário ocupado: Consulta de retorno, 14:30 – 15:00." shows
    under Início and Fim, both marked invalid, naming the earliest-starting appointment in the way; the preview block
    takes the error style and "Agendar" is disabled (Figma `1267:3132`). The message goes away as soon as the time no
    longer overlaps. If loading that date fails, there is no message and the API decides.
@@ -256,7 +257,7 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 11. On success, the dialog closes; the agenda shows, in its current view, the period holding the appointment's date,
     with the toast "Agendamento criado" (Figma `1267:3548`); the new block is in the grid.
 12. On a conflict (409 `appointment.conflict`, for example when another request took the time first), the dialog
-    loads the chosen date's appointments again and shows the message of step 8. If none of them overlaps, it shows
+    loads the appointments from the start to the end again and shows the message of step 8. If none of them overlaps, it shows
     "Este horário já está ocupado por outro agendamento." under Início. Every field keeps its value.
 13. If the chosen client became inactive or was deleted meanwhile (409 `client.inactive` or 404 `client.not-found`),
     the matching message shows under Cliente, the choice is cleared and the picker reloads. The same holds for the
@@ -295,12 +296,14 @@ the success toast of step 11 (§9 Q12, decided).
 | Action | Unauthenticated | Member | Owner | Other tenant |
 | --- | --- | --- | --- | --- |
 | List appointments in a range | 401 | — (post-MVP) | 200, own tenant only | 404 `tenant.not-found` |
-| Read an appointment | 401 | — | 200 | 404 `appointment.not-found` |
+| Read an appointment | 401 | — | 200 | 404 `tenant.not-found` |
+| Read another tenant's appointment | 401 | — | 404 `appointment.not-found` | — |
 | Create an appointment | 401 | — | 201 | 404 `tenant.not-found` |
 | Create with a client of another tenant | 401 | — | 404 `client.not-found` (`clientId`) | — |
 | Create with a service of another tenant | 401 | — | 404 `service.not-found` (`serviceId`) | — |
 
-Every action is tenant-scoped and follows `api-convention.md`, "Tenant context": no tenant context returns 400
+"Other tenant" is a caller who is not a member of the tenant in the request; the "another tenant's" rows are the
+tenant's own owner naming a record of another tenant. Every action is tenant-scoped and follows `api-convention.md`, "Tenant context": no tenant context returns 400
 `tenant.required`; no membership returns 404 `tenant.not-found`; a suspended tenant returns 403 `tenant.inactive`.
 Another tenant's appointment, client or service answers exactly as an unknown one, and another tenant's appointments
 never affect conflicts (R6). Hiding a control in the UI is not the check: the API enforces all of this (RN-02,
@@ -517,7 +520,7 @@ date (4.3 step 2) is the weekday, day and month, with the year only when it is n
 | 9 | ~~Which day does the week start on, and which view opens by default?~~ | **Decided (owner, 2026-12-14):** Sunday (pt-BR and en-US convention; `availability_rules.day_of_week` 0 = Sunday). Day view on narrow screens, week view on wide (R11). | — |
 | 10 | ~~Longest range a list may ask for?~~ | **Decided (owner, 2026-12-14):** 31 days: more than a week (room for a future month view), small enough for RNF-02 (R12). | — |
 | 11 | ~~Status and key for an inactive client or service, and for a client or service of another tenant sent in the create body.~~ | **Decided (owner, 2026-12-14):** Inactive: 409 `client.inactive` / `service.inactive` with the field, as other state conflicts (`client.has-history`). Unknown or other tenant: 404 `client.not-found` / `service.not-found` with the field, so another tenant's id is indistinguishable from an unknown one. | — |
-| 12 | ~~**Conflict between the RFC and this spec.** RN-25 says "Operações que afetam agenda … devem passar por validação adicional antes de serem concluídas", and for a reversible operation that means "um diálogo de confirmação obrigatório". RFC §4.2 ("Cobertura de Telas do MVP") lists "erro/confirmação" as the states of "Agendamento manual". Creating an appointment affects the agenda, so both can be read as asking for a confirmation dialog before saving, while 4.2 step 7 sends the request when [Salvar] is pressed, with no dialog. On the other side: RN-25's examples of reversible operations are "cancelar agendamento" and "editar pagamento", not creating; "confirmação" in RFC §4.2 may mean the success confirmation (the toast of 4.2 step 8); and the KPI is "< 5 cliques". Does creating an appointment need a confirmation dialog?~~ | **Decided (owner, 2026-12-14):** No dialog: [Salvar] is the confirmation, and RFC §4.2's "confirmação" is the success toast. Cancel (future spec) gets the RN-25 dialog. | — |
+| 12 | ~~**Conflict between the RFC and this spec.** RN-25 says "Operações que afetam agenda … devem passar por validação adicional antes de serem concluídas", and for a reversible operation that means "um diálogo de confirmação obrigatório". RFC §4.2 ("Cobertura de Telas do MVP") lists "erro/confirmação" as the states of "Agendamento manual". Creating an appointment affects the agenda, so both can be read as asking for a confirmation dialog before saving, while 4.2 step 10 sends the request when [Agendar] is pressed, with no dialog. On the other side: RN-25's examples of reversible operations are "cancelar agendamento" and "editar pagamento", not creating; "confirmação" in RFC §4.2 may mean the success confirmation (the toast of 4.2 step 11); and the KPI is "< 5 cliques". Does creating an appointment need a confirmation dialog?~~ | **Decided (owner, 2026-12-14):** No dialog: [Agendar] is the confirmation (label per §9 Q23 (e)), and RFC §4.2's "confirmação" is the success toast. Cancel (future spec) gets the RN-25 dialog. | — |
 | 13 | ~~The mockup (RFC §4.2, `telas-principais.png`, "agendas (add/edit)") shows a location ("Escritório, Rua Dharma, 108"); `schema.dbml` has `notes`. Neither is in RF-20.~~ | **Decided (owner, 2026-12-14), then superseded by Q23 (owner, 2026-12-14):** "Observações" is in this slice, optional, at most 2000 characters, encrypted at rest like form answers. The location stays out. | — |
 | 14 | ~~To approach the KPI "< 5 cliques", may selecting an empty half-hour open the form with date and time filled in?~~ | **Decided (owner, 2026-12-14):** Yes (4.1 step 6). A half-hour is empty only if no appointment overlaps any part of it, so one partly covered (for example by an appointment from 10:15 to 10:45) is not selectable. | — |
 | 15 | ~~The sidebar's "Agenda" group has one disabled entry, "Agenda Rápida". Rename it "Agenda"? SPEC-0008 AC-0008-40 expects "Agenda Rápida", and SPEC-0008 §2 leaves the entries as built.~~ | **Decided (owner, 2026-12-14):** Keep "Agenda Rápida" and make it open `/agenda`. Renaming needs a SPEC-0008 amendment. | — |
@@ -1208,7 +1211,7 @@ And   "studio-ana" has no appointment
 ```gherkin
 AC-0014-107
 Given tenant "studio-ana" is suspended
-When  its owner sends a create request with client "Bia Lima", service "Sessão individual" and a valid startsAt
+When  its owner sends a create request with client "Bia Lima", service "Sessão individual" and a valid startsAt and endsAt
 Then  the response is 403 with { "error": "tenant.inactive" }
 And   "studio-ana" has no appointment
 ```
@@ -1216,7 +1219,7 @@ And   "studio-ana" has no appointment
 ```gherkin
 AC-0014-108
 Given an authenticated owner
-When  they send a create request with client "Bia Lima", service "Sessão individual" and a valid startsAt, without a tenant context
+When  they send a create request with client "Bia Lima", service "Sessão individual" and a valid startsAt and endsAt, without a tenant context
 Then  the response is 400 with { "error": "tenant.required" }
 And   "studio-ana" has no appointment
 ```
@@ -1873,6 +1876,77 @@ When  the owner opens /agenda?view=day&date=2026-12-01
 Then  the grid is scrolled so the 06:00 hour is at the top
 ```
 
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-172
+Given 2026-12-01 has no appointment in the agenda the dialog loaded
+And   another request books 14:00 to 15:00 on 2026-12-01 after the dialog loaded it, and the reloaded date shows no overlap
+When  the owner presses Agendar with "Bia Lima", "Sessão individual", 01/12/2026, Início 14:00 and Fim 15:00 and the API answers 409 appointment.conflict
+Then  "Este horário já está ocupado por outro agendamento." (validation.appointment.conflict) shows under Início
+And   Cliente, Serviço, Data, Início, Fim and Observações keep their values
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-173
+Given 2026-12-02 has an appointment with "Consulta de retorno" from 00:00 to 00:30
+And   the owner is on /agenda?view=day&date=2026-12-01 with the dialog open
+When  they set Data 01/12/2026, Início 23:00 and Fim 01:00
+Then  the appointments of 2026-12-02 are loaded
+And   "Horário ocupado: Consulta de retorno, 00:00 – 00:30." shows under Início and Fim
+And   Agendar is disabled and no request is sent
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-174
+Given an owner of "studio-ana"
+When  they list appointments from "2026-12-01T00:00:00-03:00" to "2027-01-01T00:00:00-03:00"
+Then  the response is 200
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-175
+Given the interface language is en-US, the time-format setting is not set, and 2026-12-01 has an appointment from 14:30 to 15:00
+When  the owner opens /agenda?view=day&date=2026-12-01
+Then  the block shows "2:30 PM – 3:00 PM"
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-176
+Given today is 2026-12-01, a Tuesday, and the owner is on /agenda?view=week&date=2026-12-01
+When  they open the dialog with "Novo agendamento"
+Then  Data reads 01/12/2026
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-177
+Given an owner of "studio-ana"
+When  they create an appointment at "2026-12-01T10:00:00-03:00" with notes "", and read it
+Then  the read response has notes null
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-178
+Given the popover of an appointment on 2026-12-01 is open and the address holds appointment=<its id>
+When  the owner presses Escape
+Then  the popover closes
+And   the address no longer holds appointment
+```
+
+```gherkin
+# Re-check fix (v0.27)
+AC-0014-179
+Given the popover of an appointment on 2026-12-01 is open and the address holds appointment=<its id>
+When  the owner selects an empty area of the page outside the popover
+Then  the popover closes
+And   the address no longer holds appointment
+```
+
 ### Provisional criteria
 
 None: every §9 question is decided (v0.26).
@@ -1926,3 +2000,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.24 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q21 decided as proposed. `status` stays Draft |
 | 0.25 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q21 revised, the 24/12-hour time format is a user setting (requirement), built in SPEC-0011; until set, times follow the interface language. 4.1 step 5 and §2 Dependencies updated. `status` stays Draft |
 | 0.26 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q22 decided as proposed. AC-0014-103 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.27 | 2026-12-14 | Spec re-check suggestions applied (owner, 2026-12-14); `status` stays Draft. AC-0014-107, -108 send a valid end too. R18, 4.2 steps 8 and 12: the web conflict check covers the time from start to end, including the next day after midnight. §9 Q12 text names [Agendar] and 4.2 steps 10 and 11. §5 splits reading an appointment by a non-member (`tenant.not-found`) from naming another tenant's appointment (`appointment.not-found`) and defines the "Other tenant" column. AC-0014-172 to -179 added (409 fallback message, conflict after midnight, 31-day range accepted, en-US 12-hour default, Data set to today, empty notes stored as null, popover closed by Escape and by selecting outside) |
