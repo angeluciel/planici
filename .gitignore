@@ -69,3 +69,4 @@ docker/proxy/certs/
 .screenshots/
 # PR bodies drafted locally
 .claude/pr/
+.codegraph/

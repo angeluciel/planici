@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { type HTMLMotionProps, motion } from "motion/react";
 import { tv, type VariantProps } from "tailwind-variants";
 
 export const buttonVariants = tv({
@@ -78,8 +79,7 @@ type ButtonVariant = NonNullable<
 >;
 type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
-export interface ButtonProps
-	extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends HTMLMotionProps<"button"> {
 	leadingIcon?: LucideIcon;
 	trailingIcon?: LucideIcon;
 	text: string;
@@ -101,7 +101,15 @@ export function Button({
 }: Readonly<ButtonProps>) {
 	const s = buttonVariants({ variant, size });
 	return (
-		<button
+		<motion.button
+			whileHover={{ scale: 1.02 }}
+			whileTap={{ scale: 0.95 }}
+			transition={{
+				type: "spring",
+				stiffness: 500,
+				damping: 25,
+				mass: 0.5,
+			}}
 			type={type}
 			onClick={onPress}
 			className={s.root({ class: className })}
@@ -110,6 +118,6 @@ export function Button({
 			{LeadingIcon && <LeadingIcon className={s.leading()} />}
 			<span className={s.label()}>{text}</span>
 			{TrailingIcon && <TrailingIcon className={s.trailing()} />}
-		</button>
+		</motion.button>
 	);
 }
