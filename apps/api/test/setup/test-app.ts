@@ -79,9 +79,9 @@ export type TestAppOptions = {
   systemFieldPresence?: SystemFieldPresence;
   // replaces the RecordHistoryReader provider; the real adapter runs when omitted
   recordHistory?: RecordHistoryReader;
-  // replaces the ClientHistoryReader provider (SPEC-0004 R7); the zero adapter runs when omitted
+  // replaces the ClientHistoryReader provider (SPEC-0004 R7); the appointments adapter runs when omitted
   clientHistory?: ClientHistoryReader;
-  // replaces the ServiceHistoryReader provider (SPEC-0005 R7); the zero adapter runs when omitted
+  // replaces the ServiceHistoryReader provider (SPEC-0005 R7); the appointments adapter runs when omitted
   serviceHistory?: ServiceHistoryReader;
   // replaces the current consent text version (SPEC-0004 R12); the shared constant applies when omitted
   consentTextVersion?: string;

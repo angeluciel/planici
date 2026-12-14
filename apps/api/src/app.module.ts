@@ -12,6 +12,7 @@ import { TenantsModule } from './modules/tenants/tenants.module.js';
 import { FormsModule } from './modules/forms/forms.module.js';
 import { RecordsModule } from './modules/records/records.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
+import { AppointmentsModule } from './modules/appointments/appointments.module.js';
 import { ServicesModule } from './modules/services/services.module.js';
 import { LegalModule } from './modules/legal/legal.module.js';
 import { ClientPhonePresence } from './modules/clients/infrastructure/client-phone.presence.js';
@@ -40,6 +41,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
     RecordsModule,
     ClientsModule,
     ServicesModule,
+    AppointmentsModule,
     LegalModule,
     // per-IP route limit
     ThrottlerModule.forRoot({

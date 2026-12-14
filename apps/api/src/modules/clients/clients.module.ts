@@ -18,7 +18,7 @@ import { ReactivateClientHttpController } from './commands/reactivate-client/rea
 import { UpdateClientHandler } from './commands/update-client/update-client.handler.js';
 import { UpdateClientHttpController } from './commands/update-client/update-client.http.controller.js';
 import { deriveCursorKey } from '@shared/list/list-cursor.js';
-import { ZeroClientHistoryReader } from './infrastructure/zero-client-history.reader.js';
+import { AppointmentClientHistoryReader } from './infrastructure/appointment-client-history.reader.js';
 import { DrizzleClientRepository } from './infrastructure/persistence/client.drizzle.repository.js';
 import { CLIENT_CONSENT_VERSION } from './ports/client-consent-version.js';
 import { CLIENT_CURSOR_KEY } from './ports/client-cursor-key.js';
@@ -68,7 +68,10 @@ const httpControllers = [
     ...queryHandlers,
     ClientPresenter,
     { provide: CLIENT_REPOSITORY, useClass: DrizzleClientRepository },
-    { provide: CLIENT_HISTORY_READER, useClass: ZeroClientHistoryReader },
+    {
+      provide: CLIENT_HISTORY_READER,
+      useClass: AppointmentClientHistoryReader,
+    },
     { provide: CLIENT_CONSENT_VERSION, useValue: CLIENT_CONSENT_TEXT_VERSION },
     {
       provide: CLIENT_CURSOR_KEY,
