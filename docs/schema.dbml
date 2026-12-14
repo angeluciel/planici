@@ -452,41 +452,46 @@ Table time_blocks {
 }
 
 Table appointments {
-  id          uuid  [primary key, default: `gen_random_uuid()`]
-  tenant_id   uuid  [not null, ref: > tenants.id]
+  id          uuid  [primary key]
+  // set by the app before insert, so the notes ciphertext can bind it (SPEC-0014 R17)
+  tenant_id   text  [not null, ref: > tenants.id]
 
-  client_id   uuid  [ref: > clients.id]
-  // null when booked via public link and client is not yet registered
+  client_id   uuid  [not null, ref: > clients.id]
+  // no action on delete: a client with an appointment can never be deleted (SPEC-0014 R13)
+  // FUTURE: nullable when booked via public link and client is not yet registered
 
-  plan_id     uuid  [ref: > plans.id]
-  service_id  uuid  [ref: > services.id]
-  // exactly one of plan_id / service_id must be set (enforced at app level)
+  service_id  uuid  [not null, ref: > services.id]
+  // no action on delete, as client_id
+  // FUTURE: plan_id uuid [ref: > plans.id]; exactly one of plan_id / service_id must be set (enforced at app level)
 
   starts_at   timestamptz [not null]
   ends_at     timestamptz [not null]
+  // whole minutes, at most 24 hours (SPEC-0014 R5, R9): ck_appointments_duration, ck_appointments_whole_minutes
 
-  status      appointment_status [not null, default: 'pending']
-  source      appointment_source [not null, default: 'professional']
+  status      appointment_status [not null, default: 'scheduled']
+  // FUTURE: source appointment_source [not null, default: 'professional']
 
-  // guest info for public-link bookings from unregistered clients
-  guest_name  text
-  guest_email text
-  guest_phone text
+  // FUTURE: guest info for public-link bookings from unregistered clients
+  //   guest_name text, guest_email text, guest_phone text
 
-  notes               text
-  cancelled_at        timestamptz
-  cancelled_by        text  [ref: > users.id]
-  cancellation_reason text
+  notes_ciphertext    bytea
+  notes_key_version   smallint
+  // notes encrypted at rest (AES-256-GCM, bound to tenant and appointment); both null or both set (ck_appointments_notes)
+  // FUTURE: cancelled_at timestamptz, cancelled_by text [ref: > users.id], cancellation_reason text
 
   created_at  timestamptz [not null, default: `now()`]
   updated_at  timestamptz [not null, default: `now()`]
 
   Indexes {
-    tenant_id              [name: 'idx_appointments_tenant_id']
-    (tenant_id, starts_at) [name: 'idx_appointments_tenant_starts']
-    (tenant_id, status)    [name: 'idx_appointments_tenant_status']
-    client_id              [name: 'idx_appointments_client_id']
+    (tenant_id, starts_at, id) [name: 'idx_appointments_tenant_starts']
+    (tenant_id, client_id)     [name: 'idx_appointments_tenant_client']
+    (tenant_id, service_id)    [name: 'idx_appointments_tenant_service']
+    // FUTURE: (tenant_id, status) [name: 'idx_appointments_tenant_status']
   }
+
+  // not expressible in DBML; migration 0010_appointments_no_overlap (SPEC-0014 R6):
+  //   EXCLUDE USING gist (tenant_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&)
+  //   named ex_appointments_no_overlap, needs the btree_gist extension
 }
 
 // ================== Payments
@@ -571,10 +576,9 @@ Enum availability_override_type {
 }
 
 Enum appointment_status {
-  pending
+  scheduled
   confirmed
-  cancelled
-  completed
+  // FUTURE (later specs add them with ALTER TYPE ... ADD VALUE): pending, cancelled, completed
 }
 
 Enum appointment_source {
