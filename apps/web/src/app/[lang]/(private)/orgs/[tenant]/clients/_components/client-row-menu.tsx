@@ -2,7 +2,12 @@
 
 import { EllipsisVerticalIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Menu, MenuItem } from "@/components/ui/menu";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import type { ClientTarget, useClientActions } from "./use-client-actions";
 
 // "Mais ações" of a client, in its row and in its details card (SPEC-0018 R7).
@@ -20,26 +25,31 @@ export function ClientRowMenu({
 	const t = useTranslations("clients");
 
 	return (
-		<Menu
-			label={t("actions.menu")}
-			trigger={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
-		>
-			{client.status === "inactive" ? (
-				<MenuItem onSelect={() => void actions.reactivate(client)}>
-					{t("actions.reactivate")}
-				</MenuItem>
-			) : (
-				<MenuItem onSelect={() => actions.requestInactivate(client)}>
-					{t("actions.inactivate")}
-				</MenuItem>
-			)}
-			<MenuItem
-				disabled={client.hasHistory}
-				description={client.hasHistory ? t("delete.hasHistory") : undefined}
-				onSelect={() => actions.requestDelete(client)}
-			>
-				{t("actions.delete")}
-			</MenuItem>
-		</Menu>
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				variant="ghost"
+				iconOnly
+				icon={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
+				label={t("actions.menu")}
+			/>
+			<DropdownMenuContent align="end">
+				{client.status === "inactive" ? (
+					<DropdownMenuItem onClick={() => void actions.reactivate(client)}>
+						{t("actions.reactivate")}
+					</DropdownMenuItem>
+				) : (
+					<DropdownMenuItem onClick={() => actions.requestInactivate(client)}>
+						{t("actions.inactivate")}
+					</DropdownMenuItem>
+				)}
+				<DropdownMenuItem
+					disabled={client.hasHistory}
+					description={client.hasHistory ? t("delete.hasHistory") : undefined}
+					onClick={() => actions.requestDelete(client)}
+				>
+					{t("actions.delete")}
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

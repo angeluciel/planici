@@ -1,8 +1,6 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import {
-	CheckIcon,
 	LogOutIcon,
 	MonitorIcon,
 	MoonIcon,
@@ -12,7 +10,19 @@ import {
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useState } from "react";
-import { useToast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/feedback/toast";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuLinkItem,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { logout } from "@/lib/api/login";
 import { getMe } from "@/lib/api/me";
@@ -24,11 +34,6 @@ type EmailState =
 	| { kind: "loading" }
 	| { kind: "ready"; email: string }
 	| { kind: "failed" };
-
-const ITEM =
-	"flex min-h-9 cursor-pointer items-center gap-2 px-3 py-2 font-body-sm text-text-primary outline-none data-disabled:cursor-not-allowed data-disabled:text-text-disabled data-highlighted:bg-surface-hovered";
-
-const SEPARATOR = "my-1 h-px bg-border";
 
 const THEMES = [
 	{ value: "system", Icon: MonitorIcon },
@@ -79,81 +84,62 @@ export function AccountMenu() {
 		emailLabel = t("common.loading");
 
 	return (
-		<Menu.Root
+		<DropdownMenu
 			onOpenChange={(open) => {
 				if (open && (email.kind === "idle" || email.kind === "failed"))
 					void loadEmail();
 			}}
 		>
-			<Menu.Trigger
-				aria-label={t("shell.account.open")}
-				className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-background-brand-subtlest text-icon-brand hover:bg-background-brand-subtlest-hovered focus-visible:outline-2 focus-visible:outline-border-focused active:bg-background-brand-subtlest-pressed data-popup-open:bg-background-brand-subtlest-pressed"
+			<DropdownMenuTrigger
+				variant="ghost"
+				iconOnly
+				icon={<UserIcon aria-hidden="true" className="size-5" />}
+				label={t("shell.account.open")}
+				className="bg-background-brand-subtlest px-0 text-icon-brand hover:bg-background-brand-subtlest-hovered active:bg-background-brand-subtlest-pressed data-popup-open:bg-background-brand-subtlest-pressed"
+			/>
+			<DropdownMenuContent
+				align="end"
+				className="w-[min(16rem,calc(100vw-2rem))]"
 			>
-				<UserIcon aria-hidden="true" className="size-5" />
-			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Positioner
-					side="bottom"
-					align="end"
-					sideOffset={4}
-					className="z-50"
+				<DropdownMenuGroup>
+					{emailLabel !== null && (
+						<>
+							<DropdownMenuLabel className="truncate font-body-sm font-semibold text-text-primary">
+								{emailLabel}
+							</DropdownMenuLabel>
+							<DropdownMenuSeparator />
+						</>
+					)}
+					<DropdownMenuLinkItem render={<Link href="/@me" />}>
+						<UserIcon aria-hidden="true" className="size-4 text-icon" />
+						{t("shell.account.profile")}
+					</DropdownMenuLinkItem>
+				</DropdownMenuGroup>
+				<DropdownMenuSeparator />
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>{t("shell.account.theme")}</DropdownMenuLabel>
+					<DropdownMenuRadioGroup
+						value={theme ?? "system"}
+						onValueChange={(value: string) => setTheme(value)}
+					>
+						{THEMES.map(({ value, Icon }) => (
+							<DropdownMenuRadioItem key={value} value={value}>
+								<Icon aria-hidden="true" className="size-4 text-icon" />
+								{t(`shell.account.themes.${value}`)}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
+				<DropdownMenuSeparator />
+				<DropdownMenuItem
+					closeOnClick={false}
+					disabled={signingOut}
+					onClick={signOut}
 				>
-					<Menu.Popup className="flex w-[min(16rem,calc(100vw-2rem))] flex-col rounded-md bg-surface-overlay py-1 text-text-primary shadow-overlay focus:outline-none">
-						<Menu.Group>
-							{emailLabel !== null && (
-								<>
-									<Menu.GroupLabel className="truncate px-3 py-2 font-body-sm font-semibold text-text-primary">
-										{emailLabel}
-									</Menu.GroupLabel>
-									<Menu.Separator className={SEPARATOR} />
-								</>
-							)}
-							<Menu.LinkItem
-								closeOnClick
-								render={<Link href="/@me" />}
-								className={ITEM}
-							>
-								<UserIcon aria-hidden="true" className="size-4 text-icon" />
-								{t("shell.account.profile")}
-							</Menu.LinkItem>
-						</Menu.Group>
-						<Menu.Separator className={SEPARATOR} />
-						<Menu.Group>
-							<Menu.GroupLabel className="px-3 pt-2 pb-1 font-body-xs text-text-secondary">
-								{t("shell.account.theme")}
-							</Menu.GroupLabel>
-							<Menu.RadioGroup
-								value={theme ?? "system"}
-								onValueChange={(value: string) => setTheme(value)}
-							>
-								{THEMES.map(({ value, Icon }) => (
-									<Menu.RadioItem key={value} value={value} className={ITEM}>
-										<Icon aria-hidden="true" className="size-4 text-icon" />
-										<span className="flex-1">
-											{t(`shell.account.themes.${value}`)}
-										</span>
-										<Menu.RadioItemIndicator className="text-icon-brand">
-											<CheckIcon aria-hidden="true" className="size-4" />
-										</Menu.RadioItemIndicator>
-									</Menu.RadioItem>
-								))}
-							</Menu.RadioGroup>
-						</Menu.Group>
-						<Menu.Separator className={SEPARATOR} />
-						<Menu.Item
-							closeOnClick={false}
-							disabled={signingOut}
-							onClick={signOut}
-							className={ITEM}
-						>
-							<LogOutIcon aria-hidden="true" className="size-4 text-icon" />
-							{signingOut
-								? t("dashboard.signing-out")
-								: t("dashboard.sign-out")}
-						</Menu.Item>
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
+					<LogOutIcon aria-hidden="true" className="size-4 text-icon" />
+					{signingOut ? t("dashboard.signing-out") : t("dashboard.sign-out")}
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

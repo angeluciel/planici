@@ -9,9 +9,14 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
-import { Menu, MenuItem } from "@/components/ui/menu";
-import { Switch } from "@/components/ui/switch";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Switch } from "@/components/ui/inputs/switch";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
+import { Tooltip } from "@/components/ui/overlays/tooltip";
 import {
 	FieldTextInputs,
 	type RowErrors,
@@ -284,17 +289,23 @@ export function FieldSettings({
 			{errors.type && <ErrorText id={ids.typeError}>{errors.type}</ErrorText>}
 			{field.replaces && <TypeChangeWarning id={ids.warning} />}
 
-			<Menu label={t("move")} appearance="row">
-				<MenuItem onSelect={() => onMove(index - 1)} disabled={index === 0}>
-					{t("moveUp")}
-				</MenuItem>
-				<MenuItem
-					onSelect={() => onMove(index + 1)}
-					disabled={index >= count - 1}
-				>
-					{t("moveDown")}
-				</MenuItem>
-			</Menu>
+			<DropdownMenu>
+				<DropdownMenuTrigger variant="row" label={t("move")} />
+				<DropdownMenuContent side="right" align="start">
+					<DropdownMenuItem
+						onClick={() => onMove(index - 1)}
+						disabled={index === 0}
+					>
+						{t("moveUp")}
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						onClick={() => onMove(index + 1)}
+						disabled={index >= count - 1}
+					>
+						{t("moveDown")}
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 
 			{!system && (
 				<button
