@@ -3,7 +3,7 @@ id: SPEC-0004
 title: Cadastro de clientes
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.11
+version: 1.12
 owner: Joao Izidoro
 satisfies: [RF-07, RF-08, RF-09, RN-02, RN-04, RN-05, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003]
@@ -1408,3 +1408,4 @@ None. The cursor, search normalisation and SQL function use what the code alread
 | 1.9 | 2026-11-25 | Amended by SPEC-0007 (approved by Joao Izidoro, 2026-11-25): the record's name is the page heading input of the fill-in and edit pages (§4.3). |
 | 1.10 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the consent checkbox comes after the last field (§4.3; AC-0004-29 superseded by AC-0017-30), and a client with history shows "Excluir" disabled (R7, §4.5 steps 1 and 4, §8, AC-0004-33, AC-0004-71). Amended by SPEC-0016 (approved the same day): §4.1 step 7, for services on wide screens |
 | 1.11 | 2026-12-12 | Amended by SPEC-0018 (approved by Joao Izidoro, 2026-12-12), for clients on wide screens: §4.1 step 7 (selecting a row), §4.4 and §4.5 (actions from the row and card menus), §7 "ClientSummary", §8. AC-0004-18 superseded by AC-0018-34 |
+| 1.12 | 2026-12-14 | AC-0004-15, AC-0004-33, AC-0004-71 verified with SPEC-0014, 2026-12-14 (as AC-0014-40, -123, -124, with appointments created through SPEC-0014) |

@@ -3,7 +3,7 @@ id: SPEC-0005
 title: Cadastro de serviços
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.9
+version: 1.10
 owner: Joao Izidoro
 satisfies: [RF-11, RF-12, RF-13, RN-02, RN-06, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006]
@@ -1660,3 +1660,4 @@ fixes the reference of G-7.
 | 1.7 | 2026-11-25 | Implemented per §11; `status` stays Approved until the owner accepts the behavior on a running system and the manual swipe check of G-8 (iOS Safari, Android Chrome) is recorded. Built: the services contracts and `validation.*` copy; the shared API list helpers (G-2) and web list pieces (G-1), behavior-preserving; the `services` table, `0006_services` and `0007_default_service_template` (seed and backfill of "Serviço"); the services module (list with sort `form` and `hasHistory`, template summary, create, read, update, archive, reactivate, delete); the BFF, `SwipeRow`, the menu and toast additions, and the wide and narrow `/services` UI with copy in both locales; sidebar link; "Duração" label and type name. All 119 in-scope criteria (AC-0005-76 withdrawn) have passing tests. Partly verified, per Deferred checks: AC-0005-15, -55, -58, -84, -99, -101, -111 and -114 (a fake `ServiceHistoryReader`; the first scheduling spec) and AC-0005-91 to -95 (jsdom; the manual phone check). Owner decision at review, 2026-11-25: the narrow list's carry-over of previous rows is dropped; a chip or search change shows the skeleton (§8) |
 | 1.8 | 2026-11-25 | Status Implemented: Joao Izidoro accepts the behavior on a running system and reports the manual swipe check of G-8 (iOS Safari, Android Chrome) as done, 2026-11-25, so AC-0005-91 to -95 are verified (snap rule and group logic in jsdom, the gesture by hand). Still deferred to the first scheduling spec: AC-0005-15, -55, -58, -84, -99, -101, -111 and -114 (fake `ServiceHistoryReader`). SPEC-0007, which `depends_on` this spec, can start `/implement`. |
 | 1.9 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): on wide screens the list is a table sorted "Por modelo" by default (R9, R11, §4.1, §4.4, §7, §8); on wide screens AC-0005-12 and -18 are superseded by AC-0016-02 and -32, and AC-0005-57 by AC-0016-01 and -05. Amended by SPEC-0017 (approved the same day): the view page of a service with history shows "Excluir" disabled (R7, §4.4, §8, AC-0005-55, AC-0005-84) |
+| 1.10 | 2026-12-14 | AC-0005-15, AC-0005-55, AC-0005-58, AC-0005-84, AC-0005-99, AC-0005-101, AC-0005-111, AC-0005-114 verified with SPEC-0014, 2026-12-14 (as AC-0014-41, -125 to -131, with appointments created through SPEC-0014) |
