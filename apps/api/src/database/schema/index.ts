@@ -1,3 +1,4 @@
+export * from './appointments.js';
 export * from './clients.js';
 export * from './email-verifications.js';
 export * from './enums.js';

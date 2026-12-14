@@ -41,3 +41,12 @@ export const fieldType = pgEnum('field_type', [
   'duration',
   'money',
 ]);
+
+/**
+ * Appointment status (SPEC-0014 R7). Later specs add values with
+ * `ALTER TYPE ... ADD VALUE`.
+ */
+export const appointmentStatus = pgEnum('appointment_status', [
+  'scheduled',
+  'confirmed',
+]);
