@@ -3,7 +3,7 @@ id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
 status: Draft # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.4
+version: 0.26
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -16,11 +16,13 @@ ticket: -
 ## 1. Purpose
 
 The professional sees their appointments in a day or week agenda and books a new appointment by choosing a client, a
-service, a date and a start time, without ever booking two appointments at the same time. This addresses RFC §2.2.5
+service, a date, a start and an end time, with optional notes, without ever booking two appointments at the same
+time. This addresses RFC §2.2.5
 (UC-23 "Criar agendamento manual", UC-26 "Visualizar agenda diária ou semanal"), the persona who today "controla agenda
 e finanças em planilhas" (RFC §2.1) and the need "Profissional precisa controlar horários disponíveis" (RFC §2.8, KPI
 "Agendamento em < 5 min e < 5 cliques"). It is the first slice of the agenda; the rest of the agenda is listed in §2 as
-future specs.
+future specs. The design base is the Figma "calendar flow" (§9 Q16); where it and the RFC or earlier drafts of this
+spec differ, the owner decided in §9 Q23.
 
 ## 2. Scope
 
@@ -32,18 +34,22 @@ adding it later would leave already-overlapping data behind. Availability (RF-18
 public link offers (RN-09) and is not needed for the professional to record a session, so it follows. This slice also
 unblocks payments (RF-26 registers a payment "no agendamento"), the client history (RF-10), and the SPEC-0004 and
 SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Configuração de agenda" before
-"Agendamento manual"; §9 Q2 asks the owner to confirm this order.
+"Agendamento manual"; the owner confirmed this order (§9 Q2).
 
 **In scope**
-- The agenda screen `/agenda`: day view and week view, moving between days or weeks, back to today, and opening an
-  appointment (RF-22).
-- The new appointment screen `/agenda/new`: client, service, date and start time; the end time follows from the
-  service's duration (RF-20, RN-10).
+- The agenda screen `/agenda`: on wide screens a day view and a week view; on narrow screens a day view with a strip
+  of the week's days; moving between days or weeks, back to today, and the current time (RF-22; Figma `1266:956`,
+  `1266:2123`, `1247:2071`).
+- The new appointment dialog over the agenda: client, service, date, start and end time (the end filled in from the
+  service's duration and editable) and optional notes, with a preview block in the grid (RF-20, RN-10; Figma
+  `1267:2596` to `1267:3548`, `1340:4158`; §9 Q23).
 - Refusing an appointment that overlaps another appointment of the same tenant, also when two requests arrive at the
-  same time (RN-10).
+  same time (RN-10), and showing in the dialog, before it is sent, which of the tenant's appointments is in the way
+  (§9 Q23).
 - Refusing an inactive client or service, and any client or service of another tenant (SPEC-0004 R6, SPEC-0005 R6,
   RN-02).
-- The appointment screen `/agenda/<id>`: a read-only view of one appointment.
+- The appointment details popover over the agenda: a read-only view of one appointment with its status, date, time,
+  client and notes (Figma `1267:3674`, `1340:4038`; §9 Q23).
 - Listing a tenant's appointments within a time range, and reading one appointment (API).
 - History becomes real: a client or service with an appointment has linked history (SPEC-0004 R7, SPEC-0005 R7).
   This spec re-verifies, with appointments created through it, the criteria that SPEC-0004 §11 and SPEC-0005 §11
@@ -53,24 +59,28 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 
 **Out of scope**
 - Editing an appointment's date, time, client or service, and cancelling it (RF-21, RN-12, RN-25's cancel
-  confirmation, RFC §3.2 Fluxo 2): future spec. The appointment screen shows no "Editar" or delete control until then
-  (§9 Q2).
+  confirmation, RFC §3.2 Fluxo 2): future spec. The details popover shows no "Editar" or "Cancelar agendamento" until then,
+  although Figma draws them (`1267:3674`, `1267:4257`, `1267:4625`; §9 Q2).
 - Weekly availability (RF-18), date-specific availability (RF-19) and their precedence (RN-09); whether a manual
-  appointment outside availability is refused (RFC §3.3.3, §9 Q17): future spec.
+  appointment outside availability is warned about (§9 Q17: allowed after a confirmation dialog): future spec.
 - Manual time blocks (RF-25) and RN-10's "Não deve ser permitido criar agendamento em horário bloqueado": future
   spec. That spec extends the create rule of this one.
 - The public booking link, pending requests and confirming or declining them (RF-23, RF-24, RN-11, UC-27 to UC-29,
-  RFC §3.3.4), including the tenant context of the public link (SPEC-0010 §2): future spec.
+  RFC §3.3.4), including the tenant context of the public link (SPEC-0010 §2): future spec. Figma's pending block
+  style and its "Pendente" popover with "Recusar" / "Confirmar" (`1267:3957`, `1340:13574`) belong to it.
 - Payment registration, payment status per appointment and the financial summary (RF-26 to RF-29, RN-13 to RN-15,
   RFC §3.3.5): future spec.
 - The client's appointment history on the client page (RF-10): future spec.
 - Appointment notifications and reminders (RF-33 to RF-36, RN-17 to RN-19): post-MVP (RFC §2.7).
 - Choosing a plan instead of a service (RF-20's plan clause, RF-14 to RF-17): post-MVP (RFC §2.7, owner decision).
 - More than one professional per tenant and conflicts per professional (RF-05, RF-06): post-MVP (§9 Q6).
-- A month view, recurring appointments, drag-and-drop, calendar integrations, an advanced scheduler: not required by
+- A month view, although Figma draws it (`1266:1330`, `1247:1610`, and the narrow day view's "← Março"): its own
+  spec (§9 Q23). Recurring appointments, drag-and-drop, calendar integrations, an advanced scheduler: not required by
   RF-22; "Scheduler avançado … integrações de calendário" are post-MVP (RFC §2.7).
+- Choosing in the tenant settings whether new appointments start as `scheduled` or `confirmed`, and confirming an
+  appointment: post-MVP or a future spec (R7, §9 Q3).
 - Marking an appointment as done or as a no-show (the `completed` status in `schema.dbml` has no requirement).
-- Notes and location on an appointment (§9 Q13).
+- The location of an appointment (§9 Q13).
 - Audit events for creating appointments (RNF-11): the separate audit spec, as in SPEC-0004 §2.
 
 **Dependencies and amendments**
@@ -81,6 +91,8 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
   client" and "appointment → its service" in the R7 table. If SPEC-0010 is implemented first, this spec adds them
   when it is implemented; otherwise SPEC-0010's lists are amended before SPEC-0010 is implemented. SPEC-0010 R9's
   check fails until one of the two happens (§9 Q19).
+- SPEC-0011 (profile, Draft) adds the user's time-format setting (24-hour or 12-hour), owner requirement of §9 Q21.
+  This spec reads it when it exists and falls back to the interface language; it does not wait for it.
 - SPEC-0008 §2 leaves the navigation entries "as built". This spec turns the disabled entry of the "Agenda" group into
   a link and keeps its label, so AC-0008-40 keeps passing (§9 Q15).
 - SPEC-0004 R7 and SPEC-0005 R7 already define history as linked appointments. With this spec, a client or service
@@ -108,37 +120,41 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 
 - **R1. Tenant.** Every appointment belongs to one tenant, and its client and service belong to the same tenant
   (RN-02, RN-10). Appointments are tenant data under SPEC-0010 R1 and R7 (§2).
-- **R2. What a new appointment needs.** An appointment created by the professional has a client, a service, a date and
-  a start time (RF-20, RN-10). There is no plan in the MVP (RF-20; RFC §2.7).
+- **R2. What a new appointment needs.** An appointment created by the professional has a client, a service, a start and
+  an end, and may have notes (RF-20, RN-10; §9 Q23). There is no plan in the MVP (RF-20; RFC §2.7).
 - **R3. Active client.** The client must be an active client of the tenant. Inactive clients are not offered and are
   refused (SPEC-0004 R6).
 - **R4. Active service.** The service must be an active service of the tenant. Archived (inactive) services are not
   offered and are refused (SPEC-0005 R6).
-- **R5. End time.** The end time is the start time plus the service's duration at the moment the appointment is
-  created, and it is stored with the appointment. A later change to the service's duration does not move existing
-  appointments. The professional does not type an end time. `assumption` (§9 Q4)
+- **R5. End time.** The professional sets the end. The dialog fills it in as the start plus the service's duration
+  (RF-11's "duração estimada"), and the professional may change it. The end is later than the start and at most 24
+  hours after it. It is stored with the appointment: a later change to the service's duration does not move existing
+  appointments. (§9 Q4, superseded by §9 Q23 (b))
 - **R6. No overlap.** Two appointments of the same tenant never overlap. An appointment occupies the time from its
   start up to, but not including, its end, so one ending at 11:00 and another starting at 11:00 do not overlap
-  (`assumption`, §9 Q5). The rule holds even when two requests arrive at the same time: at most one of them is stored
+  (§9 Q5, decided). The rule holds even when two requests arrive at the same time: at most one of them is stored
   (RN-10; RFC §5, "Scheduling module"). In the MVP a tenant has one professional, so "the same professional" of RN-10 is the tenant (RF-05;
   §9 Q6). In this slice every stored appointment counts; which statuses count once cancelling and pending requests
   exist is for those specs (§9 Q18).
-- **R7. Status.** An appointment created by the professional is confirmed at once. Only public-link requests start
-  as pending (RN-11). `assumption` (§9 Q3)
+- **R7. Status.** An appointment created by the professional starts as `scheduled` ("Agendado"): booked, waiting for
+  confirmation. `confirmed` is a separate status that this slice stores but never produces. Both differ from the
+  `pending` status of a public-link request waiting for the professional's approval (RN-11), which is for the public
+  link spec. The server alone picks the initial status, in one place, so a later tenant setting can choose between
+  `scheduled` and `confirmed` with no contract change. That setting, and the action that confirms an appointment, are
+  out of scope (§2). (§9 Q3, decided)
 - **R8. Past start.** A start time in the past is accepted, so the professional can record a session that already
-  happened and later register its payment. `assumption` (§9 Q7)
-- **R9. Whole minutes.** A start time is a whole minute: seconds and fractions of a second are zero. `assumption`
-  (§9 Q8)
+  happened and later register its payment. (§9 Q7, decided)
+- **R9. Whole minutes.** A start and an end are whole minutes: seconds and fractions of a second are zero. (§9 Q8,
+  decided; the end follows the start, §9 Q23 (b))
 - **R10. Instants and time zone.** The API receives and returns points in time, never a local date. A request states
   its offset; responses are UTC, as `api-convention.md` "IDs and dates" says. The agenda shows times, and reads the
-  date and time typed in the form, in the time zone of the device the professional is using. `assumption`, blocking
-  (§9 Q1)
+  date and time typed in the form, in the time zone of the device the professional is using (§9 Q1, decided).
 - **R11. Day and week.** The day view shows one calendar day; the week view shows seven days, Sunday to Saturday
-  (`assumption`, §9 Q9). An appointment appears on every day it overlaps; an appointment crossing midnight appears on
+  (§9 Q9, decided). An appointment appears on every day it overlaps; an appointment crossing midnight appears on
   both days, cut at midnight, and its label always gives its full start and end. Narrow screens (below 48rem,
-  SPEC-0008 R6) open in the day view, wide screens in the week view (`assumption`, §9 Q9).
+  SPEC-0008 R6) open in the day view, wide screens in the week view (§9 Q9, decided).
 - **R12. Range list.** Listing returns the tenant's appointments that overlap a time range: those that start before
-  the range ends and end after it starts. The range is at most 31 days (`assumption`, §9 Q10). The list is sorted by start time,
+  the range ends and end after it starts. The range is at most 31 days (§9 Q10, decided). The list is sorted by start time,
   then by `id`, and paginated as `api-convention.md` "Pagination" says. The agenda loads every page of the range before
   showing it.
 - **R13. History.** A client or a service with at least one appointment has linked history: it can be inactivated
@@ -146,10 +162,21 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 - **R14. Inactivated later.** Inactivating a client, or archiving a service, does not change its existing
   appointments: they stay in the agenda and can be read, showing the client as "Inativo" or the service as "Arquivado"
   (SPEC-0004 R6, SPEC-0005 R6 and R16, RN-24).
-- **R15. Privacy.** Client personal data (name, e-mail, phone) never appears in application logs, error responses or
-  error-tracking events (SPEC-0004 R13). A conflict response does not reveal the other appointment.
+- **R15. Privacy.** Client personal data (name, e-mail, phone) and appointment notes never appear in application logs,
+  error responses or error-tracking events (SPEC-0004 R13). A conflict response carries only its error key and field
+  (`api-convention.md`, "Errors"); the dialog names the appointment in the way from the tenant's own agenda (R18), by
+  its service and time only, never its client or notes.
 - **R16. No availability or blocks yet.** No availability or time block exists in this slice, so any start time is
-  accepted subject to R3 to R9. The availability and time-block specs extend this rule (§2, §9 Q17).
+  accepted subject to R3 to R9. The availability and time-block specs extend this rule: a time outside
+  availability is allowed after a warning dialog the professional confirms, and a blocked time is refused (RN-10;
+  §2, §9 Q17, decided).
+- **R17. Notes.** Notes are optional free text of at most 2000 characters, stored as typed; an empty text means no
+  notes. They are encrypted at rest as custom-field values are (SPEC-0003 R11; RFC §6, "Dados Sensíveis"), are never
+  searched, and are returned only when one appointment is read, not in the range list (RNF-15). (§9 Q23 (c))
+- **R18. Conflict shown before sending.** While the dialog is open and its date, start and end form a valid time, the
+  web compares that time with the tenant's appointments of the chosen date (R6's rule). If one overlaps, the dialog
+  names the earliest-starting one by service and time and does not send the request. The API's refusal (R6) stays the
+  guarantee: the web check only saves a round trip. (§9 Q23)
 
 ## 4. Behavior
 
@@ -159,86 +186,109 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 2. The agenda opens on today, in the day view on narrow screens and the week view on wide screens (R11). The view and
    the date are kept in the address (for example `?view=day&date=2026-12-01`), so reloading or going back shows the
    same view and day. A missing or unreadable view or date falls back to the default view or to today, without an
-   error.
-3. The header shows the title "Agenda", a "Dia" / "Semana" switch, "Hoje", previous and next buttons, the heading of
-   the shown period and the "Novo agendamento" button.
-   - Day heading: the full date, "terça-feira, 1 de dezembro de 2026". Previous and next are named "Dia anterior" and
-     "Próximo dia".
-   - Week heading: "29 de nov. a 5 de dez. de 2026". Previous and next are named "Semana anterior" and "Próxima
-     semana". Today's column header is highlighted. The en-US forms and a week across two years: §8, "Period
-     headings".
+   error. Narrow screens have only the day view: `view=week` there shows the day view of that date.
+3. The header (Figma `1266:956`) shows "Hoje", previous and next buttons, the heading of the shown period, the "Semana"
+   / "Dia" switch and the "Novo agendamento" button. On narrow screens (Figma `1247:2071`) the switch is not shown and
+   "Novo agendamento" is a floating button with that name. The page's heading for assistive technology is "Agenda"; it
+   is not drawn.
+   - Day heading: the weekday and the full date, "terça-feira, 1 de dezembro de 2026". Previous and next are named
+     "Dia anterior" and "Próximo dia". On narrow screens the heading is followed by the number of appointments of
+     the day ("3 agendamentos", "1 agendamento"), left out when there is none.
+   - Week heading: "29 de nov. – 5 de dez. de 2026", or "6 – 12 de dezembro de 2026" when the week is in one month.
+     Previous and next are named "Semana anterior" and "Próxima semana". Today's column header is highlighted. The
+     en-US forms and a week across two years: §8, "Period headings".
    - Switching between "Dia" and "Semana" keeps the date: the week view shows the week containing it; the day view
      shows that day.
    - "Hoje" shows today in the current view.
+   - On narrow screens, a strip under the header shows the seven days, Sunday to Saturday, of the shown day's week,
+     with the shown day highlighted and a dot under each day that has an appointment. Selecting a day shows it.
 4. The body is a time grid of the whole day (00:00 to 24:00), one column per day. On opening, it is scrolled so that
-   08:00 is at the top, or the hour of the earliest appointment of the shown period if that is earlier (§9 Q22).
-5. Each appointment is a block placed at its start and sized to its duration, showing its time range ("10:00–11:00"),
-   the service name and the client name. Times follow the interface language: "14:30" in pt-BR, "2:30 PM" in en-US
-   (§9 Q21). Every block is a link, reachable by keyboard in start-time order, named "<start>–<end>, <service>,
-   <client>". Selecting it opens `/agenda/<id>`.
-6. Selecting an empty half-hour of the grid opens `/agenda/new` with that date and time filled in (§9 Q14). The
-   half-hours start on the hour and at half past. A half-hour is empty only if no appointment overlaps any part of
-   it: with an appointment from 10:15 to 10:45, neither the 10:00 nor the 10:30 half-hour is empty or selectable.
-   `assumption` (§9 Q14)
-7. While the period loads, the grid shows placeholder blocks. If the period has no appointment, the grid stays visible
-   with "Nenhum agendamento neste dia." or "Nenhum agendamento nesta semana." and, inside that message, a "Novo
-   agendamento" button of its own, besides the header's; it opens the form as the header's does (4.2 step 1). If
-   loading fails, including a later page of the period, no block is shown, and the message "Não foi possível carregar
-   a agenda." offers "Tentar novamente".
+   08:00 is at the top, or the hour of the earliest appointment of the shown period if that is earlier (§9 Q22). In
+   today's column, a line marks the current time, labelled with it ("10:12"), and moves as time passes.
+5. Each appointment is a block placed at its start and sized to its duration, showing the service name, the client
+   name and its time range ("10:00 – 11:00"); a block too short for the three lines shows the service name only, cut
+   with "…". Times follow the user's time-format setting (24-hour "14:30" or 12-hour "2:30 PM"); without it, they
+   follow the interface language: 24-hour in pt-BR, 12-hour in en-US. The same holds for every time the agenda, the
+   dialog and the popover show (§9 Q21, decided). Every block is a
+   link, reachable by keyboard in start-time order, named "<start> – <end>, <service>, <client>". Selecting it opens
+   the details popover (4.3).
+6. Selecting an empty half-hour of the grid opens the new appointment dialog with that date and start filled in (§9
+   Q14). The half-hours start on the hour and at half past. A half-hour is empty only if no appointment overlaps any
+   part of it: with an appointment from 10:15 to 10:45, neither the 10:00 nor the 10:30 half-hour is empty or
+   selectable. (§9 Q14, decided)
+7. While the period loads, the grid shows placeholder blocks (Figma `1267:2342`, `1340:3861`). If the period has no
+   appointment, the grid stays visible with a card in its middle (Figma `1267:2085`, `1340:3684`): "Nenhum
+   agendamento neste dia" or "Nenhum agendamento nesta semana", and "Clique em um horário livre para agendar.". If
+   loading fails, including a later page of the period, no block is shown, and a card (Figma `1340:13107`) shows "Não
+   foi possível carregar a agenda." with "Tentar novamente".
 
-### 4.2 New appointment (`/agenda/new`)
-1. "Novo agendamento" opens the form. The date is filled in with the agenda's day: the shown day in the day view; in
-   the week view, today if it is in the shown week, otherwise the week's Sunday. Opened from an empty half-hour, the
-   date and the time are filled in (4.1 step 6). Opened directly, the date is today. The time is otherwise empty.
-2. **Cliente**: a picker listing the tenant's active clients by name, with the e-mail below each name; more load as the
-   list scrolls. Typing 2 or more characters searches by name, e-mail or phone (SPEC-0004 R9); with 1 character it
-   shows "Digite ao menos 2 caracteres para buscar." and does not search.
-3. **Serviço**: a picker listing the tenant's active services by name, each with its duration (SPEC-0005 R12, "1h
-   30min") and price ("R$ 150,00"). Typing 2 or more characters searches by name (SPEC-0005 R9).
-4. **Data** and **Horário**: the date, and the start time in hours and minutes, read in the device's time zone (R10).
-5. Once a service and a time are chosen, the form shows "Término: 11:00", or "Término: 00:30 (dia seguinte)" when the
-   end falls on the next day (R5).
-6. If the tenant has no active client, the client picker says "Nenhum cliente ativo. Cadastre um cliente para agendar."
+### 4.2 New appointment (dialog over `/agenda`)
+1. "Novo agendamento" opens the dialog "Novo agendamento" over the agenda (Figma `1267:2596`; narrow `1340:4158`); the
+   agenda and the address stay as they are. Data is filled in with the agenda's day: the shown day in the day view; in
+   the week view, today if it is in the shown week, otherwise the week's Sunday. Opened from an empty half-hour, Data
+   and Início are filled in (4.1 step 6). Início and Fim are otherwise empty.
+2. **Cliente \***: a picker, "Buscar cliente" while empty, listing the tenant's active clients by name, with the e-mail
+   below each name; more load as the list scrolls. Typing 2 or more characters searches by name, e-mail or phone
+   (SPEC-0004 R9); with 1 character it shows "Digite ao menos 2 caracteres para buscar." and does not search.
+3. **Serviço \***: a picker, "Escolher serviço" while empty, listing the tenant's active services by name, each with
+   its duration (SPEC-0005 R12, "1h 30min") and price ("R$ 150,00"). Typing 2 or more characters searches by name
+   (SPEC-0005 R9).
+4. **Data \***, **Início \*** and **Fim \***: the date, and the start and end times in hours and minutes, read in the
+   device's time zone (R10). Fim is on the date of Início when it is later than Início, and on the next day when it is
+   earlier; then "(dia seguinte)" shows next to Fim. Fim equal to Início shows "O fim deve ser diferente do início."
+   under Fim.
+5. Whenever a service and Início are both chosen, Fim is filled in as Início plus the service's duration, and it is
+   filled in again when either changes, until the professional changes Fim. From then on Fim keeps their value (R5).
+6. **Observações**: an optional text area, "Opcional" while empty, that takes at most 2000 characters (R17).
+7. Once Data, Início and Fim form a valid time, a block "Novo agendamento" with that time range shows in the grid at
+   that place, if the date is in the shown period (Figma `1267:2864`). It is not a link and takes no focus.
+8. At the same moment the dialog checks that time against the tenant's appointments of the chosen date, loading them
+   if that date is not shown (R18). If one overlaps, "Horário ocupado: Consulta de retorno, 14:30 – 15:00." shows
+   under Início and Fim, both marked invalid, naming the earliest-starting appointment in the way; the preview block
+   takes the error style and "Agendar" is disabled (Figma `1267:3132`). The message goes away as soon as the time no
+   longer overlaps. If loading that date fails, there is no message and the API decides.
+9. If the tenant has no active client, the client picker says "Nenhum cliente ativo. Cadastre um cliente para agendar."
    with a "Cadastrar cliente" link to `/clients`. If it has no active service, the service picker says "Nenhum serviço
    ativo. Cadastre um serviço para agendar." with a "Cadastrar serviço" link to `/services`.
-7. **[Salvar]** checks that client, service, date and time are filled in. Each empty one shows its inline error and no
-   request is sent. Otherwise the form sends the client, the service and the start, and the button is disabled with
-   "Salvando…" until the answer.
-8. On success, the professional returns to `/agenda` in the view they came from (day view when opened directly), on
-   the appointment's date, with the toast "Agendamento criado"; the new block is in the grid.
-9. On a conflict (409 `appointment.conflict`), "Este horário já está ocupado por outro agendamento." shows under
-   Horário. Every field keeps its value.
-10. If the chosen client became inactive or was deleted meanwhile (409 `client.inactive` or 404 `client.not-found`),
+10. **[Agendar]** checks that client, service, date, start and end are filled in and that the end differs from the
+    start. Each failing field shows its inline error and no request is sent. Otherwise the dialog sends the client, the
+    service, the start, the end and the notes, if any, and the button is disabled with "Agendando…" until the answer.
+11. On success, the dialog closes; the agenda shows, in its current view, the period holding the appointment's date,
+    with the toast "Agendamento criado" (Figma `1267:3548`); the new block is in the grid.
+12. On a conflict (409 `appointment.conflict`, for example when another request took the time first), the dialog
+    loads the chosen date's appointments again and shows the message of step 8. If none of them overlaps, it shows
+    "Este horário já está ocupado por outro agendamento." under Início. Every field keeps its value.
+13. If the chosen client became inactive or was deleted meanwhile (409 `client.inactive` or 404 `client.not-found`),
     the matching message shows under Cliente, the choice is cleared and the picker reloads. The same holds for the
     service (409 `service.inactive` or 404 `service.not-found`).
-11. Any other failure shows the toast "Não foi possível criar o agendamento." and keeps every field.
-12. **Cancelar** returns, without saving, to the agenda view and date the form was opened from (today's day view when
-    opened directly).
+14. Any other failure shows the toast "Não foi possível criar o agendamento." and keeps every field.
+15. **Voltar**, the close button "Fechar" (×) and Escape close the dialog without saving; the agenda is as it was.
 
-There is no extra confirmation dialog before saving: [Salvar] sends the request at once. `assumption` (§9 Q12, which
-names a conflict with RN-25 and RFC §4.2)
+There is no extra confirmation dialog before sending: [Agendar] is the confirmation, and RFC §4.2's "confirmação" is
+the success toast of step 11 (§9 Q12, decided).
 
-### 4.3 Appointment (`/agenda/<id>`)
-1. The screen shows the service name as its title, the client name below it, the date ("terça-feira, 1 de dezembro de
-   2026"), the time range ("10:00–11:00") and the duration ("1h"). The duration is the appointment's own length, from
-   its start to its stored end (R5), not the service's current duration: after the service changes to 90 minutes,
-   this appointment still shows "1h". The client name links to the client's page and the
-   service name to the service's page. An inactive client carries the "Inativo" badge; an archived service carries the
-   "Arquivado" badge (R14).
-2. "Voltar para a agenda" opens `/agenda` in the day view on the appointment's date.
-3. There is no "Editar", cancel or delete control in this slice (§2).
-4. While loading, placeholders show. An unknown appointment, or one of another tenant, shows "Agendamento não
-   encontrado." with "Voltar para a agenda". Any other failure shows "Não foi possível carregar o agendamento." with
-   "Tentar novamente".
+### 4.3 Appointment details (popover over `/agenda`)
+1. Selecting a block opens a popover next to it (Figma `1267:3674`; narrow `1340:4038`) and adds `appointment=<id>` to
+   the address. Opening an address with `appointment=<id>` opens the agenda on that appointment's date, in the view of
+   the address or the default one, with the popover open.
+2. The popover shows the status badge ("Agendado" for `scheduled`, "Confirmado" for `confirmed`), the service name as
+   its title, the date ("Terça-feira, 1 de dezembro"; the year is added when it is not the current year), the time
+   range ("10:00 – 11:00"), the client name and, if any, the notes. An inactive client carries the "Inativo" badge; an
+   archived service carries the "Arquivado" badge (R14).
+3. There is no "Editar" or "Cancelar agendamento" control in this slice (§2).
+4. The close button "Fechar" (×), Escape, or selecting outside the popover closes it and removes `appointment` from the
+   address.
+5. The popover reads the appointment (the list does not carry notes, R17). While it loads, placeholders show. An
+   unknown appointment, or one of another tenant, shows "Agendamento não encontrado."; the agenda then shows today.
+   Any other failure shows "Não foi possível carregar o agendamento." with "Tentar novamente".
 
 ### 4.4 API behavior
-1. **Create.** The professional sends a client, a service and a start. Anything else in the request, such as an end,
-   a status or a source, is ignored, not refused (§7). The checks run in the order of §6; the first
-   failure is the answer. On success the appointment is stored with its end (R5) and status (R7) and returned with
-   201.
+1. **Create.** The professional sends a client, a service, a start, an end and, optionally, notes. Anything else in
+   the request, such as a status or a source, is ignored, not refused (§7). The checks run in the order of §6; the
+   first failure is the answer. On success the appointment is stored with its status (R7) and returned with 201.
 2. **List.** The professional asks for a time range. The answer is one page of appointments overlapping it (R12),
-   with a cursor for the next page.
-3. **Read.** The professional asks for one appointment by its id and gets it, or 404.
+   with a cursor for the next page, without notes (R17).
+3. **Read.** The professional asks for one appointment by its id and gets it, with its notes, or 404.
 
 ## 5. Permissions and tenant isolation
 
@@ -266,6 +316,10 @@ RNF-07).
 | Service id not a well-formed id | 422 | `appointmentService.invalid` | `serviceId` |
 | Start missing | 422 | `appointmentStart.required` | `startsAt` |
 | Start not a valid date-time with offset, or not a whole minute (R9) | 422 | `appointmentStart.invalid` | `startsAt` |
+| End missing | 422 | `appointmentEnd.required` | `endsAt` |
+| End not a valid date-time with offset, or not a whole minute (R9) | 422 | `appointmentEnd.invalid` | `endsAt` |
+| End not later than the start, or more than 24 hours after it (R5) | 422 | `appointmentDuration.invalid` | `endsAt` |
+| Notes not a text, or longer than 2000 characters (R17) | 422 | `appointmentNotes.invalid` | `notes` |
 | Client unknown or of another tenant | 404 | `client.not-found` (existing) | `clientId` |
 | Client inactive | 409 | `client.inactive` | `clientId` |
 | Service unknown or of another tenant | 404 | `service.not-found` (existing) | `serviceId` |
@@ -281,15 +335,17 @@ RNF-07).
 | Cursor malformed, or issued for another range | 422 | `cursor.invalid` (existing) | `after` |
 
 **Check order for create.** The first failure is the response:
-1. Request shape, field by field: client, then service, then start (`appointmentClient.*`, `appointmentService.*`,
-   `appointmentStart.*`).
+1. Request shape, field by field: client, then service, then start, then end, then the length, then notes
+   (`appointmentClient.*`, `appointmentService.*`, `appointmentStart.*`, `appointmentEnd.*`,
+   `appointmentDuration.invalid`, `appointmentNotes.invalid`).
 2. The client: `client.not-found`, then `client.inactive`.
 3. The service: `service.not-found`, then `service.inactive`.
 4. `appointment.conflict`, last, because it needs the tenant's other appointments.
 
 **List:** `from`, `to`, the range, `limit`, then `after`. **Read:** 404 only.
 
-Every new key needs pt-BR and en-US copy (§8). The 409 and 404 bodies carry only `error` and `field` (R15).
+Every new key needs pt-BR and en-US copy (§8). The 409 and 404 bodies carry only `error` and `field` (R15); the
+dialog names the appointment in the way from the agenda it loads (R18).
 
 ## 7. Contract impact
 
@@ -297,18 +353,19 @@ New, non-breaking. Consumer: `apps/web`. Later consumers: the edit/cancel, publi
 
 - **Appointment** (response, also the list item): `id` (UUID); `client` `{ id, name, status: active | inactive }`;
   `service` `{ id, name, durationMinutes, status: active | inactive }`; `startsAt`, `endsAt` (ISO-8601 UTC);
-  `status` (`confirmed` is the only value this slice produces; later specs add values, so consumers must tolerate
-  unknown ones); `createdAt`, `updatedAt` (ISO-8601 UTC). `client.name` and `service.name` are the current names.
+  `status` (`scheduled | confirmed`; `scheduled` is the only value this slice produces; later specs add values, so consumers must tolerate
+  unknown ones); `notes` (string or `null`, only on a read, R17); `createdAt`, `updatedAt` (ISO-8601 UTC). `client.name` and `service.name` are the current names.
   `service.durationMinutes` is the service's current duration, which follows later edits; the appointment's own
-  length is `endsAt` − `startsAt` (R5), and that is the duration the screens show (4.3 step 1).
-- **Create request**: `clientId` (UUID), `serviceId` (UUID), `startsAt` (ISO-8601 date-time with an offset or `Z`,
-  whole minute). No end, status, plan or source: the server sets them (R5, R7). A body that also carries `endsAt`,
-  `status`, `source` or any other key the request does not define is accepted, and those keys are ignored, not
-  refused with 422. This follows the existing create requests: the client and service create bodies (SPEC-0004 §7,
-  SPEC-0005 §7) drop keys they do not define, and refuse a key only where their spec names it (SPEC-0004's
-  `consentAttested.not-allowed` on update). Response 201 with the Appointment.
+  length is `endsAt` − `startsAt` (R5).
+- **Create request**: `clientId` (UUID), `serviceId` (UUID), `startsAt` and `endsAt` (ISO-8601 date-times with an
+  offset or `Z`, whole minutes), `notes?` (string, at most 2000 characters; absent or empty means none). No status,
+  plan or source: the server sets them (R7). A body that also carries `status`, `source` or any other key the request
+  does not define is accepted, and those keys are ignored, not refused with 422. This follows the existing create
+  requests: the client and service create bodies (SPEC-0004 §7, SPEC-0005 §7) drop keys they do not define, and
+  refuse a key only where their spec names it (SPEC-0004's `consentAttested.not-allowed` on update). Response 201 with
+  the Appointment.
 - **List query**: `from`, `to` (ISO-8601 date-times with an offset or `Z`), `limit?`, `after?`. Response
-  `{ appointments: Appointment[], nextCursor: string | null }`. No total. Sorted by `startsAt`, then `id` (R12).
+  `{ appointments: Appointment[], nextCursor: string | null }`, each item without `notes`. No total. Sorted by `startsAt`, then `id` (R12).
 - **Read**: by id; response 200 with the Appointment.
 - Endpoint paths and verbs are set in `/plan`, under the tenant-scoped resource `appointments`.
 - **Client** and **Service** responses: no shape change; `hasHistory` is now true for a client or service with an
@@ -316,58 +373,74 @@ New, non-breaking. Consumer: `apps/web`. Later consumers: the edit/cancel, publi
 - The client and service pickers use the existing client and service lists with their status filter `active`
   (SPEC-0006, SPEC-0005 R11): no contract change.
 - Data modelling notes for `/plan`, not decisions of this spec: `schema.dbml` `appointments.tenant_id` is `uuid`, but
-  tenant IDs are strings (`api-convention.md`, "IDs and dates"; `clients.tenant_id` is `text`); `appointments.status`
-  defaults to `pending`, while R7 makes professional-created appointments confirmed; RFC §5 describes the overlap
-  guarantee per professional, and `appointments` has no professional column (§9 Q6).
+  tenant IDs are strings (`api-convention.md`, "IDs and dates"; `clients.tenant_id` is `text`); `appointment_status`
+  has no `scheduled` value and `appointments.status` defaults to `pending`, while R7 makes professional-created
+  appointments `scheduled`; RFC §5 describes the overlap
+  guarantee per professional, and `appointments` has no professional column (§9 Q6); `appointments.notes` is plain
+  `text`, while R17 encrypts notes as custom-field values are.
 
 ## 8. UI states
+
+Design base: the Figma "calendar flow" (§9 Q16). "Dialog" is the new appointment dialog (4.2); "popover" is the
+appointment details popover (4.3).
 
 | Screen | State | Behavior | Copy key |
 | --- | --- | --- | --- |
 | `/agenda` | loading | Grid with placeholder blocks; "Carregando agenda…" announced | `agenda.loading` |
-| `/agenda` | empty day | Grid visible; "Nenhum agendamento neste dia." with its own "Novo agendamento" button, besides the header's (4.1 step 7) | `agenda.empty.day`, `agenda.new` |
-| `/agenda` | empty week | Grid visible; "Nenhum agendamento nesta semana." with its own "Novo agendamento" button, besides the header's (4.1 step 7) | `agenda.empty.week`, `agenda.new` |
-| `/agenda` | error (any page of the period) | No block; "Não foi possível carregar a agenda." + "Tentar novamente" | `agenda.error`, `agenda.retry` |
-| `/agenda` | success | Blocks with time range, service, client; header with switch, "Hoje", previous/next, heading | `agenda.title`, `agenda.view.day`, `agenda.view.week`, `agenda.nav.today`, `agenda.nav.previousDay`, `agenda.nav.nextDay`, `agenda.nav.previousWeek`, `agenda.nav.nextWeek`, `agenda.block.label` |
+| `/agenda` | empty day | Grid visible; card "Nenhum agendamento neste dia" with "Clique em um horário livre para agendar." (4.1 step 7) | `agenda.empty.day`, `agenda.empty.hint` |
+| `/agenda` | empty week | Grid visible; card "Nenhum agendamento nesta semana" with the same hint | `agenda.empty.week`, `agenda.empty.hint` |
+| `/agenda` | error (any page of the period) | No block; card "Não foi possível carregar a agenda." + "Tentar novamente" | `agenda.error`, `agenda.retry` |
+| `/agenda` | success | Blocks with service, client, time range; header with "Hoje", previous/next, heading, switch (wide) and "Novo agendamento"; current-time line in today's column | `agenda.title`, `agenda.view.day`, `agenda.view.week`, `agenda.nav.today`, `agenda.nav.previousDay`, `agenda.nav.nextDay`, `agenda.nav.previousWeek`, `agenda.nav.nextWeek`, `agenda.block.label`, `agenda.new`, `agenda.now` |
+| `/agenda` (narrow) | day | Week strip with dots; heading with the day's count; floating "Novo agendamento" | `agenda.strip.day`, `agenda.dayCount`, `agenda.new` |
 | `/agenda` | empty half-hour | Selectable; named "Novo agendamento às {time}" (§9 Q14) | `agenda.slot.new` |
-| `/agenda/new` | initial | Cliente, Serviço, Data, Horário; date filled in (4.2 step 1); [Salvar] and Cancelar | `appointments.new.title`, `appointments.form.client`, `appointments.form.service`, `appointments.form.date`, `appointments.form.time`, `common.save`, `common.cancel` |
-| `/agenda/new` | pickers loading | "Carregando clientes…" / "Carregando serviços…" inside the open picker | `appointments.form.clients.loading`, `appointments.form.services.loading` |
-| `/agenda/new` | picker failed | "Não foi possível carregar os clientes." / "…os serviços." + "Tentar novamente" | `appointments.form.clients.error`, `appointments.form.services.error`, `agenda.retry` |
-| `/agenda/new` | no active client / service | Message + link (4.2 step 6) | `appointments.form.clients.empty`, `appointments.form.clients.create`, `appointments.form.services.empty`, `appointments.form.services.create` |
-| `/agenda/new` | search too short / no result | "Digite ao menos 2 caracteres para buscar." / "Nenhum cliente encontrado para “{q}”." / "Nenhum serviço encontrado para “{q}”." | `appointments.form.searchHint`, `appointments.form.clients.noResults`, `appointments.form.services.noResults` |
-| `/agenda/new` | end time | "Término: {time}" / "Término: {time} (dia seguinte)" | `appointments.form.end`, `appointments.form.endNextDay` |
-| `/agenda/new` | missing fields | Inline errors under each empty field; no request | `validation.appointmentClient.required`, `validation.appointmentService.required`, `validation.appointmentDate.required`, `validation.appointmentTime.required` |
-| `/agenda/new` | saving | [Salvar] disabled, "Salvando…" | `appointments.form.saving` |
-| `/agenda/new` | conflict | Inline under Horário; fields kept | `validation.appointment.conflict` |
-| `/agenda/new` | client or service gone | Inline under the field; choice cleared; picker reloads | `validation.client.inactive`, `validation.client.not-found`, `validation.service.inactive`, `validation.service.not-found` |
-| `/agenda/new` | other failure | Toast; fields kept | `appointments.create.error` |
-| `/agenda/new` | success | Back to `/agenda` on the appointment's date; toast | `appointments.toast.created` |
-| `/agenda/<id>` | loading | Placeholders | `appointments.view.loading` |
-| `/agenda/<id>` | success | Service title, client, date, time range, duration (start to stored end, 4.3 step 1); badges for an inactive client or archived service | `appointments.view.client`, `appointments.view.service`, `appointments.view.date`, `appointments.view.time`, `clients.list.inactiveBadge`, `services.list.inactiveBadge` |
-| `/agenda/<id>` | not found | "Agendamento não encontrado." + "Voltar para a agenda" | `validation.appointment.not-found`, `appointments.view.back` |
-| `/agenda/<id>` | error | "Não foi possível carregar o agendamento." + "Tentar novamente" | `appointments.view.error`, `agenda.retry` |
+| Dialog | initial | Title, Cliente, Serviço, Data, Início, Fim, Observações; Data filled in (4.2 step 1); "Voltar", [Agendar], close (×) | `appointments.new.title`, `appointments.form.client`, `appointments.form.clientPlaceholder`, `appointments.form.service`, `appointments.form.servicePlaceholder`, `appointments.form.date`, `appointments.form.start`, `appointments.form.end`, `appointments.form.notes`, `appointments.form.notesPlaceholder`, `appointments.form.submit`, `common.back`, `common.close` |
+| Dialog | pickers loading | "Carregando clientes…" / "Carregando serviços…" inside the open picker | `appointments.form.clients.loading`, `appointments.form.services.loading` |
+| Dialog | picker failed | "Não foi possível carregar os clientes." / "…os serviços." + "Tentar novamente" | `appointments.form.clients.error`, `appointments.form.services.error`, `agenda.retry` |
+| Dialog | no active client / service | Message + link (4.2 step 9) | `appointments.form.clients.empty`, `appointments.form.clients.create`, `appointments.form.services.empty`, `appointments.form.services.create` |
+| Dialog | search too short / no result | "Digite ao menos 2 caracteres para buscar." / "Nenhum cliente encontrado para “{q}”." / "Nenhum serviço encontrado para “{q}”." | `appointments.form.searchHint`, `appointments.form.clients.noResults`, `appointments.form.services.noResults` |
+| Dialog | end on the next day | "(dia seguinte)" next to Fim | `appointments.form.endNextDay` |
+| Dialog | end equal to start | Inline under Fim | `validation.appointmentEnd.sameAsStart` |
+| Dialog | preview | Block "Novo agendamento" with the time range in the grid (4.2 step 7) | `agenda.new` |
+| Dialog | time taken | Inline under Início and Fim; preview in the error style; [Agendar] disabled (4.2 step 8) | `validation.appointment.conflictWith` |
+| Dialog | missing fields | Inline errors under each empty field; no request | `validation.appointmentClient.required`, `validation.appointmentService.required`, `validation.appointmentDate.required`, `validation.appointmentTime.required`, `validation.appointmentEnd.required` |
+| Dialog | sending | [Agendar] disabled, "Agendando…" | `appointments.form.saving` |
+| Dialog | conflict from the API | Message of "time taken", or the generic one under Início; fields kept (4.2 step 12) | `validation.appointment.conflictWith`, `validation.appointment.conflict` |
+| Dialog | client or service gone | Inline under the field; choice cleared; picker reloads | `validation.client.inactive`, `validation.client.not-found`, `validation.service.inactive`, `validation.service.not-found` |
+| Dialog | other failure | Toast; fields kept | `appointments.create.error` |
+| Dialog | success | Dialog closes; period of the appointment's date; toast | `appointments.toast.created` |
+| Popover | loading | Placeholders | `appointments.view.loading` |
+| Popover | success | Status badge, service title, date, time range, client, notes; badges for an inactive client or archived service; close (×) | `appointments.status.scheduled`, `appointments.status.confirmed`, `appointments.view.date`, `appointments.view.time`, `appointments.view.client`, `appointments.view.notes`, `clients.list.inactiveBadge`, `services.list.inactiveBadge`, `common.close` |
+| Popover | not found | "Agendamento não encontrado." | `validation.appointment.not-found` |
+| Popover | error | "Não foi possível carregar o agendamento." + "Tentar novamente" | `appointments.view.error`, `agenda.retry` |
 
-There is no disabled state beyond [Salvar] while saving. Copy (pt-BR / en-US):
-- `agenda.title`: "Agenda" / "Schedule"; `agenda.new`: "Novo agendamento" / "New appointment"
+There is no disabled state beyond [Agendar] while sending or while the time is taken. Copy (pt-BR / en-US):
+- `agenda.title`: "Agenda" / "Schedule" (heading for assistive technology); `agenda.new`: "Novo agendamento" / "New
+  appointment"
 - `agenda.view.day`: "Dia" / "Day"; `agenda.view.week`: "Semana" / "Week"; `agenda.nav.today`: "Hoje" / "Today"
 - `agenda.nav.previousDay`: "Dia anterior" / "Previous day"; `agenda.nav.nextDay`: "Próximo dia" / "Next day"
 - `agenda.nav.previousWeek`: "Semana anterior" / "Previous week"; `agenda.nav.nextWeek`: "Próxima semana" / "Next
   week"
+- `agenda.now`: "Agora, {time}" / "Now, {time}" (name of the current-time line; the line shows only the time)
+- `agenda.dayCount`: "{count, plural, one {# agendamento} other {# agendamentos}}" / "{count, plural, one {#
+  appointment} other {# appointments}}"
+- `agenda.strip.day`: "{date}" / "{date}", with ", com agendamentos" / ", has appointments" when it carries a dot
 - `agenda.loading`: "Carregando agenda…" / "Loading schedule…"
-- `agenda.empty.day`: "Nenhum agendamento neste dia." / "No appointments on this day."
-- `agenda.empty.week`: "Nenhum agendamento nesta semana." / "No appointments this week."
+- `agenda.empty.day`: "Nenhum agendamento neste dia" / "No appointments on this day"
+- `agenda.empty.week`: "Nenhum agendamento nesta semana" / "No appointments this week"
+- `agenda.empty.hint`: "Clique em um horário livre para agendar." / "Select a free time to book."
 - `agenda.error`: "Não foi possível carregar a agenda." / "Couldn't load the schedule."; `agenda.retry`: "Tentar
   novamente" / "Try again"
-- `agenda.block.label`: "{start}–{end}, {service}, {client}" (both languages)
+- `agenda.block.label`: "{start} – {end}, {service}, {client}" (both languages)
 - `agenda.slot.new`: "Novo agendamento às {time}" / "New appointment at {time}"
 - `appointments.new.title`: "Novo agendamento" / "New appointment"
-- `appointments.form.client`: "Cliente" / "Client"; `.service`: "Serviço" / "Service"; `.date`: "Data" / "Date";
-  `.time`: "Horário" / "Time"
-- `appointments.form.end`: "Término: {time}" / "Ends at {time}"; `.endNextDay`: "Término: {time} (dia seguinte)" /
-  "Ends at {time} (next day)"
-- `appointments.form.saving`: "Salvando…" / "Saving…"
-- [Salvar] and Cancelar use the existing shared keys `common.save`: "Salvar" / "Save" and `common.cancel`:
-  "Cancelar" / "Cancel"
+- `appointments.form.client`: "Cliente" / "Client"; `.clientPlaceholder`: "Buscar cliente" / "Search client";
+  `.service`: "Serviço" / "Service"; `.servicePlaceholder`: "Escolher serviço" / "Choose service"; `.date`: "Data" /
+  "Date"; `.start`: "Início" / "Start"; `.end`: "Fim" / "End"; `.notes`: "Observações" / "Notes";
+  `.notesPlaceholder`: "Opcional" / "Optional". Required fields carry " *" after the label, as in Figma.
+- `appointments.form.endNextDay`: "(dia seguinte)" / "(next day)"
+- `appointments.form.submit`: "Agendar" / "Book"; `appointments.form.saving`: "Agendando…" / "Booking…"
+- "Voltar" and the close button use the existing shared keys `common.back`: "Voltar" / "Back" and `common.close`:
+  "Fechar" / "Close"
 - `appointments.form.searchHint`: "Digite ao menos 2 caracteres para buscar." / "Type at least 2 characters to search."
 - `appointments.form.clients.loading`: "Carregando clientes…" / "Loading clients…"; `.services.loading`: "Carregando
   serviços…" / "Loading services…"
@@ -381,18 +454,28 @@ There is no disabled state beyond [Salvar] while saving. Copy (pt-BR / en-US):
   `.services.noResults`: "Nenhum serviço encontrado para “{q}”." / "No services found for “{q}”."
 - `appointments.toast.created`: "Agendamento criado" / "Appointment created"
 - `appointments.create.error`: "Não foi possível criar o agendamento." / "Couldn't create the appointment."
+- `appointments.status.scheduled`: "Agendado" / "Scheduled"; `appointments.status.confirmed`: "Confirmado" /
+  "Confirmed"
 - `appointments.view.loading`: "Carregando agendamento…" / "Loading appointment…"; `.error`: "Não foi possível
-  carregar o agendamento." / "Couldn't load the appointment."; `.back`: "Voltar para a agenda" / "Back to schedule"
-- `appointments.view.client`: "Cliente" / "Client"; `.service`: "Serviço" / "Service"; `.date`: "Data" / "Date";
-  `.time`: "Horário" / "Time"
+  carregar o agendamento." / "Couldn't load the appointment."
+- `appointments.view.date`: "Data" / "Date"; `.time`: "Horário" / "Time"; `.client`: "Cliente" / "Client"; `.notes`:
+  "Observações" / "Notes" (names of the popover's icons, not drawn)
 - `validation.appointmentClient.required`: "Escolha um cliente." / "Choose a client."; `.invalid`: "Cliente inválido."
   / "Invalid client."
 - `validation.appointmentService.required`: "Escolha um serviço." / "Choose a service."; `.invalid`: "Serviço
   inválido." / "Invalid service."
-- `validation.appointmentStart.required`: "Informe a data e o horário." / "Enter the date and time."; `.invalid`:
-  "Data ou horário inválido." / "Invalid date or time."
+- `validation.appointmentStart.required`: "Informe a data e o início." / "Enter the date and start time."; `.invalid`:
+  "Data ou início inválido." / "Invalid date or start time."
+- `validation.appointmentEnd.required`: "Informe o fim." / "Enter the end time."; `.invalid`: "Fim inválido." /
+  "Invalid end time."; `.sameAsStart`: "O fim deve ser diferente do início." / "The end must differ from the start."
+  (form only)
+- `validation.appointmentDuration.invalid`: "O agendamento deve terminar depois do início e durar no máximo 24
+  horas." / "The appointment must end after it starts and last at most 24 hours."
+- `validation.appointmentNotes.invalid`: "Use no máximo 2000 caracteres." / "Use at most 2000 characters."
 - `validation.appointmentDate.required`: "Informe a data." / "Enter the date."; `validation.appointmentTime.required`:
-  "Informe o horário." / "Enter the time." (form only; the API answers `appointmentStart.*`)
+  "Informe o início." / "Enter the start time." (form only; the API answers `appointmentStart.*`)
+- `validation.appointment.conflictWith`: "Horário ocupado: {service}, {start} – {end}." / "Time taken: {service},
+  {start} – {end}."
 - `validation.appointment.conflict`: "Este horário já está ocupado por outro agendamento." / "This time overlaps
   another appointment."
 - `validation.appointment.not-found`: "Agendamento não encontrado." / "Appointment not found."
@@ -406,50 +489,55 @@ There is no disabled state beyond [Salvar] while saving. Copy (pt-BR / en-US):
   `validation.appointmentRange.invalid`: "Período inválido." / "Invalid period." (not shown on a screen in normal use)
 
 **Period headings** (4.1 step 3) are dates written in the interface language, not copy keys. The day heading is the
-weekday and the full date. The week heading names the first and the last day of the week, each with its abbreviated
-month, even when both fall in the same month; when both days are in the same year, the year is written once, at the
-end; otherwise each day carries its own year.
+weekday and the full date. The week heading follows Figma ("8 – 14 de março de 2026"): when both days are in the same
+month, the month and year are written once, at the end; when the months differ, each day carries its abbreviated
+month and the year is written once, at the end; when the years differ, each day carries its own year. The popover's
+date (4.3 step 2) is the weekday, day and month, with the year only when it is not the current year.
 
 | Heading | pt-BR | en-US |
 | --- | --- | --- |
 | Day | "terça-feira, 1 de dezembro de 2026" | "Tuesday, December 1, 2026" |
-| Week, two months | "29 de nov. a 5 de dez. de 2026" | "Nov 29 – Dec 5, 2026" |
-| Week, one month | "6 de dez. a 12 de dez. de 2026" | "Dec 6 – Dec 12, 2026" |
-| Week across two years | "27 de dez. de 2026 a 2 de jan. de 2027" | "Dec 27, 2026 – Jan 2, 2027" |
+| Week, two months | "29 de nov. – 5 de dez. de 2026" | "Nov 29 – Dec 5, 2026" |
+| Week, one month | "6 – 12 de dezembro de 2026" | "Dec 6 – 12, 2026" |
+| Week across two years | "27 de dez. de 2026 – 2 de jan. de 2027" | "Dec 27, 2026 – Jan 2, 2027" |
+| Popover, current year | "Terça-feira, 1 de dezembro" | "Tuesday, December 1" |
 
 ## 9. Open questions
 
 | # | Question | Proposed answer | Blocks |
 | --- | --- | --- | --- |
-| 1 | Which time zone defines "today", a day and a week, and how is the time typed in the form read? The RFC never names a time zone, `tenants` has no time zone, and Brazil has four. | In this slice, the device's time zone (R10): the API speaks only in points in time, and the web turns days and typed times into them. The alternative is a tenant time zone (a new setting, with a screen to set it), which weekly availability (RF-18) and the public link will need anyway; propose it in the availability spec, and switch the agenda to it then. | Yes, owner decision pending: R10, R11, 4.1 steps 2, 3 and 6, 4.2 steps 1, 4 and 5, the §10 preamble line "UI criteria assume a device in America/Sao_Paulo", AC-0014-90 to AC-0014-93 |
-| 2 | Is this the right first slice: day/week view + create + conflict prevention + read-only appointment screen, with edit/cancel, availability (RF-18, RF-19), time blocks (RF-25), public link (RF-23, RF-24), payments (RF-26 to RF-29) and client history (RF-10) as separate future specs? RFC §3.1 lists "Configuração de agenda" before "Agendamento manual". Until edit/cancel ships, a wrong appointment cannot be fixed or removed in the UI, and the mockup's "Editar" and "Deletar Agenda" are not shown. | Yes. Next, in order: edit/cancel (so mistakes can be fixed), availability, time blocks, public link, payments, client history. No spec numbers are reserved. | Yes, owner decision pending: §2 |
-| 3 | What status does an appointment created by the professional get? The RFC only says public-link requests start pending (RN-11); `schema.dbml` defaults to `pending`. | Confirmed (R7). | No (AC-0014-94, AC-0014-137) |
-| 4 | RF-20 lists "cliente, serviço, data e horário", no end. Is the end always start + service duration, fixed at creation, with no way to type another end? RF-11 calls the duration "estimada". | Yes (R5). A different length per appointment can come with edit (RF-21). | No (end time taken from the service: AC-0014-17, AC-0014-18, AC-0014-37, AC-0014-50, AC-0014-71, AC-0014-72, AC-0014-75, AC-0014-80, AC-0014-87 to AC-0014-89, AC-0014-96, AC-0014-136, AC-0014-137) |
-| 5 | Do back-to-back appointments conflict (one ends 11:00, the next starts 11:00)? | No: an appointment occupies [start, end) (R6). | No (AC-0014-95, AC-0014-96) |
-| 6 | RN-10 and RFC §5 speak of "o mesmo profissional"; `appointments` has no professional column, and the MVP has one user per tenant (RF-05). | Conflicts are per tenant now (R6). Per professional when multi-user (RF-05) arrives, in its own spec. | No |
-| 7 | May the professional create an appointment in the past? The RFC is silent. | Yes, to record a session that already happened and then its payment (R8). | No (AC-0014-97). Without the test clock of the §10 preamble, also every API criterion that creates an appointment at a fixed December 2026 start, which is in the past after 2026-12-01: AC-0014-01, AC-0014-02, AC-0014-16 to AC-0014-20, AC-0014-25 to AC-0014-29, AC-0014-34, AC-0014-36, AC-0014-37, AC-0014-43, AC-0014-44, AC-0014-87 to AC-0014-89, AC-0014-94 to AC-0014-96, AC-0014-137; and every UI criterion whose Given holds a December 2026 appointment |
-| 8 | Must the start be a whole minute? Any minute, or a 5-minute step? | Any whole minute; seconds and fractions refused (R9). | No (AC-0014-98) |
-| 9 | Which day does the week start on, and which view opens by default? | Sunday (pt-BR and en-US convention; `availability_rules.day_of_week` 0 = Sunday). Day view on narrow screens, week view on wide (R11). | No (AC-0014-47, AC-0014-53 to AC-0014-56, AC-0014-59, AC-0014-62, AC-0014-93, AC-0014-99) |
-| 10 | Longest range a list may ask for? | 31 days: more than a week (room for a future month view), small enough for RNF-02 (R12). | No (AC-0014-100) |
-| 11 | Status and key for an inactive client or service, and for a client or service of another tenant sent in the create body. | Inactive: 409 `client.inactive` / `service.inactive` with the field, as other state conflicts (`client.has-history`). Unknown or other tenant: 404 `client.not-found` / `service.not-found` with the field, so another tenant's id is indistinguishable from an unknown one. | No |
-| 12 | **Conflict between the RFC and this spec.** RN-25 says "Operações que afetam agenda … devem passar por validação adicional antes de serem concluídas", and for a reversible operation that means "um diálogo de confirmação obrigatório". RFC §4.2 ("Cobertura de Telas do MVP") lists "erro/confirmação" as the states of "Agendamento manual". Creating an appointment affects the agenda, so both can be read as asking for a confirmation dialog before saving, while 4.2 step 7 sends the request when [Salvar] is pressed, with no dialog. On the other side: RN-25's examples of reversible operations are "cancelar agendamento" and "editar pagamento", not creating; "confirmação" in RFC §4.2 may mean the success confirmation (the toast of 4.2 step 8); and the KPI is "< 5 cliques". Does creating an appointment need a confirmation dialog? | No dialog: [Salvar] is the confirmation, and RFC §4.2's "confirmação" is the success toast. Cancel (future spec) gets the RN-25 dialog. | Yes, owner decision pending: 4.2 step 7, AC-0014-74, AC-0014-75, AC-0014-135 |
-| 13 | The mockup (RFC §4.2, `telas-principais.png`, "agendas (add/edit)") shows a location ("Escritório, Rua Dharma, 108"); `schema.dbml` has `notes`. Neither is in RF-20. | Neither in this slice (RF-20; RNF-15 data minimization; notes may hold sensitive data). Ask again with edit. | No |
-| 14 | To approach the KPI "< 5 cliques", may selecting an empty half-hour open the form with date and time filled in? | Yes (4.1 step 6). A half-hour is empty only if no appointment overlaps any part of it, so one partly covered (for example by an appointment from 10:15 to 10:45) is not selectable. | No (AC-0014-101, AC-0014-138) |
-| 15 | The sidebar's "Agenda" group has one disabled entry, "Agenda Rápida". Rename it "Agenda"? SPEC-0008 AC-0008-40 expects "Agenda Rápida", and SPEC-0008 §2 leaves the entries as built. | Keep "Agenda Rápida" and make it open `/agenda`. Renaming needs a SPEC-0008 amendment. | No (AC-0014-102) |
-| 16 | Agenda and new-appointment mockups are "Pendente (mockup dedicado)" (RFC §4.2, "Cobertura de Telas do MVP"); only the appointment detail exists, in the mobile overview. | Build from this spec with the existing design tokens and components. If the owner wants a design first, it must exist before `/plan`. | No |
-| 17 | Once availability and time blocks exist: is a manual appointment outside availability refused (RFC §3.3.3 "impede horários … fora da janela configurada") or allowed (RN-09 only restricts the public link)? Blocked times are refused (RN-10). | Decide in the availability spec. This slice has neither (R16). | No |
-| 18 | Which statuses block conflicts once cancelled appointments and pending public-link requests exist (RN-11, Fluxo 1)? | Decide in the edit/cancel and public link specs. Here every stored appointment counts (R6). | No |
-| 19 | SPEC-0010 is a Draft. Who adds appointments to its R1 and R7? | SPEC-0010 §2's rule for tenant data that does not exist yet (§2 Dependencies): this spec adds them if SPEC-0010 is implemented first; otherwise SPEC-0010's lists are amended before SPEC-0010 is implemented. SPEC-0010 is not in `depends_on`. AC-0014-104, which applied in only one of the two orders, is withdrawn. | No |
-| 20 | RNF-23 says at most 50 records per page; `api-convention.md` allows `limit` 1–100, default 50. | Follow `api-convention.md`, as the client and service lists do. Align RNF-23 editorially. | No |
-| 21 | The mockup shows "10:12 PM" on a Portuguese screen. | Times follow the interface language: 24-hour in pt-BR, 12-hour in en-US (4.1 step 5). | No |
-| 22 | Where does the 24-hour grid start scrolled? | 08:00, or the earliest appointment's hour if earlier (4.1 step 4). | No (AC-0014-103) |
+| 1 | ~~Which time zone defines "today", a day and a week, and how is the time typed in the form read? The RFC never names a time zone, `tenants` has no time zone, and Brazil has four.~~ | **Decided (owner, 2026-12-14):** the device's time zone (R10): the API speaks only in points in time, and the web turns days and typed times into them. A tenant time zone (a setting, with a screen to set it) is proposed in the availability spec, which weekly availability (RF-18) and the public link need; the agenda switches to it then. | — |
+| 2 | ~~Is this the right first slice: day/week view + create + conflict prevention + read-only appointment screen, with edit/cancel, availability (RF-18, RF-19), time blocks (RF-25), public link (RF-23, RF-24), payments (RF-26 to RF-29) and client history (RF-10) as separate future specs? RFC §3.1 lists "Configuração de agenda" before "Agendamento manual". Until edit/cancel ships, a wrong appointment cannot be fixed or removed in the UI, and the mockup's "Editar" and "Deletar Agenda" are not shown.~~ | **Decided (owner, 2026-12-14):** Yes. Next, in order: edit/cancel (so mistakes can be fixed), availability, time blocks, public link, payments, client history. No spec numbers are reserved. | — |
+| 3 | ~~What status does an appointment created by the professional get? The RFC only says public-link requests start pending (RN-11); `schema.dbml` defaults to `pending`.~~ | **Decided (owner, 2026-12-14):** `scheduled` ("Agendado"), a state waiting for confirmation (R7). The status enum also holds `confirmed`. Letting the professional choose in settings which status new appointments start with is post-MVP; the server picks the initial status in one place so the setting needs no contract change. | — |
+| 4 | ~~RF-20 lists "cliente, serviço, data e horário", no end. Is the end always start + service duration, fixed at creation, with no way to type another end? RF-11 calls the duration "estimada".~~ | **Decided (owner, 2026-12-14), then superseded by Q23 (owner, 2026-12-14):** the end is filled in from the service duration and can be changed; it must be later than the start and at most 24 hours after it. | — |
+| 5 | ~~Do back-to-back appointments conflict (one ends 11:00, the next starts 11:00)?~~ | **Decided (owner, 2026-12-14):** No: an appointment occupies [start, end) (R6). | — |
+| 6 | ~~RN-10 and RFC §5 speak of "o mesmo profissional"; `appointments` has no professional column, and the MVP has one user per tenant (RF-05).~~ | **Decided (owner, 2026-12-14):** Conflicts are per tenant now (R6). Per professional when multi-user (RF-05) arrives, in its own spec. | — |
+| 7 | ~~May the professional create an appointment in the past? The RFC is silent.~~ | **Decided (owner, 2026-12-14):** Yes, to record a session that already happened and then its payment (R8). | — |
+| 8 | ~~Must the start be a whole minute? Any minute, or a 5-minute step?~~ | **Decided (owner, 2026-12-14):** Any whole minute; seconds and fractions refused (R9). | — |
+| 9 | ~~Which day does the week start on, and which view opens by default?~~ | **Decided (owner, 2026-12-14):** Sunday (pt-BR and en-US convention; `availability_rules.day_of_week` 0 = Sunday). Day view on narrow screens, week view on wide (R11). | — |
+| 10 | ~~Longest range a list may ask for?~~ | **Decided (owner, 2026-12-14):** 31 days: more than a week (room for a future month view), small enough for RNF-02 (R12). | — |
+| 11 | ~~Status and key for an inactive client or service, and for a client or service of another tenant sent in the create body.~~ | **Decided (owner, 2026-12-14):** Inactive: 409 `client.inactive` / `service.inactive` with the field, as other state conflicts (`client.has-history`). Unknown or other tenant: 404 `client.not-found` / `service.not-found` with the field, so another tenant's id is indistinguishable from an unknown one. | — |
+| 12 | ~~**Conflict between the RFC and this spec.** RN-25 says "Operações que afetam agenda … devem passar por validação adicional antes de serem concluídas", and for a reversible operation that means "um diálogo de confirmação obrigatório". RFC §4.2 ("Cobertura de Telas do MVP") lists "erro/confirmação" as the states of "Agendamento manual". Creating an appointment affects the agenda, so both can be read as asking for a confirmation dialog before saving, while 4.2 step 7 sends the request when [Salvar] is pressed, with no dialog. On the other side: RN-25's examples of reversible operations are "cancelar agendamento" and "editar pagamento", not creating; "confirmação" in RFC §4.2 may mean the success confirmation (the toast of 4.2 step 8); and the KPI is "< 5 cliques". Does creating an appointment need a confirmation dialog?~~ | **Decided (owner, 2026-12-14):** No dialog: [Salvar] is the confirmation, and RFC §4.2's "confirmação" is the success toast. Cancel (future spec) gets the RN-25 dialog. | — |
+| 13 | ~~The mockup (RFC §4.2, `telas-principais.png`, "agendas (add/edit)") shows a location ("Escritório, Rua Dharma, 108"); `schema.dbml` has `notes`. Neither is in RF-20.~~ | **Decided (owner, 2026-12-14), then superseded by Q23 (owner, 2026-12-14):** "Observações" is in this slice, optional, at most 2000 characters, encrypted at rest like form answers. The location stays out. | — |
+| 14 | ~~To approach the KPI "< 5 cliques", may selecting an empty half-hour open the form with date and time filled in?~~ | **Decided (owner, 2026-12-14):** Yes (4.1 step 6). A half-hour is empty only if no appointment overlaps any part of it, so one partly covered (for example by an appointment from 10:15 to 10:45) is not selectable. | — |
+| 15 | ~~The sidebar's "Agenda" group has one disabled entry, "Agenda Rápida". Rename it "Agenda"? SPEC-0008 AC-0008-40 expects "Agenda Rápida", and SPEC-0008 §2 leaves the entries as built.~~ | **Decided (owner, 2026-12-14):** Keep "Agenda Rápida" and make it open `/agenda`. Renaming needs a SPEC-0008 amendment. | — |
+| 16 | ~~Agenda and new-appointment mockups are "Pendente (mockup dedicado)" (RFC §4.2, "Cobertura de Telas do MVP"); only the appointment detail exists, in the mobile overview.~~ | **Decided (owner, 2026-12-14):** the Figma file is the design base. The "calendar flow" sections already exist: web `1266:955` (week `1266:956`, day `1266:2123`, month `1266:1330`, empty `1267:2085`, loading `1267:2342`, error `1340:13107`, new `1267:2596`, new filled `1267:2864`, new conflict `1267:3132`, new success `1267:3548`, details `1267:3674`) and mobile `1247:1609` (day `1247:2071`, empty `1340:3684`, loading `1340:3861`, details `1340:4038`, new `1340:4158`, month `1247:1610`). Where the frames and this spec disagree, see §9 Q23. | — |
+| 17 | ~~Once availability and time blocks exist: is a manual appointment outside availability refused (RFC §3.3.3 "impede horários … fora da janela configurada") or allowed (RN-09 only restricts the public link)? Blocked times are refused (RN-10).~~ | **Decided (owner, 2026-12-14):** not refused. A manual appointment outside the configured availability is allowed after a dialog warns that the time is outside availability, and the professional confirms. Blocked times stay refused (RN-10). The availability spec specifies the dialog and its copy; this slice has no availability (R16). | — |
+| 18 | ~~Which statuses block conflicts once cancelled appointments and pending public-link requests exist (RN-11, Fluxo 1)?~~ | **Decided (owner, 2026-12-14):** Decide in the edit/cancel and public link specs. Here every stored appointment counts (R6). | — |
+| 19 | ~~SPEC-0010 is a Draft. Who adds appointments to its R1 and R7?~~ | **Decided (owner, 2026-12-14):** SPEC-0010 §2's rule for tenant data that does not exist yet (§2 Dependencies): this spec adds them if SPEC-0010 is implemented first; otherwise SPEC-0010's lists are amended before SPEC-0010 is implemented. SPEC-0010 is not in `depends_on`. AC-0014-104, which applied in only one of the two orders, is withdrawn. | — |
+| 20 | ~~RNF-23 says at most 50 records per page; `api-convention.md` allows `limit` 1–100, default 50.~~ | **Decided (owner, 2026-12-14):** Follow `api-convention.md`, as the client and service lists do. Align RNF-23 editorially. | — |
+| 21 | ~~The mockup shows "10:12 PM" on a Portuguese screen.~~ | **Decided (owner, 2026-12-14):** the time format is a user setting, 24-hour or 12-hour (owner requirement). Until the setting exists, and when it is unset, times follow the interface language: 24-hour in pt-BR, 12-hour in en-US. The setting and its storage belong to SPEC-0011 (profile, §9 Q19 there); this spec shows times by it (4.1 step 5). | — |
+| 22 | ~~Where does the 24-hour grid start scrolled?~~ | **Decided (owner, 2026-12-14):** 08:00, or the earliest appointment's hour if earlier (4.1 step 4). | — |
+| 23 | ~~**Conflict between the Figma "calendar flow" and this spec.** The frames show: the new appointment form as a dialog over the agenda (`1267:2864`), not a `/agenda/new` page; an editable end time ("Fim"), against R5 and Q4; an "Observações" field, against Q13; a month view ("Mês"), against R11; buttons "Voltar" / "Agendar" instead of Cancelar / [Salvar]; a dashed amber block style for a non-confirmed appointment. Which one wins for each?~~ | **Decided (owner, 2026-12-14):** (a) the form is a dialog over the agenda, as in Figma; no `/agenda/new` page. (b) "Fim" is filled in from the service duration and editable; later than the start, at most 24 hours after it, whole minutes (supersedes Q4). (c) "Observações" is included: optional, at most 2000 characters, encrypted at rest like form answers (supersedes Q13). (d) No month view in this slice; it gets its own spec. (e) Figma is the base for labels and states ("Voltar" / "Agendar"). (f) The appointment details are a popover over the agenda, as in Figma, opened again from `appointment=<id>` in the address; no `/agenda/<id>` page. (g) Before sending, the dialog names the appointment in the way by service and time ("Horário ocupado: …") and disables "Agendar"; the API's 409 stays the guarantee and its body is unchanged. (h) The preview block in the grid is included. | — |
 
 ## 10. Acceptance criteria
 
 Unless stated: tenant "studio-ana" has the active client "Bia Lima" (e-mail "bia@example.com") and the active service
 "Sessão individual" (60 minutes); "studio-bia" is another tenant with its own owner; offsets of -03:00 are
-America/Sao_Paulo. "Creates an appointment at T" means a create request with that client, that service and startsAt
-T. UI criteria assume a device in America/Sao_Paulo unless stated.
+America/Sao_Paulo. "Creates an appointment at T" means a create request with that client, that service, startsAt T,
+endsAt T plus the service's duration and no notes; "from T1 to T2" sets startsAt and endsAt. UI criteria assume a
+device in America/Sao_Paulo and a wide screen unless stated; "the dialog" is the new appointment dialog (4.2) and "the
+popover" the appointment details popover (4.3).
 
 Test dates are fixed relative to a test clock that the tests set, never the real date: unless a criterion states
 another "today", the clock reads 2026-11-27 12:00 in America/Sao_Paulo, so the December 2026 dates of the criteria
@@ -457,9 +545,8 @@ stay in the future whenever the tests run.
 
 ### Agreed criteria
 
-These follow from the RFC, existing specs and `api-convention.md`. A few also use a detail proposed in §9 (the week
-starting on Sunday, the end time taken from the service, the device time zone); §9's last column lists every
-criterion that depends on a proposal.
+These follow from the RFC, existing specs, `api-convention.md`, the Figma "calendar flow" and the owner's decisions in
+§9 (the week starting on Sunday, the device time zone, among others).
 
 ```gherkin
 AC-0014-01
@@ -802,16 +889,15 @@ And   "Carregando agenda…" with copy key agenda.loading is announced
 AC-0014-46
 Given "studio-ana" has no appointment on 2026-12-01
 When  the owner opens /agenda?view=day&date=2026-12-01
-Then  the grid is shown with "Nenhum agendamento neste dia." with copy key agenda.empty.day
-And   that empty-state message holds its own "Novo agendamento" button with copy key agenda.new
-And   the page has two "Novo agendamento" buttons: the header's and the empty state's
+Then  the grid is shown with a card reading "Nenhum agendamento neste dia" (agenda.empty.day)
+And   the card reads "Clique em um horário livre para agendar." (agenda.empty.hint)
 ```
 
 ```gherkin
 AC-0014-47
 Given "studio-ana" has no appointment from 2026-11-29 to 2026-12-05
 When  the owner opens /agenda?view=week&date=2026-12-01
-Then  the grid is shown with "Nenhum agendamento nesta semana." with copy key agenda.empty.week
+Then  the grid is shown with a card reading "Nenhum agendamento nesta semana" (agenda.empty.week)
 ```
 
 ```gherkin
@@ -833,8 +919,8 @@ Then  the agenda shows the period's appointments
 AC-0014-50
 Given an appointment with "Bia Lima" and "Sessão individual" from 10:00 to 11:00 on 2026-12-01
 When  the owner opens /agenda?view=day&date=2026-12-01 in pt-BR
-Then  a block reads "10:00–11:00", "Sessão individual" and "Bia Lima"
-And   it is a link named "10:00–11:00, Sessão individual, Bia Lima"
+Then  a block reads "10:00 – 11:00", "Sessão individual" and "Bia Lima"
+And   it is a link named "10:00 – 11:00, Sessão individual, Bia Lima"
 ```
 
 ```gherkin
@@ -856,7 +942,7 @@ Then  the day view shows 2026-11-27
 AC-0014-53
 Given the owner is on /agenda?view=week&date=2026-12-01
 When  they press "Próxima semana"
-Then  the heading reads "6 de dez. a 12 de dez. de 2026"
+Then  the heading reads "6 – 12 de dezembro de 2026"
 And   the address holds view=week and a date in that week
 ```
 
@@ -886,7 +972,8 @@ And   no error message is shown
 AC-0014-57
 Given the agenda shows an appointment's block
 When  the owner selects the block
-Then  /agenda/<that appointment's id> opens
+Then  the popover of that appointment opens next to it
+And   the address holds appointment=<that appointment's id>
 ```
 
 ```gherkin
@@ -915,14 +1002,15 @@ Then  the 09:00 block receives focus before the 15:00 block
 AC-0014-61
 Given the owner is on /agenda?view=day&date=2026-12-01
 When  they press "Novo agendamento"
-Then  /agenda/new opens with Data 01/12/2026 and Horário empty
+Then  the dialog "Novo agendamento" opens with Data 01/12/2026 and Início and Fim empty
+And   the address is still /agenda?view=day&date=2026-12-01
 ```
 
 ```gherkin
 AC-0014-62
 Given the owner is on /agenda?view=week&date=2026-12-10 and today is 2026-11-27
 When  they press "Novo agendamento"
-Then  /agenda/new opens with Data 06/12/2026, the Sunday of the shown week
+Then  the dialog opens with Data 06/12/2026, the Sunday of the shown week
 ```
 
 ```gherkin
@@ -987,121 +1075,116 @@ Then  it shows "Não foi possível carregar os clientes." with copy key appointm
 
 ```gherkin
 AC-0014-71
-Given the owner chose "Sessão individual" (60 minutes)
-When  they type Horário 10:00
-Then  the form shows "Término: 11:00" with copy key appointments.form.end
+Given the owner chose "Sessão individual" (60 minutes) in the dialog
+When  they type Início 10:00
+Then  Fim reads 11:00
 ```
 
 ```gherkin
 AC-0014-72
-Given the owner chose "Sessão individual" (60 minutes)
-When  they type Horário 23:30
-Then  the form shows "Término: 00:30 (dia seguinte)" with copy key appointments.form.endNextDay
+Given the owner chose "Sessão individual" (60 minutes) in the dialog
+When  they type Início 23:30
+Then  Fim reads 00:30 with "(dia seguinte)" (appointments.form.endNextDay) next to it
 ```
 
 ```gherkin
 AC-0014-73
-Given the new appointment form with Cliente, Serviço and Horário empty and Data filled in
-When  the owner presses Salvar
-Then  "Escolha um cliente." (validation.appointmentClient.required), "Escolha um serviço." (validation.appointmentService.required) and "Informe o horário." (validation.appointmentTime.required) show under their fields
+Given the dialog with Cliente, Serviço, Início and Fim empty and Data filled in
+When  the owner presses Agendar
+Then  "Escolha um cliente." (validation.appointmentClient.required), "Escolha um serviço." (validation.appointmentService.required), "Informe o início." (validation.appointmentTime.required) and "Informe o fim." (validation.appointmentEnd.required) show under their fields
 And   no request is sent
 ```
 
 ```gherkin
 AC-0014-74
-Given a filled-in new appointment form
-When  the owner presses Salvar and the answer has not arrived
-Then  Salvar is disabled and reads "Salvando…" with copy key appointments.form.saving
+Given a filled-in dialog
+When  the owner presses Agendar and the answer has not arrived
+Then  Agendar is disabled and reads "Agendando…" with copy key appointments.form.saving
 ```
 
 ```gherkin
 AC-0014-75
-Given the owner came from /agenda?view=week&date=2026-11-27 and filled in "Bia Lima", "Sessão individual", 01/12/2026 and 10:00
-When  they press Salvar and the answer is 201
-Then  /agenda opens in the week view on 2026-12-01 with the toast "Agendamento criado" (appointments.toast.created)
-And   a block starting at 10:00 reads "Sessão individual" and "Bia Lima"
+Given the owner on /agenda?view=week&date=2026-11-27 filled in the dialog with "Bia Lima", "Sessão individual", 01/12/2026, Início 10:00 and Fim 11:00
+When  they press Agendar and the answer is 201
+Then  the dialog closes and the week view of 2026-11-29 to 2026-12-05 shows with the toast "Agendamento criado" (appointments.toast.created)
+And   a block from 10:00 to 11:00 reads "Sessão individual" and "Bia Lima"
 ```
 
 ```gherkin
 AC-0014-76
-Given a filled-in new appointment form
-When  the owner presses Salvar and the answer is 409 appointment.conflict
-Then  "Este horário já está ocupado por outro agendamento." (validation.appointment.conflict) shows under Horário
-And   Cliente, Serviço, Data and Horário keep their values
+Given the dialog filled in for 01/12/2026 from 10:00 to 11:00 with no appointment in the way when it was filled in
+And   an appointment with service "Avaliação" from 10:30 to 11:30 on 2026-12-01 is then created by another request
+When  the owner presses Agendar and the answer is 409 appointment.conflict
+Then  "Horário ocupado: Avaliação, 10:30 – 11:30." (validation.appointment.conflictWith) shows under Início and Fim
+And   Cliente, Serviço, Data, Início, Fim and Observações keep their values
 ```
 
 ```gherkin
 AC-0014-77
 Given the owner chose "Bia Lima" and filled in the rest of the form
-When  they press Salvar and the answer is 409 client.inactive
+When  they press Agendar and the answer is 409 client.inactive
 Then  "Este cliente está inativo. Escolha outro." (validation.client.inactive) shows under Cliente
 And   Cliente is empty and its picker no longer lists "Bia Lima"
 ```
 
 ```gherkin
 AC-0014-78
-Given a filled-in new appointment form
-When  the owner presses Salvar and the answer is 500
+Given a filled-in dialog
+When  the owner presses Agendar and the answer is 500
 Then  the toast "Não foi possível criar o agendamento." (appointments.create.error) shows
 And   every field keeps its value
 ```
 
 ```gherkin
 AC-0014-79
-Given a partly filled-in new appointment form opened from /agenda?view=day&date=2026-12-01
-When  the owner presses Cancelar
-Then  /agenda?view=day&date=2026-12-01 opens
+Given a partly filled-in dialog opened from /agenda?view=day&date=2026-12-01
+When  the owner presses Voltar
+Then  the dialog closes and /agenda?view=day&date=2026-12-01 is shown as before
 And   no request to create an appointment was sent
 ```
 
 ```gherkin
 AC-0014-80
-Given an appointment with "Bia Lima" and "Sessão individual" from 10:00 to 11:00 on 2026-12-01
-When  the owner opens its /agenda/<id>
-Then  the title is "Sessão individual"
-And   it shows "Bia Lima", "terça-feira, 1 de dezembro de 2026", "10:00–11:00" and the duration "1h", the time from its start to its stored end
+Given an appointment with "Bia Lima" and "Sessão individual" from 10:00 to 11:00 on 2026-12-01, with notes "Trazer exames anteriores."
+When  the owner opens its popover
+Then  the title is "Sessão individual" and the badge reads "Agendado" (appointments.status.scheduled)
+And   it shows "Terça-feira, 1 de dezembro", "10:00 – 11:00", "Bia Lima" and "Trazer exames anteriores."
 ```
 
 ```gherkin
 AC-0014-81
 Given the appointment has not loaded yet
-When  the owner opens /agenda/<id>
-Then  placeholders show and "Carregando agendamento…" with copy key appointments.view.loading is announced
+When  the owner opens /agenda?appointment=<its id>
+Then  the popover shows placeholders and "Carregando agendamento…" with copy key appointments.view.loading is announced
 ```
 
 ```gherkin
 AC-0014-82
 Given an appointment of "studio-bia"
-When  the owner of "studio-ana" opens /agenda/<its id>
-Then  "Agendamento não encontrado." (validation.appointment.not-found) shows with "Voltar para a agenda" (appointments.view.back)
+When  the owner of "studio-ana" opens /agenda?appointment=<its id>
+Then  the popover shows "Agendamento não encontrado." (validation.appointment.not-found)
+And   the agenda behind it shows today
 ```
 
 ```gherkin
 AC-0014-83
 Given reading the appointment fails with 500
-When  the owner opens /agenda/<id>
+When  the owner opens its popover
 Then  "Não foi possível carregar o agendamento." (appointments.view.error) shows with "Tentar novamente"
 ```
 
 ```gherkin
 AC-0014-84
 Given an appointment of "studio-ana"
-When  its owner opens /agenda/<id>
-Then  the screen has no "Editar" control and no cancel or delete control
+When  its owner opens its popover
+Then  the popover has no "Editar" control and no "Cancelar agendamento" or delete control
 ```
 
 ```gherkin
 AC-0014-85
 Given an appointment whose client "Davi Melo" was inactivated after it was created
-When  the owner opens its /agenda/<id>
+When  the owner opens its popover
 Then  "Davi Melo" carries the "Inativo" badge (clients.list.inactiveBadge)
-```
-
-```gherkin
-AC-0014-86
-Given the owner is on /agenda/<id> of an appointment on 2026-12-01
-When  they press "Voltar para a agenda"
-Then  /agenda?view=day&date=2026-12-01 opens
 ```
 
 Permissions and tenant context, one action per criterion (from v0.2; AC-0014-21 keeps the list):
@@ -1157,7 +1240,7 @@ New appointment screen, from v0.2:
 ```gherkin
 AC-0014-111
 Given the owner chose "Sessão individual" and filled in the rest of the form
-When  they press Salvar and the answer is 409 service.inactive
+When  they press Agendar and the answer is 409 service.inactive
 Then  "Este serviço está arquivado. Escolha outro." (validation.service.inactive) shows under Serviço
 And   Serviço is empty and its picker no longer lists "Sessão individual"
 ```
@@ -1165,7 +1248,7 @@ And   Serviço is empty and its picker no longer lists "Sessão individual"
 ```gherkin
 AC-0014-112
 Given the owner chose "Bia Lima" and filled in the rest of the form, and "Bia Lima" is then deleted
-When  they press Salvar and the answer is 404 client.not-found
+When  they press Agendar and the answer is 404 client.not-found
 Then  "Cliente não encontrado." (validation.client.not-found) shows under Cliente
 And   Cliente is empty and its picker, reloaded, no longer lists "Bia Lima"
 ```
@@ -1173,7 +1256,7 @@ And   Cliente is empty and its picker, reloaded, no longer lists "Bia Lima"
 ```gherkin
 AC-0014-113
 Given the owner chose "Sessão individual" and filled in the rest of the form, and "Sessão individual" is then deleted
-When  they press Salvar and the answer is 404 service.not-found
+When  they press Agendar and the answer is 404 service.not-found
 Then  "Serviço não encontrado." (validation.service.not-found) shows under Serviço
 And   Serviço is empty and its picker, reloaded, no longer lists "Sessão individual"
 ```
@@ -1234,8 +1317,8 @@ And   it lists no service
 
 ```gherkin
 AC-0014-121
-Given the new appointment form with "Bia Lima", "Sessão individual" and Horário 10:00 chosen and Data emptied
-When  the owner presses Salvar
+Given the dialog with "Bia Lima", "Sessão individual" and Início 10:00, Fim 11:00 chosen and Data emptied
+When  the owner presses Agendar
 Then  "Informe a data." (validation.appointmentDate.required) shows under Data
 And   no request is sent
 ```
@@ -1243,7 +1326,7 @@ And   no request is sent
 ```gherkin
 AC-0014-122
 Given an appointment whose service "Sessão individual" was archived after the appointment was created
-When  the owner opens its /agenda/<id>
+When  the owner opens its popover
 Then  "Sessão individual" carries the "Arquivado" badge (services.list.inactiveBadge)
 ```
 
@@ -1352,60 +1435,53 @@ When  the owner opens the menu on its details page
 Then  AC-0017-09 holds: "Excluir" is disabled and described by the text with copy key services.delete.hasHistory
 ```
 
-### Provisional criteria
+### Criteria from decided questions
 
-These depend on the proposed answers in §9 and change if the owner decides otherwise. Each names its question.
+These were provisional until the owner decided them in §9 (v0.5 to v0.19), Q18 (v0.21), Q19 (v0.22), Q20 (v0.23), Q21 (v0.24), Q22 (v0.26).
 
 ```gherkin
-# §9 Q4
-AC-0014-87
-Given "Sessão individual" lasts 60 minutes
-When  the owner of "studio-ana" creates an appointment at "2026-12-01T10:00:00-03:00"
-Then  the response has endsAt "2026-12-01T14:00:00.000Z"
+# §9 Q3 (decided)
+AC-0014-94
+Given an owner of "studio-ana"
+When  they create an appointment at "2026-12-01T10:00:00-03:00"
+Then  the response has status "scheduled"
 ```
 
 ```gherkin
-# §9 Q4
-AC-0014-88
-Given an appointment with "Sessão individual" (60 minutes) from "2026-12-01T10:00:00-03:00"
-When  the owner changes the duration of "Sessão individual" to 90 minutes and reads the appointment
-Then  its endsAt is still "2026-12-01T14:00:00.000Z"
+# §9 Q3, Q23 (decided)
+AC-0014-137
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:00-03:00" with a body that also carries status "confirmed" and source "public_link"
+Then  the response is 201 with endsAt "2026-12-01T14:00:00.000Z" and status "scheduled"
+And   the stored appointment is recorded as created by the professional, not through the public link
 ```
 
 ```gherkin
-# §9 Q4
-AC-0014-89
-Given "Sessão individual" lasts 60 minutes
-When  the owner creates an appointment at "2026-12-01T23:30:00-03:00"
-Then  the response is 201 with endsAt "2026-12-02T03:30:00.000Z"
-```
-
-```gherkin
-# §9 Q1
+# §9 Q1 (decided)
 AC-0014-90
 Given the device is in America/Sao_Paulo and an appointment runs from "2026-12-01T02:30:00Z" to "2026-12-01T03:30:00Z"
 When  the owner opens /agenda?view=day&date=2026-11-30
-Then  a block reads "23:30–00:30"
+Then  a block reads "23:30 – 00:30"
 ```
 
 ```gherkin
-# §9 Q1
+# §9 Q1 (decided)
 AC-0014-91
 Given the device is in America/Sao_Paulo and an appointment runs from "2026-12-01T02:30:00Z" to "2026-12-01T03:30:00Z"
 When  the owner opens /agenda?view=day&date=2026-12-01
-Then  the same appointment's block is shown from 00:00, reading "23:30–00:30"
+Then  the same appointment's block is shown from 00:00, reading "23:30 – 00:30"
 ```
 
 ```gherkin
-# §9 Q1
+# §9 Q1 (decided)
 AC-0014-92
 Given the device is in America/Manaus (UTC-4)
-When  the owner saves a new appointment with Data 01/12/2026 and Horário 10:00
-Then  the create request carries a startsAt equal to "2026-12-01T14:00:00Z"
+When  the owner sends the dialog with Data 01/12/2026, Início 10:00 and Fim 11:00
+Then  the create request carries startsAt equal to "2026-12-01T14:00:00Z" and endsAt equal to "2026-12-01T15:00:00Z"
 ```
 
 ```gherkin
-# §9 Q1
+# §9 Q1 (decided)
 AC-0014-93
 Given the device is in America/Sao_Paulo, the time is 2026-11-27 22:00 there, and the owner is on a narrow screen
 When  they open /agenda
@@ -1413,15 +1489,41 @@ Then  the day view of 2026-11-27 is shown
 ```
 
 ```gherkin
-# §9 Q3
-AC-0014-94
-Given an owner of "studio-ana"
-When  they create an appointment at "2026-12-01T10:00:00-03:00"
-Then  the response has status "confirmed"
+# §9 Q12 (decided)
+AC-0014-135
+Given a filled-in dialog
+When  the owner presses Agendar
+Then  the create request is sent
+And   no other dialog opens
 ```
 
 ```gherkin
-# §9 Q5
+# §9 Q4, Q23 (decided)
+AC-0014-88
+Given an appointment with "Sessão individual" (60 minutes) from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:00-03:00"
+When  the owner changes the duration of "Sessão individual" to 90 minutes and reads the appointment
+Then  its endsAt is still "2026-12-01T14:00:00.000Z"
+```
+
+```gherkin
+# §9 Q4, Q23 (decided)
+AC-0014-89
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T23:30:00-03:00" to "2026-12-02T00:30:00-03:00"
+Then  the response is 201 with endsAt "2026-12-02T03:30:00.000Z"
+```
+
+```gherkin
+# §9 Q4 (decided), Q23 (decided)
+AC-0014-136
+Given an appointment with "Sessão individual" (60 minutes) from 10:00 to 11:00 on 2026-12-01
+And   the owner then changed the duration of "Sessão individual" to 90 minutes
+When  the owner opens its popover
+Then  it shows "10:00 – 11:00"
+```
+
+```gherkin
+# §9 Q5 (decided)
 AC-0014-95
 Given "studio-ana" has an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:00-03:00"
 When  its owner creates an appointment at "2026-12-01T11:00:00-03:00"
@@ -1429,7 +1531,7 @@ Then  the response is 201
 ```
 
 ```gherkin
-# §9 Q5
+# §9 Q5 (decided)
 AC-0014-96
 Given "studio-ana" has an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:00-03:00"
 When  its owner creates an appointment at "2026-12-01T09:00:00-03:00" with "Sessão individual" (60 minutes)
@@ -1437,7 +1539,7 @@ Then  the response is 201
 ```
 
 ```gherkin
-# §9 Q7
+# §9 Q7 (decided)
 AC-0014-97
 Given today is 2026-11-27
 When  the owner of "studio-ana" creates an appointment at "2026-11-20T10:00:00-03:00"
@@ -1445,7 +1547,7 @@ Then  the response is 201
 ```
 
 ```gherkin
-# §9 Q8
+# §9 Q8 (decided)
 AC-0014-98
 Given an owner of "studio-ana"
 When  they create an appointment at "2026-12-01T10:00:30-03:00"
@@ -1453,7 +1555,7 @@ Then  the response is 422 with { "error": "appointmentStart.invalid", "field": "
 ```
 
 ```gherkin
-# §9 Q9
+# §9 Q9 (decided)
 AC-0014-99
 Given today is 2026-12-01, a Tuesday, on a wide screen
 When  the owner opens /agenda
@@ -1462,7 +1564,7 @@ And   the column of 2026-12-01 is highlighted as today
 ```
 
 ```gherkin
-# §9 Q10
+# §9 Q10 (decided)
 AC-0014-100
 Given an owner of "studio-ana"
 When  they list appointments from "2026-12-01T00:00:00-03:00" to "2027-01-02T00:00:00-03:00"
@@ -1470,59 +1572,15 @@ Then  the response is 422 with { "error": "appointmentRange.invalid", "field": "
 ```
 
 ```gherkin
-# §9 Q14
+# §9 Q14 (decided)
 AC-0014-101
 Given the owner is on /agenda?view=day&date=2026-12-01
 When  they select the empty half-hour starting at 14:30
-Then  /agenda/new opens with Data 01/12/2026 and Horário 14:30
+Then  the dialog opens with Data 01/12/2026 and Início 14:30
 ```
 
 ```gherkin
-# §9 Q15
-AC-0014-102
-Given the owner is anywhere in "studio-ana"
-When  they select "Agenda Rápida" in the navigation
-Then  /agenda opens
-And   the "Agenda Rápida" entry is marked as the current page
-```
-
-```gherkin
-# §9 Q22
-AC-0014-103
-Given the day 2026-12-01 has appointments only at 06:30 and 14:00
-When  the owner opens /agenda?view=day&date=2026-12-01
-Then  the grid is scrolled so the 06:00 hour is at the top
-```
-
-```gherkin
-# §9 Q12
-AC-0014-135
-Given a filled-in new appointment form
-When  the owner presses Salvar
-Then  the create request is sent
-And   no dialog opens
-```
-
-```gherkin
-# §9 Q4
-AC-0014-136
-Given an appointment with "Sessão individual" (60 minutes) from 10:00 to 11:00 on 2026-12-01
-And   the owner then changed the duration of "Sessão individual" to 90 minutes
-When  the owner opens its /agenda/<id>
-Then  it shows "10:00–11:00" and the duration "1h"
-```
-
-```gherkin
-# §9 Q3, Q4
-AC-0014-137
-Given "Sessão individual" lasts 60 minutes
-When  the owner of "studio-ana" creates an appointment at "2026-12-01T10:00:00-03:00" with a body that also carries endsAt "2026-12-01T20:00:00-03:00", status "pending" and source "public_link"
-Then  the response is 201 with endsAt "2026-12-01T14:00:00.000Z" and status "confirmed"
-And   the stored appointment is recorded as created by the professional, not through the public link
-```
-
-```gherkin
-# §9 Q14
+# §9 Q14 (decided)
 AC-0014-138
 Given the day 2026-12-01 has only an appointment with a 30-minute service from 10:15 to 10:45
 When  the owner opens /agenda?view=day&date=2026-12-01
@@ -1530,10 +1588,303 @@ Then  neither the half-hour starting at 10:00 nor the one starting at 10:30 is o
 And   the half-hours starting at 09:30 and at 11:00 are offered
 ```
 
+```gherkin
+# §9 Q15 (decided)
+AC-0014-102
+Given the owner is anywhere in "studio-ana"
+When  they select "Agenda Rápida" in the navigation
+Then  /agenda opens
+And   the "Agenda Rápida" entry is marked as the current page
+```
+
+Figma alignment, from v0.19 (§9 Q23):
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-141
+Given an owner of "studio-ana"
+When  they create an appointment with client "Bia Lima", service "Sessão individual", startsAt "2026-12-01T10:00:00-03:00" and no endsAt
+Then  the response is 422 with { "error": "appointmentEnd.required", "field": "endsAt" }
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-142
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:30-03:00"
+Then  the response is 422 with { "error": "appointmentEnd.invalid", "field": "endsAt" }
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-143
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T10:00:00-03:00"
+Then  the response is 422 with { "error": "appointmentDuration.invalid", "field": "endsAt" }
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-144
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-02T10:01:00-03:00"
+Then  the response is 422 with { "error": "appointmentDuration.invalid", "field": "endsAt" }
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-145
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-02T10:00:00-03:00"
+Then  the response is 201
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-146
+Given an owner of "studio-ana"
+When  they create an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T10:45:00-03:00" with "Sessão individual" (60 minutes)
+Then  the response is 201 with endsAt "2026-12-01T13:45:00.000Z"
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-147
+Given an owner of "studio-ana"
+When  they create an appointment at "2026-12-01T10:00:00-03:00" with notes of 2001 characters
+Then  the response is 422 with { "error": "appointmentNotes.invalid", "field": "notes" }
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-148
+Given the owner of "studio-ana" created an appointment at "2026-12-01T10:00:00-03:00" with notes "Trazer exames anteriores."
+When  they read it by its id, and list appointments from "2026-12-01T00:00:00-03:00" to "2026-12-02T00:00:00-03:00"
+Then  the read response has notes "Trazer exames anteriores."
+And   the list item of that appointment has no notes
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-149
+Given an owner of "studio-ana"
+When  they create an appointment at "2026-12-01T10:00:00-03:00" with no notes, and read it
+Then  the read response has notes null
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-150
+Given the owner of "studio-ana" created an appointment with notes "Alergia a dipirona"
+When  the stored appointment is inspected in the database
+Then  no stored value of it contains "Alergia a dipirona"
+And   reading it through the API returns notes "Alergia a dipirona"
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-151
+Given "studio-ana" has an appointment from "2026-12-01T10:00:00-03:00" to "2026-12-01T11:00:00-03:00"
+When  its owner creates an appointment at "2026-12-01T10:30:00-03:00" with notes "Alergia a dipirona" and the request is refused
+Then  no application log line or error-tracking event written for that request contains "Alergia a dipirona"
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-152
+Given the owner chose "Sessão individual" (60 minutes) and Início 10:00 in the dialog, so Fim reads 11:00
+And   they changed Fim to 11:30
+When  they change Início to 09:00
+Then  Fim still reads 11:30
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-153
+Given the owner chose "Sessão individual" (60 minutes) and Início 10:00 in the dialog, so Fim reads 11:00, and did not change Fim
+When  they choose the service "Sessão longa" (180 minutes)
+Then  Fim reads 13:00
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-154
+Given the dialog with "Bia Lima", "Sessão individual", 01/12/2026, Início 23:00
+When  the owner sets Fim to 01:00 and presses Agendar
+Then  "(dia seguinte)" shows next to Fim
+And   the create request carries startsAt "2026-12-02T02:00:00Z" and endsAt "2026-12-02T04:00:00Z"
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-155
+Given the dialog with "Bia Lima", "Sessão individual", 01/12/2026 and Início 10:00
+When  the owner sets Fim to 10:00 and presses Agendar
+Then  "O fim deve ser diferente do início." (validation.appointmentEnd.sameAsStart) shows under Fim
+And   no request is sent
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-156
+Given 2026-12-01 has an appointment with service "Consulta de retorno" and client "Bia Lima" from 14:30 to 15:00
+And   the owner is on /agenda?view=week&date=2026-12-01 with the dialog open
+When  they set Data 01/12/2026, Início 14:00 and Fim 15:00
+Then  "Horário ocupado: Consulta de retorno, 14:30 – 15:00." (validation.appointment.conflictWith) shows under Início and Fim
+And   the message does not contain "Bia Lima"
+And   Agendar is disabled and no request is sent
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-157
+Given the dialog shows the message of AC-0014-156
+When  the owner changes Fim to 14:30
+Then  the message is gone
+And   Agendar is enabled
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-158
+Given the owner is on /agenda?view=week&date=2026-12-01 and 2026-12-20 has an appointment with "Consulta de retorno" from 09:00 to 10:00
+When  they set Data 20/12/2026, Início 09:30 and Fim 10:30 in the dialog
+Then  the appointments of 2026-12-20 are loaded
+And   "Horário ocupado: Consulta de retorno, 09:00 – 10:00." shows under Início and Fim
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-159
+Given the owner is on /agenda?view=day&date=2026-12-01 with the dialog open
+When  they set Data 01/12/2026, Início 13:00 and Fim 14:00
+Then  the grid shows a block "Novo agendamento" from 13:00 to 14:00
+And   that block is not a link and takes no keyboard focus
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-160
+Given the dialog filled in with "Bia Lima", "Sessão individual", 01/12/2026, Início 10:00, Fim 11:00 and Observações "Trazer exames anteriores."
+When  the owner presses Agendar
+Then  the create request carries notes "Trazer exames anteriores."
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-161
+Given the dialog filled in with "Bia Lima", "Sessão individual", 01/12/2026, Início 10:00, Fim 11:00 and Observações empty
+When  the owner presses Agendar
+Then  the create request carries no notes
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-162
+Given the dialog is open
+When  the owner types 2001 characters into Observações
+Then  Observações holds the first 2000 characters
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-163
+Given a partly filled-in dialog
+When  the owner presses Escape
+Then  the dialog closes
+And   no request to create an appointment was sent
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-164
+Given the popover of an appointment on 2026-12-01 is open and the address holds appointment=<its id>
+When  the owner presses its close button "Fechar"
+Then  the popover closes
+And   the address no longer holds appointment
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-165
+Given today is 2026-11-27 and "studio-ana" has an appointment on 2026-12-01
+When  the owner opens /agenda?appointment=<its id>
+Then  the agenda shows the period holding 2026-12-01 with that appointment's popover open
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-166
+Given the owner is on a narrow screen on /agenda?view=day&date=2026-12-01, and 2026-12-02 has an appointment while 2026-12-03 has none
+When  the page renders
+Then  a strip shows the days 29 to 5 with 1 highlighted
+And   the day 2 carries a dot and the day 3 does not
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-167
+Given the owner is on a narrow screen on /agenda?view=day&date=2026-12-01
+When  they select the day 2 in the strip
+Then  the day view of 2026-12-02 is shown
+And   the address holds date=2026-12-02
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-168
+Given the owner is on a narrow screen
+When  they open /agenda?view=week&date=2026-12-01
+Then  the day view of 2026-12-01 is shown
+And   no "Semana" / "Dia" switch is shown
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-169
+Given 2026-12-01 has 3 appointments and the owner is on a narrow screen
+When  they open /agenda?view=day&date=2026-12-01
+Then  the heading is followed by "3 agendamentos" (agenda.dayCount)
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-170
+Given today is 2026-11-27 and the clock reads 10:12
+When  the owner opens /agenda?view=week&date=2026-11-27
+Then  a line in the column of 2026-11-27 marks 10:12 and is labelled "10:12"
+And   no other column has that line
+```
+
+```gherkin
+# §9 Q23 (decided)
+AC-0014-171
+Given the owner is on a narrow screen on /agenda
+When  the page renders
+Then  a floating button named "Novo agendamento" (agenda.new) is shown
+And   pressing it opens the dialog
+```
+
+```gherkin
+# §9 Q22 (decided)
+AC-0014-103
+Given the day 2026-12-01 has appointments only at 06:30 and 14:00
+When  the owner opens /agenda?view=day&date=2026-12-01
+Then  the grid is scrolled so the 06:00 hour is at the top
+```
+
+### Provisional criteria
+
+None: every §9 question is decided (v0.26).
+
 ### Withdrawn criteria
 
 Withdrawn IDs are never reused.
 
+- AC-0014-86 ("Voltar para a agenda" on the appointment screen): withdrawn in v0.19. The appointment screen became a
+  popover (§9 Q23); closing it is AC-0014-164.
+- AC-0014-87 (the API sets the end from the service's duration): withdrawn in v0.19. The professional sends the end
+  (R5, §9 Q23 (b)); the dialog's filling-in is AC-0014-71, AC-0014-153.
 - AC-0014-104 (SPEC-0010 R9's check passes with appointments): withdrawn in v0.2. It held in only one
   implementation order, so it was not a fixed behavior. Appointments join SPEC-0010's R1 and R7 under SPEC-0010 §2's
   rule, as §2 Dependencies says (§9 Q19).
@@ -1553,3 +1904,25 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.2 | 2026-11-27 | Spec review fixes, all required changes applied; `status` stays Draft. SPEC-0010 removed from `depends_on`; §2 states that appointments join SPEC-0010's R1 and R7 under SPEC-0010 §2's rule; AC-0014-104 withdrawn (§9 Q19). §2 commits to re-verifying with real appointments the criteria deferred to the first scheduling spec (AC-0004-15, -33, -71; AC-0005-15, -55, -58, -84, -99, -101, -111, -114) and SPEC-0001's AC-0001-34, -57, -58 (AC-0014-123 to -134). R6, R11, R12 marked `assumption`. 4.1 step 6 defines an empty half-hour (`assumption`, Q14); 4.1 step 7 and §8 give the empty state its own "Novo agendamento" button; 4.3 step 1, §7 and AC-0014-80: the duration shown is `endsAt` − `startsAt`; §7: extra create keys (`endsAt`, `status`, `source`) are ignored, as in the client and service create requests; §8: `common.save` / `common.cancel` for [Salvar] / Cancelar and the period-heading rule with en-US and cross-year forms. §9: Q1 and Q12 Blocks extended, Q12 names its conflict with RN-25 and RFC §4.2; Q3, Q4, Q7, Q9, Q14 Blocks completed; §10 preamble sets a test clock. AC-0014-21 split (AC-0014-105, -106); AC-0014-36, -46, -64 corrected; AC-0014-105 to -122 added (tenant context, suspended tenant, non-member, picker and Salvar UI states, empty Data, "Arquivado" badge); provisional AC-0014-135 (Q12), -136 (Q4), -137 (Q3, Q4), -138 (Q14). Pending on the owner: §9 Q1 (time zone) and Q2 (slice order), both blocking, and Q12 (RN-25 / RFC §4.2 conflict); no §9 question is decided |
 | 0.3 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the view page of a record with history shows "Excluir" disabled (§2, AC-0014-123, -124, -125, -127). `status` stays Draft |
 | 0.4 | 2026-12-14 | Spec review fixes 2–4 applied; `status` stays Draft. AC-0014-123, -124, -125, -127 and the §2 bullets rewritten to the SPEC-0017 R4 behavior ("Excluir" shown disabled with the hint) in place of the contradicting notes. AC-0014-139 added: AC-0017-09 re-verified with a real linked appointment (SPEC-0017 §11 deferred check); §2 lists it; SPEC-0017 added to `depends_on`. AC-0014-140 added for `appointmentTo.invalid`. Still pending on the owner: §9 Q1, Q2 and Q12 |
+| 0.5 | 2026-12-14 | Owner decisions (Joao Izidoro, 2026-12-14): §9 Q1 device time zone, Q2 slice order confirmed, Q12 no confirmation dialog on create. R10, §2 and 4.2 updated; AC-0014-90 to -93 and AC-0014-135 moved from provisional to "Criteria from decided questions". `status` stays Draft |
+| 0.6 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q3, a professional-created appointment starts as `scheduled` (waiting for confirmation); `confirmed` stays a valid status; choosing the initial status in settings is post-MVP. R7, §2 out of scope, §7 contract and data notes, AC-0014-94 and AC-0014-137 updated and moved to "Criteria from decided questions". `status` stays Draft |
+| 0.7 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q4 decided as proposed. AC-0014-87, AC-0014-88, AC-0014-89, AC-0014-136 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.8 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q5 decided as proposed. AC-0014-95, AC-0014-96 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.9 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q6 decided as proposed. `status` stays Draft |
+| 0.10 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q7 decided as proposed. AC-0014-97 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.11 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q8 decided as proposed. AC-0014-98 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.12 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q9 decided as proposed. AC-0014-99 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.13 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q10 decided as proposed. AC-0014-100 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.14 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q11 decided as proposed. `status` stays Draft |
+| 0.15 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q13 decided as proposed. `status` stays Draft |
+| 0.16 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q14 decided as proposed. AC-0014-101, AC-0014-138 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.17 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q15 decided as proposed. AC-0014-102 moved to "Criteria from decided questions". `status` stays Draft |
+| 0.18 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q16, the Figma file is the design base; frame ids recorded. New §9 Q23 names the conflicts between the Figma "calendar flow" and this spec (dialog form, end time, notes, month view, button labels, pending style). `status` stays Draft |
+| 0.19 | 2026-12-14 | Revised to the Figma "calendar flow" (owner decisions §9 Q16 and Q23, Joao Izidoro, 2026-12-14). The new appointment form is a dialog over the agenda and the appointment screen a details popover (`appointment=<id>` in the address); no `/agenda/new` or `/agenda/<id>` pages. The professional sets the end: filled in from the service's duration, editable, later than the start and at most 24 hours after it (R5, supersedes Q4). Optional notes, at most 2000 characters, encrypted at rest, returned only on a read (R17, supersedes Q13). The dialog names the appointment in the way by service and time before sending (R18); 409 bodies unchanged. Preview block, narrow week strip with dots and day count, floating "Novo agendamento", current-time line, Figma empty and error cards, week heading "6 – 12 de dezembro de 2026", time ranges "10:00 – 11:00", labels "Início", "Fim", "Observações", "Agendar", "Voltar". No month view (own spec). §1, §2, R2, R5, R9, R15, R17, R18, §4, §6, §7, §8 updated. AC-0014-46, -47, -53, -57, -61, -62, -71 to -85, -88, -89, -92, -101, -111 to -113, -121, -122, -135 to -137 rewritten; AC-0014-86 and -87 withdrawn; AC-0014-141 to -171 added. `status` stays Draft |
+| 0.20 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q17, a manual appointment outside availability is not refused; a dialog warns and the professional confirms; blocked times stay refused. Recorded for the availability spec in §2 and R16. `status` stays Draft |
+| 0.21 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q18 decided as proposed. `status` stays Draft |
+| 0.22 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q19 decided as proposed. `status` stays Draft |
+| 0.23 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q20 decided as proposed. `status` stays Draft |
+| 0.24 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q21 decided as proposed. `status` stays Draft |
+| 0.25 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q21 revised, the 24/12-hour time format is a user setting (requirement), built in SPEC-0011; until set, times follow the interface language. 4.1 step 5 and §2 Dependencies updated. `status` stays Draft |
+| 0.26 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q22 decided as proposed. AC-0014-103 moved to "Criteria from decided questions". `status` stays Draft |
