@@ -7,6 +7,7 @@ const tenantsRoot = 'tenants';
 const formsRoot = 'forms';
 const clientsRoot = 'clients';
 const servicesRoot = 'services';
+const appointmentsRoot = 'appointments';
 // a document area, not a collection: `/legal/versions` (SPEC-0013 §7)
 const legalRoot = 'legal';
 
@@ -28,6 +29,9 @@ export const routesV1 = {
   },
   services: {
     root: servicesRoot,
+  },
+  appointments: {
+    root: appointmentsRoot,
   },
   legal: {
     root: legalRoot,

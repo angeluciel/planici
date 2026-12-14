@@ -17,7 +17,7 @@ import { UpdateFormHandler } from './commands/update-form/update-form.handler.js
 import { UpdateFormHttpController } from './commands/update-form/update-form.http.controller.js';
 import { DrizzleFormRecordStore } from './infrastructure/persistence/form-record.drizzle.store.js';
 import { DrizzleFormRepository } from './infrastructure/persistence/form.drizzle.repository.js';
-import { ZeroRecordHistoryReader } from './infrastructure/adapters/zero-record-history.reader.js';
+import { AppointmentRecordHistoryReader } from './infrastructure/adapters/appointment-record-history.reader.js';
 import { FIELD_VALUE_CIPHER } from './ports/field-value.cipher.js';
 import { FORM_RECORD_STORE } from './ports/form-record-store.js';
 import { FORM_REPOSITORY } from './ports/form-repository.js';
@@ -83,7 +83,10 @@ export class FormsModule {
         ...queryHandlers,
         { provide: FORM_REPOSITORY, useClass: DrizzleFormRepository },
         { provide: FORM_RECORD_STORE, useClass: DrizzleFormRecordStore },
-        { provide: RECORD_HISTORY_READER, useClass: ZeroRecordHistoryReader },
+        {
+          provide: RECORD_HISTORY_READER,
+          useClass: AppointmentRecordHistoryReader,
+        },
         {
           provide: SYSTEM_FIELD_PRESENCE,
           useClass: options.systemFieldPresence,

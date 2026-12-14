@@ -18,7 +18,7 @@ import { ReactivateServiceHttpController } from './commands/reactivate-service/r
 import { UpdateServiceHandler } from './commands/update-service/update-service.handler.js';
 import { UpdateServiceHttpController } from './commands/update-service/update-service.http.controller.js';
 import { DrizzleServiceRepository } from './infrastructure/persistence/service.drizzle.repository.js';
-import { ZeroServiceHistoryReader } from './infrastructure/zero-service-history.reader.js';
+import { AppointmentServiceHistoryReader } from './infrastructure/appointment-service-history.reader.js';
 import { SERVICE_CURSOR_KEY } from './ports/service-cursor-key.js';
 import { SERVICE_HISTORY_READER } from './ports/service-history.reader.js';
 import { SERVICE_REPOSITORY } from './ports/service.repository.js';
@@ -75,7 +75,10 @@ const httpControllers = [
     ...queryHandlers,
     ServicePresenter,
     { provide: SERVICE_REPOSITORY, useClass: DrizzleServiceRepository },
-    { provide: SERVICE_HISTORY_READER, useClass: ZeroServiceHistoryReader },
+    {
+      provide: SERVICE_HISTORY_READER,
+      useClass: AppointmentServiceHistoryReader,
+    },
     {
       provide: SERVICE_CURSOR_KEY,
       inject: [ConfigService],
