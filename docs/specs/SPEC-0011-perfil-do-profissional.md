@@ -3,7 +3,7 @@ id: SPEC-0011
 title: Perfil do profissional
 status: Draft # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.2
+version: 0.3
 owner: Joao Izidoro
 satisfies: [RF-04, RN-01, RNF-15, RNF-16]
 depends_on: [SPEC-0008, SPEC-0009]
@@ -53,7 +53,8 @@ data beyond the e-mail are left to other specs or decisions (§2, §9 Q1–Q3).
 - Changing the e-mail of an account that has no password (Google-only) in the MVP (§9 Q4).
 - Account deletion and data export: RNF-13 and RNF-14 are Pós-MVP; in the MVP they go through the DPO channel (RFC
   §6.2, "Direitos do Titular").
-- Interface preferences: the theme stays as SPEC-0008 decided it.
+- Interface preferences other than the time format: the theme stays as SPEC-0008 decided it. The time format is in
+  scope (§9 Q19).
 - An audit log of profile changes (RNF-11): the future audit spec (§9 Q12).
 - A notice to the old address after an e-mail change (§9 Q6).
 - Where signed-in visits to `/` and to the sign-in pages land (§9 Q11).
@@ -370,6 +371,7 @@ unchanged.
 | 16 | Contract placement. | Paths next to the existing `GET /auth/me`: `PATCH /auth/me` (update), `POST /auth/me/email/code` (request), `POST /auth/me/email` (confirm). The alternative is a `/users/me` resource. A save always sends all three personal fields, as organization rename sends its name. There are no partial updates and no revision check, because one person edits a profile (R6). Final paths in `/plan`. | R6 |
 | 17 | The access token carries the e-mail it was issued with, so after a change it holds the old one until the next renewal. | Accept. Nothing in the API reads it for a decision today (checked 2026-11-27); `/plan` confirms nothing starts to. | No |
 | 18 | R8's wait between two codes: per address or per account, and shared with registration codes for the same address? The RFC states no wait. As built, registration's 60-second wait counts per address, whoever asks, and only among registration codes (verified 2026-11-27). | Per address, as in registration: once an e-mail change code goes to an address, no account gets another one sent there for 60 seconds (AC-0011-63), and a request for a different address needs no wait (AC-0011-40). Separate from registration's wait: neither kind of code holds the other back (AC-0011-64), so registration is unchanged. The alternatives are a per-account wait (a user could not quickly fix a typo in the new address) or one wait shared by both kinds of code (registration would then refuse a request it accepts today). | R8, AC-0011-35, AC-0011-40, AC-0011-56, AC-0011-63, AC-0011-64, AC-0011-79 |
+| 19 | **Owner requirement (Joao Izidoro, 2026-12-14, from SPEC-0014 §9 Q21):** the user chooses the time format, 24-hour or 12-hour, in their settings. Unset, times follow the interface language (24-hour in pt-BR, 12-hour in en-US). Where on the profile screen, its copy, storage and contract are not yet specified. | Add it to this spec's rules, behavior, contract and criteria when this spec is next revised; SPEC-0014 reads the setting and falls back to the language meanwhile. | Yes: §2, §4, §7, §8, §10 |
 
 ## 10. Acceptance criteria
 
@@ -1116,3 +1118,4 @@ Evidence gathered 2026-11-27 while drafting and reviewing. It describes the code
 | --- | --- | --- |
 | 0.1 | 2026-11-27 | Draft. As built the same day: the API reads the signed-in user but cannot change it; the profile page is a placeholder that no link reaches, because its folder `%40me` registers only the encoded address `/{lang}/%40me` (route table and Next.js 16.3.4 matcher checked; no live server run); a password reset gives a Google-only account a password; organization rename exists in the API with no screen; the registration code e-mail is always English. |
 | 0.2 | 2026-11-27 | Spec review required changes applied; still Draft, nothing approved. §9: Blocks filled for Q3, Q5 to Q10, Q15, Q16; Q1 states the photo spec is MVP (RFC §2.7, §7 M2); Q4 notes it rests on SPEC-0012 Q6(a); Q6 counts the code e-mail as "verificação de e-mail" (R13); Q7 (b) asks whether wrong current passwords extend the sign-in lockout, which SPEC-0012 leaves unchanged (R9); Q10 keeps only the address behavior, its technical evidence moved to §11 notes; new Q18 on the code wait. §3: R1 cites RN-02; R5, R8, R10, R12, R13 marked `assumption`; R3 traces RNF-15; R8 makes the 60-second wait per address and separate from registration's (as registration's own wait is per address; least new behavior); R11 says a code works once. §2: registration maximums in scope (Q9); the signed-in password change bullet now matches SPEC-0012. §7: `hasPassword` only on the Profile, the session `user` unchanged (fewer responses change); the request carries an optional `locale`, as SPEC-0012 does (Q15). §8: `emails.email-change-code.subject`; `email.taken` at confirmation is a toast (no address field on the code step). §10: AC-0011-07 picks the not-found page (the sign-in redirect covers only `/@me`); AC-0011-18, -21, -23, -40, -42, -44, -46 amended; new AC-0011-63 to -79; RNF-16 added to `satisfies` (AC-0011-74). Pending on the owner: every §9 question, Q1 to Q4 blocking scope, including new Q18 and the extended Q7. |
+| 0.3 | 2026-12-14 | Owner requirement recorded from SPEC-0014 §9 Q21: the 24/12-hour time format is a user setting in this spec (§2, §9 Q19); not yet specified. Still Draft |
