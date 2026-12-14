@@ -25,7 +25,7 @@ import {
 	useWatch,
 } from "react-hook-form";
 import { z } from "zod";
-import { useToast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/feedback/toast";
 import { type LeaveGuard, useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useRouter } from "@/i18n/navigation";
 import type { ApiFailure } from "@/lib/api/client";

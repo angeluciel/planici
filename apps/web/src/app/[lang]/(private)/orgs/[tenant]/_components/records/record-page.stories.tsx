@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { Tag, tagVariants } from "@/components/ui/tag";
+import { Tag, tagVariants } from "@/components/ui/display/tag";
 import preview from "../../../../../../../../.storybook/preview";
 import {
 	FieldRow,

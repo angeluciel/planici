@@ -4,11 +4,11 @@ import type { ClientSummary } from "@planici/schemas";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { MouseEvent, ReactNode, Ref } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tag } from "@/components/ui/tag";
+import { Tag } from "@/components/ui/display/tag";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { maskPhone } from "../../_components/records/masks";
+import { PhoneText } from "../../_components/list/phone-text";
 
 export type ClientRow = Pick<
 	ClientSummary,
@@ -253,17 +253,5 @@ function ClientTableRow({
 				<div className="flex justify-end">{menu}</div>
 			</td>
 		</tr>
-	);
-}
-
-// The phone, masked, or "—" announced as "Sem telefone" (R1, R10).
-export function PhoneText({ phone }: Readonly<{ phone: string | null }>) {
-	const t = useTranslations("clients.list");
-	if (phone) return <>{maskPhone(phone)}</>;
-	return (
-		<>
-			<span aria-hidden="true">—</span>
-			<span className="sr-only">{t("noPhone")}</span>
-		</>
 	);
 }

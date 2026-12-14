@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/actions/button";
+import { Dialog } from "@/components/ui/overlays/dialog";
 import type { LeaveGuard } from "@/hooks/use-leave-guard";
 
 // In-app leave prompt (owner, 2026-11-11): never window.confirm.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import preview from "../../../.storybook/preview";
+import preview from "../../../../.storybook/preview";
 import { Picker } from "./picker";
 import { SearchField } from "./search-field";
 import { SegmentedControl } from "./segmented-control";

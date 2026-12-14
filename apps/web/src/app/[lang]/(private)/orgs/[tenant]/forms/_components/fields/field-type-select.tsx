@@ -6,7 +6,7 @@ import {
 	type FieldType,
 } from "@planici/schemas";
 import { useTranslations } from "next-intl";
-import { Select } from "@/components/ui/select";
+import { Select } from "@/components/ui/inputs/select";
 
 // Custom rows offer the custom types. System rows are locked to their own
 // type, which may be a system-only one (duration, money).

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Tag, tagVariants } from "@/components/ui/tag";
+import { Tag, tagVariants } from "@/components/ui/display/tag";
 import { Link } from "@/i18n/navigation";
 
 // The tags beside a record's name (SPEC-0017 R2): its template, the version it

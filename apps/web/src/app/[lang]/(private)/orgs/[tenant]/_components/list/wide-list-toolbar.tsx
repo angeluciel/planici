@@ -1,34 +1,38 @@
 "use client";
 
-import type { ClientStatusFilter } from "@planici/schemas";
+import type { ClientStatusFilter, ServiceStatusFilter } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { SearchField } from "@/components/ui/search-field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SearchField } from "@/components/ui/inputs/search-field";
+import { SegmentedControl } from "@/components/ui/inputs/segmented-control";
 import { cn } from "@/lib/utils";
+
+type StatusFilter = ClientStatusFilter & ServiceStatusFilter;
 
 const STATUSES = [
 	"active",
 	"inactive",
 	"all",
-] as const satisfies readonly ClientStatusFilter[];
+] as const satisfies readonly StatusFilter[];
 const HINT_DELAY_MS = 300;
 
-// Search and status of the wide list (SPEC-0018 R6), two items of the page's row of controls.
-export function ClientsToolbar({
+// Search and status of the wide lists (SPEC-0016 R6, SPEC-0018 R6).
+export function WideListToolbar({
+	namespace,
 	input,
 	onInput,
 	shortInput,
 	status,
 	onStatus,
 }: Readonly<{
+	namespace: "clients" | "services";
 	input: string;
 	onInput: (value: string) => void;
 	shortInput: boolean;
-	status: ClientStatusFilter;
-	onStatus: (value: ClientStatusFilter) => void;
+	status: StatusFilter;
+	onStatus: (value: StatusFilter) => void;
 }>) {
-	const t = useTranslations("clients.list");
+	const t = useTranslations(`${namespace}.list`);
 	const [showHint, setShowHint] = useState(false);
 
 	useEffect(() => {

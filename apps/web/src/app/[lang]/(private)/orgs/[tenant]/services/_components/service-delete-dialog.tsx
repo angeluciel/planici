@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { SpinnerIcon } from "../../forms/_components/spinner-icon";
+import { Button } from "@/components/ui/actions/button";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import { Input } from "@/components/ui/inputs/input";
+import { Dialog } from "@/components/ui/overlays/dialog";
 
 // The typed-name dialog of a permanent delete (SPEC-0005 R8); the server checks
 // the name again. [Excluir] stays disabled until the typed name matches.

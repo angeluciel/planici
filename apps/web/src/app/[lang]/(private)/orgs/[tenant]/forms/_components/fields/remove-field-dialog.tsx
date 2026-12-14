@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/actions/button";
+import { Dialog } from "@/components/ui/overlays/dialog";
 
 // Asked only for a field with answers (§4.5 step 3); a field without answers
 // is removed from the draft at once. The Apply dialog decides what happens to

@@ -18,7 +18,7 @@ import { act, type RenderResult, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/ui/feedback/toast";
 import { createQueryClient } from "@/lib/query/query-provider";
 import {
 	FORM_ID,

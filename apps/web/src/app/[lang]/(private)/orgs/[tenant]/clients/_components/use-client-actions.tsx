@@ -3,16 +3,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/actions/button";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import { useToast } from "@/components/ui/feedback/toast";
+import { Input } from "@/components/ui/inputs/input";
+import { Dialog } from "@/components/ui/overlays/dialog";
 import {
 	deleteClient,
 	inactivateClient,
 	reactivateClient,
 } from "@/lib/api/clients";
-import { SpinnerIcon } from "../../forms/_components/spinner-icon";
 
 export type ClientTarget = {
 	id: string;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/actions/button";
 
 // WCAG AA for normal text.
 const MIN_CONTRAST = 4.5;

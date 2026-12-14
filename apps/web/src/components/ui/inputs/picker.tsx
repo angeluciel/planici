@@ -7,7 +7,7 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-} from "./dropdown";
+} from "../overlays/dropdown";
 
 // Filter or sort of a list: a button that shows the current choice and opens
 // the others. `label` says what is being chosen; only assistive tech gets it.

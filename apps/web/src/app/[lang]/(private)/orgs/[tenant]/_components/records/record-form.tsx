@@ -2,8 +2,8 @@
 
 import { ADDRESS_PARTS, type AddressPart, type Field } from "@planici/schemas";
 import { useTranslations } from "next-intl";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
 import { LeaveDialog } from "../../forms/_components/leave-dialog";
 import { FieldInputRow } from "./field-rows/field-input-row";
 import { FieldRow, FieldRows } from "./field-rows/field-row";

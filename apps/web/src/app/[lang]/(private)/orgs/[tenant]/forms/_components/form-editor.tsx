@@ -15,10 +15,11 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { type FieldPath, useWatch } from "react-hook-form";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import { useToast } from "@/components/ui/feedback/toast";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { ApiFailure } from "@/lib/api/client";
 import {
@@ -45,7 +46,6 @@ import { fieldErrorPath, fieldErrorTarget } from "./fields/field-error-target";
 import { FieldList, type FieldReveal } from "./fields/field-list";
 import { LeaveDialog } from "./leave-dialog";
 import { PublishDialog } from "./publish-dialog";
-import { SpinnerIcon } from "./spinner-icon";
 import { useFormDraft } from "./use-form-draft";
 
 type Origin = "clients" | "services";

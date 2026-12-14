@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { SpinnerIcon } from "../../forms/_components/spinner-icon";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
 
 // Below the rows (SPEC-0006 §4.5): loading, a failed page with retry, or the
 // closing block. The polite live region announces each page after the first.

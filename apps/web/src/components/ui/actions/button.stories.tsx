@@ -1,6 +1,6 @@
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { fn } from "storybook/test";
-import preview from "../../../.storybook/preview";
+import preview from "../../../../.storybook/preview";
 import { Button, buttonVariants } from "./button";
 
 const meta = preview.meta({

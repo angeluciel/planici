@@ -16,9 +16,9 @@ import {
 	type Resolver,
 	useForm,
 } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/actions/button";
+import { useToast } from "@/components/ui/feedback/toast";
+import { Textarea } from "@/components/ui/inputs/textarea";
 import {
 	formatDateInput,
 	formatTimeInput,

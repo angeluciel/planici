@@ -1,6 +1,6 @@
 import { type ComponentProps, useState } from "react";
 import { fn } from "storybook/test";
-import { Tag, tagVariants } from "@/components/ui/tag";
+import { Tag, tagVariants } from "@/components/ui/display/tag";
 import preview from "../../../../../../../../.storybook/preview";
 import { RecordHeader, RecordHeading } from "./record-header";
 import { RecordFormActions, RecordViewActions } from "./record-header-actions";

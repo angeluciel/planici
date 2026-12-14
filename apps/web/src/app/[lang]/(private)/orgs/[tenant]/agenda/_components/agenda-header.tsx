@@ -2,8 +2,8 @@
 
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Button } from "@/components/ui/actions/button";
+import { SegmentedControl } from "@/components/ui/inputs/segmented-control";
 import type { AgendaView } from "@/lib/agenda/period";
 
 const ICON_BUTTON =

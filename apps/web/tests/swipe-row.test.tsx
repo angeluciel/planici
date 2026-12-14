@@ -24,7 +24,11 @@ import {
 	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { decideSnap, SwipeRow, SwipeRowGroup } from "@/components/ui/swipe-row";
+import {
+	decideSnap,
+	SwipeRow,
+	SwipeRowGroup,
+} from "@/components/ui/display/swipe-row";
 import { dragEnd, draggables } from "./swipe-row-stub";
 
 vi.mock("motion/react", async () =>

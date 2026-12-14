@@ -4,7 +4,7 @@ import { Field as BaseField } from "@base-ui/react/field";
 import type { FieldType } from "@planici/schemas";
 import { type ReactNode, useId } from "react";
 import { tv } from "tailwind-variants";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { FIELD_ICONS } from "./field-icons";
 
 // One field of a record (SPEC-0017 R6): icon, label, then the value or the

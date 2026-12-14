@@ -3,8 +3,8 @@
 import { ClientConsentCreateSchema } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Alert } from "@/components/ui/feedback/alert";
+import { Checkbox } from "@/components/ui/inputs/checkbox";
 import { getConsentText } from "@/lib/api/clients";
 import type { ExtraFields } from "../../_components/records/use-record-form";
 

@@ -18,7 +18,7 @@ import {
 	stepperSteps,
 } from "@/app/[lang]/(auth)/register/_lib/register-flow";
 import { Logo } from "@/components/logo";
-import { Alert } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/feedback/alert";
 import type { ApiFailure } from "@/lib/api/client";
 import { requestEmailCode } from "@/lib/api/email-verification";
 import { fetchLegalVersions } from "@/lib/api/legal";

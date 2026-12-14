@@ -101,7 +101,7 @@ import {
 } from "react";
 import { expect, vi } from "vitest";
 import { AgendaPage } from "@/app/[lang]/(private)/orgs/[tenant]/agenda/_components/agenda-page";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/ui/feedback/toast";
 import { createQueryClient } from "@/lib/query/query-provider";
 import { clientRow } from "./clients-harness";
 import { calls, on, type Reply, routeState, TENANT } from "./forms-harness";

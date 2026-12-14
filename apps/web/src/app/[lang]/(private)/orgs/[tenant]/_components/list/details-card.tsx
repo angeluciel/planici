@@ -1,29 +1,51 @@
 "use client";
 
+import type { ClientSummary, ServiceSummary } from "@planici/schemas";
 import { FileTextIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId } from "react";
-import { ButtonLink } from "@/components/ui/button-link";
-import { Tag } from "@/components/ui/tag";
-import { type ClientRow, PhoneText } from "./clients-table";
+import { ButtonLink } from "@/components/ui/actions/button-link";
+import { Tag } from "@/components/ui/display/tag";
+import { formatDuration } from "@/lib/services/duration";
+import { formatPrice } from "@/lib/services/price";
+import { PhoneText } from "./phone-text";
 
-// The selected client, beside the table (SPEC-0018 R5). It shows no
-// custom-field value, only how many more fields the client's page has. It is
-// narrower in a container under 60rem, beside the table.
-export function ClientDetailsCard({
-	client,
-	href,
-	editHref,
-	menu,
-	onClose,
-}: Readonly<{
-	client: ClientRow & { formVersion: number; customFieldCount: number };
+type CommonFields =
+	| "name"
+	| "formName"
+	| "formVersion"
+	| "customFieldCount"
+	| "status";
+type DetailsCardProps = {
 	href: string;
 	editHref: string;
 	menu: ReactNode;
 	onClose: () => void;
-}>) {
-	const t = useTranslations("clients");
+} & (
+	| {
+			namespace: "clients";
+			record: Pick<ClientSummary, CommonFields | "email" | "phone">;
+	  }
+	| {
+			namespace: "services";
+			record: Pick<
+				ServiceSummary,
+				CommonFields | "durationMinutes" | "priceCents"
+			>;
+	  }
+);
+
+// Selected-record details for SPEC-0016 R5 and SPEC-0018 R5.
+// Custom-field values stay on the record page; only their count appears here.
+export function DetailsCard({
+	namespace,
+	record,
+	href,
+	editHref,
+	menu,
+	onClose,
+}: Readonly<DetailsCardProps>) {
+	const t = useTranslations(namespace);
 	const titleId = useId();
 
 	return (
@@ -38,15 +60,15 @@ export function ClientDetailsCard({
 							id={titleId}
 							className="break-words font-heading-sm text-text-bold"
 						>
-							{client.name}
+							{record.name}
 						</h2>
 						<p className="font-body-sm text-text-secondary">
 							{t("card.version", {
-								form: client.formName,
-								version: client.formVersion,
+								form: record.formName,
+								version: record.formVersion,
 							})}
 						</p>
-						{client.status === "inactive" && (
+						{record.status === "inactive" && (
 							<span className="mt-1">
 								<Tag>{t("list.inactiveBadge")}</Tag>
 							</span>
@@ -62,20 +84,31 @@ export function ClientDetailsCard({
 					</button>
 				</header>
 
-				<dl className="flex flex-col gap-3">
-					<Fact label={t("list.column.email")}>{client.email}</Fact>
-					<Fact label={t("list.column.phone")}>
-						<PhoneText phone={client.phone} />
-					</Fact>
-				</dl>
+				{namespace === "clients" ? (
+					<dl className="flex flex-col gap-3">
+						<Fact label={t("list.column.email")}>{record.email}</Fact>
+						<Fact label={t("list.column.phone")}>
+							<PhoneText phone={record.phone} />
+						</Fact>
+					</dl>
+				) : (
+					<dl className="grid grid-cols-2 gap-3 @max-[60rem]:grid-cols-[auto_1fr]">
+						<Fact label={t("list.column.duration")}>
+							{formatDuration(record.durationMinutes)}
+						</Fact>
+						<Fact label={t("list.column.price")}>
+							{formatPrice(record.priceCents)}
+						</Fact>
+					</dl>
+				)}
 
-				{client.customFieldCount > 0 && (
+				{record.customFieldCount > 0 && (
 					<p className="flex items-start gap-2 font-body-sm text-text-secondary">
 						<FileTextIcon
 							aria-hidden="true"
 							className="mt-0.5 size-4 shrink-0 text-icon-subtle"
 						/>
-						{t("card.moreFields", { count: client.customFieldCount })}
+						{t("card.moreFields", { count: record.customFieldCount })}
 					</p>
 				)}
 			</div>
