@@ -63,6 +63,8 @@ export default defineConfig({
 					include: ["tests/**/*.test.{ts,tsx}"],
 					setupFiles: ["./tests/setup.ts"],
 					clearMocks: true,
+					// SPEC-0014 R10: the agenda reads and writes times in the device's zone.
+					env: { TZ: "America/Sao_Paulo" },
 					// next-intl imports `next/server` without an extension; inlining lets the real
 					// middleware and navigation load in tests (SPEC-0013 legal-proxy.test.ts).
 					server: { deps: { inline: ["next-intl"] } },

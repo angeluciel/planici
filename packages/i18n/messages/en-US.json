@@ -303,7 +303,8 @@
 		"client": {
 			"not-found": "Client not found.",
 			"has-history": "Clients with history cannot be deleted.",
-			"status-unchanged": "This client's status has already been changed."
+			"status-unchanged": "This client's status has already been changed.",
+			"inactive": "This client is inactive. Choose another."
 		},
 		"clientSearch": {
 			"min": "Type at least 2 characters to search."
@@ -317,7 +318,8 @@
 		"service": {
 			"not-found": "Service not found.",
 			"has-history": "Services already in use cannot be deleted.",
-			"status-unchanged": "This service's status has already changed."
+			"status-unchanged": "This service's status has already changed.",
+			"inactive": "This service is archived. Choose another."
 		},
 		"serviceName": {
 			"required": "Enter the service name.",
@@ -351,6 +353,51 @@
 		},
 		"cursor": {
 			"invalid": "Reload the list."
+		},
+		"appointmentClient": {
+			"required": "Choose a client.",
+			"invalid": "Invalid client."
+		},
+		"appointmentService": {
+			"required": "Choose a service.",
+			"invalid": "Invalid service."
+		},
+		"appointmentStart": {
+			"required": "Enter the date and start time.",
+			"invalid": "Invalid date or start time."
+		},
+		"appointmentEnd": {
+			"required": "Enter the end time.",
+			"invalid": "Invalid end time.",
+			"sameAsStart": "The end must differ from the start."
+		},
+		"appointmentDuration": {
+			"invalid": "The appointment must end after it starts and last at most 24 hours."
+		},
+		"appointmentNotes": {
+			"invalid": "Use at most 2000 characters."
+		},
+		"appointmentDate": {
+			"required": "Enter the date."
+		},
+		"appointmentTime": {
+			"required": "Enter the start time."
+		},
+		"appointment": {
+			"conflictWith": "Time taken: {service}, {start} – {end}.",
+			"conflict": "This time overlaps another appointment.",
+			"not-found": "Appointment not found."
+		},
+		"appointmentFrom": {
+			"required": "Invalid period.",
+			"invalid": "Invalid period."
+		},
+		"appointmentTo": {
+			"required": "Invalid period.",
+			"invalid": "Invalid period."
+		},
+		"appointmentRange": {
+			"invalid": "Invalid period."
 		}
 	},
 	"auth": {
@@ -1027,6 +1074,93 @@
 				"dark": "Dark",
 				"light": "Light"
 			}
+		}
+	},
+	"agenda": {
+		"title": "Schedule",
+		"new": "New appointment",
+		"view": {
+			"day": "Day",
+			"week": "Week"
+		},
+		"nav": {
+			"today": "Today",
+			"previousDay": "Previous day",
+			"nextDay": "Next day",
+			"previousWeek": "Previous week",
+			"nextWeek": "Next week"
+		},
+		"now": "Now, {time}",
+		"dayCount": "{count, plural, one {# appointment} other {# appointments}}",
+		"strip": {
+			"day": "{date}",
+			"withAppointments": "{date}, has appointments"
+		},
+		"loading": "Loading schedule…",
+		"empty": {
+			"day": "No appointments on this day",
+			"week": "No appointments this week",
+			"hint": "Select a free time to book."
+		},
+		"error": "Couldn't load the schedule.",
+		"retry": "Try again",
+		"block": {
+			"label": "{start} – {end}, {service}, {client}"
+		},
+		"slot": {
+			"new": "New appointment at {time}"
+		}
+	},
+	"appointments": {
+		"new": {
+			"title": "New appointment"
+		},
+		"form": {
+			"client": "Client",
+			"clientPlaceholder": "Search client",
+			"service": "Service",
+			"servicePlaceholder": "Choose service",
+			"date": "Date",
+			"start": "Start",
+			"end": "End",
+			"notes": "Notes",
+			"notesPlaceholder": "Optional",
+			"endNextDay": "(next day)",
+			"submit": "Book",
+			"saving": "Booking…",
+			"searchHint": "Type at least 2 characters to search.",
+			"clients": {
+				"loading": "Loading clients…",
+				"error": "Couldn't load clients.",
+				"empty": "No active clients. Add a client to book.",
+				"create": "Add client",
+				"noResults": "No clients found for “{q}”."
+			},
+			"services": {
+				"loading": "Loading services…",
+				"error": "Couldn't load services.",
+				"empty": "No active services. Add a service to book.",
+				"create": "Add service",
+				"noResults": "No services found for “{q}”."
+			}
+		},
+		"toast": {
+			"created": "Appointment created"
+		},
+		"create": {
+			"error": "Couldn't create the appointment."
+		},
+		"status": {
+			"scheduled": "Scheduled",
+			"confirmed": "Confirmed"
+		},
+		"view": {
+			"loading": "Loading appointment…",
+			"error": "Couldn't load the appointment.",
+			"date": "Date",
+			"time": "Time",
+			"client": "Client",
+			"notes": "Notes"
 		}
 	}
 }

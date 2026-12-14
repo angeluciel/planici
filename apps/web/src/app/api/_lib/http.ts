@@ -133,7 +133,14 @@ type ApiOptions = {
 	body?: unknown;
 	token?: string;
 	// first path segment of a route
-	resource?: "auth" | "tenants" | "forms" | "clients" | "services" | "legal";
+	resource?:
+		| "auth"
+		| "tenants"
+		| "forms"
+		| "clients"
+		| "services"
+		| "appointments"
+		| "legal";
 	// sent as x-tenant-id
 	tenantId?: string;
 };

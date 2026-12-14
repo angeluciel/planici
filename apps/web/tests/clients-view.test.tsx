@@ -181,7 +181,7 @@ describe("Delete dialog", () => {
 		expect(post("delete")).toHaveLength(1);
 	});
 
-	it("AC-0004-71 (partly) closes the dialog and reloads, offering Inativar and Excluir disabled with the hint, after 409 client.has-history", async () => {
+	it("AC-0004-71 / AC-0014-124 (partly) closes the dialog and reloads, offering Inativar and Excluir disabled with the hint, after 409 client.has-history", async () => {
 		const box = { current: client({ hasHistory: false }) };
 		await openView(box);
 		on("POST", `${clientPath()}/delete`, {
@@ -210,7 +210,7 @@ describe("Delete dialog", () => {
 });
 
 describe("Delete offer", () => {
-	it("AC-0004-33 (partly) offers Inativar, and Excluir disabled with the hint, when the client has history", async () => {
+	it("AC-0004-33 / AC-0014-123 (partly) offers Inativar, and Excluir disabled with the hint, when the client has history", async () => {
 		await openView({ current: client({ hasHistory: true }) });
 
 		await openRecordMenu("clients");

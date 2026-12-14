@@ -547,7 +547,7 @@ describe("Swipe actions", () => {
 		expect(screen.getByText("Botox")).toBeTruthy();
 	});
 
-	it("AC-0005-99 (partly) opens no dialog and sends no request for 'Excluir' on a service with history: the row snaps closed and the toast offers 'Arquivar'", async () => {
+	it("AC-0005-99 / AC-0014-128 (partly) opens no dialog and sends no request for 'Excluir' on a service with history: the row snaps closed and the toast offers 'Arquivar'", async () => {
 		const b = backend(
 			[inEsteticos("Facial"), inDermatologia("Peeling", { hasHistory: true })],
 			[ESTETICOS_T, DERMATOLOGIA_T],
@@ -586,7 +586,7 @@ describe("Swipe actions", () => {
 		expect(screen.getByText("Facial")).toBeTruthy();
 	});
 
-	it("AC-0005-101 (partly) closes the dialog and the row, and offers 'Arquivar' in the toast, after a 409 service.has-history", async () => {
+	it("AC-0005-101 / AC-0014-129 (partly) closes the dialog and the row, and offers 'Arquivar' in the toast, after a 409 service.has-history", async () => {
 		const b = backend(
 			[inEsteticos("Facial"), inEsteticos("Botox")],
 			[ESTETICOS_T],
@@ -645,7 +645,7 @@ describe("Swipe actions", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
-	it("AC-0005-114 (partly) opens no dialog and sends no request for 'Excluir' on an archived service with history: the row snaps closed and the toast has no action", async () => {
+	it("AC-0005-114 / AC-0014-131 (partly) opens no dialog and sends no request for 'Excluir' on an archived service with history: the row snaps closed and the toast has no action", async () => {
 		const b = backend(
 			[
 				inEsteticos("Facial"),

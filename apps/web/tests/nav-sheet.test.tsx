@@ -2,6 +2,7 @@
 // sidebar on wide ones (network faked by shell-harness).
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { routeState } from "./forms-harness";
 import {
 	ANA_ID,
 	findHeader,
@@ -80,7 +81,7 @@ describe("navigation sheet", () => {
 		const accounts = within(dialog).getByRole("region", { name: "Contas" });
 		const names = (group: HTMLElement) =>
 			within(group)
-				.getAllByRole("button")
+				.queryAllByRole("button")
 				.concat(within(group).queryAllByRole("link"))
 				.map((el) => el.textContent?.trim());
 		expect(names(agenda)).toEqual(["Agenda Rápida"]);
@@ -184,7 +185,10 @@ describe("navigation sheet", () => {
 				!el.hasAttribute("disabled") &&
 				!el.closest('[aria-hidden="true"]'),
 		);
-		expect(first).toBe(within(dialog).getByRole("link", { name: "Clientes" }));
+		// "Agenda Rápida" became a link with SPEC-0014 (AC-0014-102), so it is now the first control
+		expect(first).toBe(
+			within(dialog).getByRole("link", { name: "Agenda Rápida" }),
+		);
 
 		const guard = Array.from(
 			document.querySelectorAll<HTMLElement>("[data-base-ui-focus-guard]"),
@@ -227,13 +231,73 @@ describe("navigation sheet", () => {
 			["Agenda Rápida", "Clientes"].includes(el.textContent?.trim() ?? ""),
 		);
 		expect(firstEntry?.textContent?.trim()).toBe("Agenda Rápida");
+		// SPEC-0014 R15: "Agenda Rápida" becomes a link once /agenda exists, so the
+		// first entry may be a button (before) or a link (after).
 		expect(
-			within(aside)
-				.getAllByRole("button")
-				.find((b) => b.textContent?.trim()),
-		).toBe(within(aside).getByRole("button", { name: "Agenda Rápida" }));
+			[
+				...within(aside).getAllByRole("button"),
+				...within(aside).queryAllByRole("link"),
+			]
+				.sort((a, b) =>
+					a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+						? -1
+						: 1,
+				)
+				.find((el) => el.textContent?.trim()),
+		).toBe(
+			within(aside).queryByRole("link", { name: "Agenda Rápida" }) ??
+				within(aside).getByRole("button", { name: "Agenda Rápida" }),
+		);
 		expect(within(aside).queryByText("LB")).toBeNull();
 		expect(within(aside).queryByText("user name")).toBeNull();
 		expect(within(aside).queryByText("ver perfil")).toBeNull();
+	});
+
+	it('AC-0014-102 wide: "Agenda Rápida" is a link to the agenda of the organization', async () => {
+		renderShell({ width: WIDE });
+		await findHeader();
+
+		const nav = await screen.findByRole("navigation", {
+			name: "Menu principal",
+		});
+
+		expect(
+			within(nav)
+				.getByRole("link", { name: "Agenda Rápida" })
+				.getAttribute("href"),
+		).toBe(`/orgs/${ANA_ID}/agenda`);
+	});
+
+	it('AC-0014-102 narrow: choosing "Agenda Rápida" in the sheet goes to the agenda and closes the sheet', async () => {
+		renderShell({ width: NARROW });
+		await findHeader();
+		press(menuButton());
+		const dialog = await screen.findByRole("dialog", { name: "Menu" });
+
+		const agenda = within(dialog).getByRole("link", { name: "Agenda Rápida" });
+		expect(agenda.getAttribute("href")).toBe(`/orgs/${ANA_ID}/agenda`);
+		press(agenda);
+
+		await waitFor(() => expect(sheetOrNull()).toBeNull());
+	});
+
+	it('AC-0014-102 the "Agenda Rápida" entry is marked as the current page on /agenda', async () => {
+		renderShell({ width: NARROW });
+		await findHeader();
+		// the sheet reads the address when it opens
+		routeState.pathname = `/orgs/${ANA_ID}/agenda`;
+		press(menuButton());
+		const dialog = await screen.findByRole("dialog", { name: "Menu" });
+
+		expect(
+			within(dialog)
+				.getByRole("link", { name: "Agenda Rápida" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+		expect(
+			within(dialog)
+				.getByRole("link", { name: "Clientes" })
+				.getAttribute("aria-current"),
+		).toBeNull();
 	});
 });

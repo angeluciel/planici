@@ -196,7 +196,7 @@ describe("Delete dialog", () => {
 		expect(navigatedTo().join(" ")).not.toContain("/orgs/");
 	});
 
-	it("AC-0005-84 (partly) closes the dialog and reloads, offering 'Arquivar' and 'Excluir' disabled with the hint, after 409 service.has-history", async () => {
+	it("AC-0005-84 / AC-0014-127 (partly) closes the dialog and reloads, offering 'Arquivar' and 'Excluir' disabled with the hint, after 409 service.has-history", async () => {
 		const box = { current: service({ hasHistory: false }) };
 		await openView(box);
 		on("POST", `${servicePath()}/delete`, {
@@ -226,7 +226,7 @@ describe("Delete dialog", () => {
 });
 
 describe("Delete offer", () => {
-	it("AC-0005-55 (partly) offers 'Arquivar', and 'Excluir' disabled with the hint, when the service has history", async () => {
+	it("AC-0005-55 / AC-0014-125 (partly) offers 'Arquivar', and 'Excluir' disabled with the hint, when the service has history", async () => {
 		await openView({ current: service({ hasHistory: true }) });
 
 		await openRecordMenu("services");
@@ -267,7 +267,7 @@ describe("Header actions", () => {
 		).toBeTruthy();
 	});
 
-	it("AC-0017-09 with history 'Excluir' is disabled and described by the hint", async () => {
+	it("AC-0017-09 / AC-0014-139 with history 'Excluir' is disabled and described by the hint", async () => {
 		await openView({ current: service({ hasHistory: true }) });
 
 		await openRecordMenu("services");

@@ -13,7 +13,10 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 const groups = [
-	{ label: "Agenda", items: [{ label: "Agenda Rápida", icon: Calendar1Icon }] },
+	{
+		label: "Agenda",
+		items: [{ label: "Agenda Rápida", icon: Calendar1Icon, path: "agenda" }],
+	},
 	{
 		label: "Trabalho",
 		items: [
