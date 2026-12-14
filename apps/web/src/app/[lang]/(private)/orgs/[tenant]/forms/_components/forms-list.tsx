@@ -6,12 +6,17 @@ import { EllipsisVerticalIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Menu, MenuItem } from "@/components/ui/menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
+import { useToast } from "@/components/ui/feedback/toast";
+import { Checkbox } from "@/components/ui/inputs/checkbox";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import { Link } from "@/i18n/navigation";
 import { archiveForm, listForms, unarchiveForm } from "@/lib/api/forms";
 import { cn } from "@/lib/utils";
@@ -269,31 +274,36 @@ function TypeGroup({
 
 								{/* above the link's overlay, so the menu gets the click */}
 								<div className="relative z-10">
-									<Menu
-										label={t("list.actionsFor", { name: form.name })}
-										trigger={
-											<EllipsisVerticalIcon
-												aria-hidden="true"
-												className="size-4"
-											/>
-										}
-									>
-										{archived ? (
-											<MenuItem
-												disabled={unarchiving.has(form.id)}
-												onSelect={() => onUnarchive(form)}
-											>
-												{t("actions.unarchive")}
-											</MenuItem>
-										) : (
-											<MenuItem onSelect={() => onArchive(form)}>
-												{t("actions.archive")}
-											</MenuItem>
-										)}
-										<MenuItem onSelect={() => onDelete(form)}>
-											{t("actions.delete")}
-										</MenuItem>
-									</Menu>
+									<DropdownMenu>
+										<DropdownMenuTrigger
+											variant="ghost"
+											iconOnly
+											icon={
+												<EllipsisVerticalIcon
+													aria-hidden="true"
+													className="size-4"
+												/>
+											}
+											label={t("list.actionsFor", { name: form.name })}
+										/>
+										<DropdownMenuContent align="end">
+											{archived ? (
+												<DropdownMenuItem
+													disabled={unarchiving.has(form.id)}
+													onClick={() => onUnarchive(form)}
+												>
+													{t("actions.unarchive")}
+												</DropdownMenuItem>
+											) : (
+												<DropdownMenuItem onClick={() => onArchive(form)}>
+													{t("actions.archive")}
+												</DropdownMenuItem>
+											)}
+											<DropdownMenuItem onClick={() => onDelete(form)}>
+												{t("actions.delete")}
+											</DropdownMenuItem>
+										</DropdownMenuContent>
+									</DropdownMenu>
 								</div>
 							</li>
 						);

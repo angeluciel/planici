@@ -2,10 +2,15 @@
 
 import { EllipsisVerticalIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { ButtonLink } from "@/components/ui/button-link";
-import { Menu, MenuItem } from "@/components/ui/menu";
-import { SpinnerIcon } from "../../forms/_components/spinner-icon";
+import { Button } from "@/components/ui/actions/button";
+import { ButtonLink } from "@/components/ui/actions/button-link";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import { useLayout } from "../list/use-layout";
 
 type Entity = "clients" | "services";
@@ -95,25 +100,33 @@ export function RecordViewActions({
 			<ButtonLink href={editHref} variant="primary" text={t("form.edit")} />
 			{/* on narrow screens the icon itself lines up with the page's edge */}
 			<div className="max-md:-mr-2.5">
-				<Menu
-					label={t("actions.menu")}
-					trigger={
-						<EllipsisVerticalIcon aria-hidden="true" className="size-4" />
-					}
-				>
-					{narrow && (
-						<MenuItem disabled={busy !== undefined} onSelect={onStatusChange}>
-							{statusLabel}
-						</MenuItem>
-					)}
-					<MenuItem
-						disabled={busy !== undefined || hasHistory}
-						description={hasHistory ? t("delete.hasHistory") : undefined}
-						onSelect={onDelete}
-					>
-						{t("delete.action")}
-					</MenuItem>
-				</Menu>
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						variant="ghost"
+						iconOnly
+						icon={
+							<EllipsisVerticalIcon aria-hidden="true" className="size-4" />
+						}
+						label={t("actions.menu")}
+					/>
+					<DropdownMenuContent align="end">
+						{narrow && (
+							<DropdownMenuItem
+								disabled={busy !== undefined}
+								onClick={onStatusChange}
+							>
+								{statusLabel}
+							</DropdownMenuItem>
+						)}
+						<DropdownMenuItem
+							disabled={busy !== undefined || hasHistory}
+							description={hasHistory ? t("delete.hasHistory") : undefined}
+							onClick={onDelete}
+						>
+							{t("delete.action")}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
 			</div>
 		</>
 	);

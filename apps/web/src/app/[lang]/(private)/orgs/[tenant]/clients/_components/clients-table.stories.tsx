@@ -1,8 +1,13 @@
 import { EllipsisVerticalIcon } from "lucide-react";
 import { useState } from "react";
-import { Menu, MenuItem } from "@/components/ui/menu";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import preview from "../../../../../../../../.storybook/preview";
-import { ClientDetailsCard } from "./client-details-card";
+import { DetailsCard } from "../../_components/list/details-card";
 import { CLIENTS, LONG_NAME_CLIENT } from "./client-fixtures";
 import { ClientsTable, ClientsTableSkeleton } from "./clients-table";
 
@@ -15,13 +20,20 @@ const meta = preview.meta({
 		onSelect: () => undefined,
 		hrefFor: (id) => `/orgs/exemplo/clients/${id}`,
 		menuFor: () => (
-			<Menu
-				label="Mais ações"
-				trigger={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
-			>
-				<MenuItem onSelect={() => undefined}>Inativar</MenuItem>
-				<MenuItem onSelect={() => undefined}>Excluir</MenuItem>
-			</Menu>
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					variant="ghost"
+					iconOnly
+					icon={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
+					label="Mais ações"
+				/>
+				<DropdownMenuContent align="end">
+					<DropdownMenuItem onClick={() => undefined}>
+						Inativar
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => undefined}>Excluir</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		),
 	},
 	argTypes: {
@@ -67,8 +79,9 @@ export const BesideCard = meta.story({
 						<ClientsTable {...args} />
 					</div>
 					{selected && (
-						<ClientDetailsCard
-							client={{ ...selected, formVersion: 2, customFieldCount: 9 }}
+						<DetailsCard
+							namespace="clients"
+							record={{ ...selected, formVersion: 2, customFieldCount: 9 }}
 							href="/orgs/exemplo/clients/c1"
 							editHref="/orgs/exemplo/clients/c1/edit"
 							menu={args.menuFor(selected)}
@@ -93,8 +106,9 @@ export const BesideCardWide = meta.story({
 						<ClientsTable {...args} />
 					</div>
 					{selected && (
-						<ClientDetailsCard
-							client={{ ...selected, formVersion: 2, customFieldCount: 9 }}
+						<DetailsCard
+							namespace="clients"
+							record={{ ...selected, formVersion: 2, customFieldCount: 9 }}
 							href="/orgs/exemplo/clients/c1"
 							editHref="/orgs/exemplo/clients/c1/edit"
 							menu={args.menuFor(selected)}

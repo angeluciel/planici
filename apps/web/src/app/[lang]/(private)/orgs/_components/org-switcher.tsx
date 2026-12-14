@@ -1,11 +1,22 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import type { Tenant } from "@planici/schemas";
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState } from "react";
-import { useToast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/feedback/toast";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuLinkItem,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { isSignedOut } from "@/lib/api/signed-out";
 import { listTenants, selectTenant } from "@/lib/api/tenants";
@@ -42,9 +53,6 @@ function Initial({
 		</span>
 	);
 }
-
-const ITEM =
-	"flex min-h-9 cursor-pointer items-center gap-2 px-3 py-2 font-body-sm text-text-primary outline-none data-disabled:cursor-not-allowed data-disabled:text-text-disabled data-highlighted:bg-surface-hovered";
 
 // The open organization in the header (SPEC-0008 §4.2): its initial and name
 // lead to the organization list; the chevrons open a menu to switch.
@@ -93,7 +101,7 @@ export function OrgSwitcher() {
 					{active.name}
 				</span>
 			</Link>
-			<Menu.Root
+			<DropdownMenu
 				open={open}
 				onOpenChange={(next) => {
 					// while a switch is pending the menu does not open (P-8)
@@ -101,45 +109,31 @@ export function OrgSwitcher() {
 					setOpen(next);
 				}}
 			>
-				<Menu.Trigger
-					aria-label={t("tenants.list.switch")}
+				<DropdownMenuTrigger
+					variant="ghost"
+					iconOnly
+					icon={<ChevronsUpDownIcon aria-hidden="true" className="size-4" />}
+					label={t("tenants.list.switch")}
 					aria-disabled={switching ? "true" : undefined}
 					aria-busy={switching ? "true" : undefined}
-					className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-r-md border-l border-border text-icon-subtle hover:bg-surface-raised-hovered focus-visible:outline-2 focus-visible:outline-border-focused aria-disabled:cursor-wait aria-disabled:text-icon-disabled data-popup-open:bg-surface-raised-pressed"
-				>
-					<ChevronsUpDownIcon aria-hidden="true" className="size-4" />
-				</Menu.Trigger>
-				<Menu.Portal>
-					<Menu.Positioner
-						side="bottom"
-						align="start"
-						sideOffset={4}
-						className="z-50"
-					>
-						<Menu.Popup className="flex max-h-[min(var(--available-height),28rem)] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-md bg-surface-overlay py-1 text-text-primary shadow-overlay focus:outline-none">
-							<Menu.Group>
-								<Menu.GroupLabel className="px-3 pt-2 pb-1 font-body-xs text-text-secondary">
-									{t("shell.org.menuTitle")}
-								</Menu.GroupLabel>
-								<OrgList
-									activeId={active.id}
-									onChoose={choose}
-									onSignedOut={toSignIn}
-								/>
-							</Menu.Group>
-							<Menu.Separator className="my-1 h-px bg-border" />
-							<Menu.LinkItem
-								closeOnClick
-								render={<Link href="/create-tenant" />}
-								className={ITEM}
-							>
-								<PlusIcon aria-hidden="true" className="size-4 text-icon" />
-								{t("tenants.list.create")}
-							</Menu.LinkItem>
-						</Menu.Popup>
-					</Menu.Positioner>
-				</Menu.Portal>
-			</Menu.Root>
+					className="rounded-none rounded-r-md border-l border-border px-0 text-icon-subtle hover:bg-surface-raised-hovered aria-disabled:cursor-wait aria-disabled:text-icon-disabled data-popup-open:bg-surface-raised-pressed"
+				/>
+				<DropdownMenuContent className="max-h-[min(var(--available-height),28rem)] w-[min(20rem,calc(100vw-2rem))]">
+					<DropdownMenuGroup>
+						<DropdownMenuLabel>{t("shell.org.menuTitle")}</DropdownMenuLabel>
+						<OrgList
+							activeId={active.id}
+							onChoose={choose}
+							onSignedOut={toSignIn}
+						/>
+					</DropdownMenuGroup>
+					<DropdownMenuSeparator />
+					<DropdownMenuLinkItem render={<Link href="/create-tenant" />}>
+						<PlusIcon aria-hidden="true" className="size-4 text-icon" />
+						{t("tenants.list.create")}
+					</DropdownMenuLinkItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }
@@ -186,7 +180,7 @@ function OrgList({
 
 	if (state.kind === "loading")
 		return (
-			<output className="block px-3 py-2 font-body-sm text-text-secondary">
+			<output className="block px-1.5 py-1 font-body-sm text-text-secondary">
 				{t("loading")}
 			</output>
 		);
@@ -194,28 +188,26 @@ function OrgList({
 	if (state.kind === "error")
 		return (
 			<>
-				<p className="px-3 py-2 font-body-sm text-text-status-danger">
+				<p className="px-1.5 py-1 font-body-sm text-text-status-danger">
 					{message(state.error)}
 				</p>
-				<Menu.Item
+				<DropdownMenuItem
 					closeOnClick={false}
 					onClick={() => setAttempt((n) => n + 1)}
-					className={ITEM}
 				>
 					{t("retry")}
-				</Menu.Item>
+				</DropdownMenuItem>
 			</>
 		);
 
 	return (
-		<Menu.RadioGroup value={activeId} onValueChange={onChoose}>
+		<DropdownMenuRadioGroup value={activeId} onValueChange={onChoose}>
 			{state.tenants.map((tenant) => (
-				<Menu.RadioItem
+				<DropdownMenuRadioItem
 					key={tenant.id}
 					value={tenant.id}
 					disabled={tenant.status !== "active"}
 					closeOnClick
-					className={ITEM}
 				>
 					<Initial name={tenant.name} className="size-5 font-body-xs" />
 					<span className="min-w-0 flex-1 truncate">{tenant.name}</span>
@@ -224,11 +216,8 @@ function OrgList({
 							{t("statuses.suspended")}
 						</span>
 					)}
-					<Menu.RadioItemIndicator className="shrink-0 text-icon-brand">
-						<CheckIcon aria-hidden="true" className="size-4" />
-					</Menu.RadioItemIndicator>
-				</Menu.RadioItem>
+				</DropdownMenuRadioItem>
 			))}
-		</Menu.RadioGroup>
+		</DropdownMenuRadioGroup>
 	);
 }

@@ -1,8 +1,13 @@
 import { EllipsisVerticalIcon } from "lucide-react";
 import { useState } from "react";
-import { Menu, MenuItem } from "@/components/ui/menu";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/overlays/dropdown";
 import preview from "../../../../../../../../.storybook/preview";
-import { ServiceDetailsCard } from "./service-details-card";
+import { DetailsCard } from "../../_components/list/details-card";
 import {
 	ARCHIVED_SERVICE,
 	LONG_NAME_SERVICE,
@@ -21,13 +26,20 @@ const meta = preview.meta({
 		onSelect: () => undefined,
 		hrefFor: (id) => `/orgs/exemplo/services/${id}`,
 		menuFor: () => (
-			<Menu
-				label="Mais ações"
-				trigger={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
-			>
-				<MenuItem onSelect={() => undefined}>Arquivar</MenuItem>
-				<MenuItem onSelect={() => undefined}>Excluir</MenuItem>
-			</Menu>
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					variant="ghost"
+					iconOnly
+					icon={<EllipsisVerticalIcon aria-hidden="true" className="size-4" />}
+					label="Mais ações"
+				/>
+				<DropdownMenuContent align="end">
+					<DropdownMenuItem onClick={() => undefined}>
+						Arquivar
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => undefined}>Excluir</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		),
 	},
 	argTypes: {
@@ -78,8 +90,9 @@ export const BesideCard = meta.story({
 						<ServicesTable {...args} />
 					</div>
 					{selected && (
-						<ServiceDetailsCard
-							service={{ ...selected, formVersion: 1, customFieldCount: 5 }}
+						<DetailsCard
+							namespace="services"
+							record={{ ...selected, formVersion: 1, customFieldCount: 5 }}
 							href="/orgs/exemplo/services/s5"
 							editHref="/orgs/exemplo/services/s5/edit"
 							menu={args.menuFor(selected)}
