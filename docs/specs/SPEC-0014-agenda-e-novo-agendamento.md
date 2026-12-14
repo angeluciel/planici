@@ -1,9 +1,9 @@
 ---
 id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
-status: Draft # Draft | Review | Approved | Implemented | Superseded
+status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.27
+version: 0.28
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -2001,3 +2001,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.25 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q21 revised, the 24/12-hour time format is a user setting (requirement), built in SPEC-0011; until set, times follow the interface language. 4.1 step 5 and §2 Dependencies updated. `status` stays Draft |
 | 0.26 | 2026-12-14 | Owner decision (Joao Izidoro, 2026-12-14): §9 Q22 decided as proposed. AC-0014-103 moved to "Criteria from decided questions". `status` stays Draft |
 | 0.27 | 2026-12-14 | Spec re-check suggestions applied (owner, 2026-12-14); `status` stays Draft. AC-0014-107, -108 send a valid end too. R18, 4.2 steps 8 and 12: the web conflict check covers the time from start to end, including the next day after midnight. §9 Q12 text names [Agendar] and 4.2 steps 10 and 11. §5 splits reading an appointment by a non-member (`tenant.not-found`) from naming another tenant's appointment (`appointment.not-found`) and defines the "Other tenant" column. AC-0014-172 to -179 added (409 fallback message, conflict after midnight, 31-day range accepted, en-US 12-hour default, Data set to today, empty notes stored as null, popover closed by Escape and by selecting outside) |
+| 0.28 | 2026-12-14 | 0.28 — approved by Joao Izidoro, 2026-12-14 |
