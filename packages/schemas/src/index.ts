@@ -1,3 +1,4 @@
+export * from "./appointments/index.js";
 export * from "./auth/errors.js";
 export * from "./auth/login.js";
 export * from "./auth/register.js";
