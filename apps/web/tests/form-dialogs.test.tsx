@@ -283,7 +283,7 @@ describe("Archive and delete dialogs", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
-	it("AC-0001-57 offers only 'Arquivar o modelo' and Cancelar when some record has history", async () => {
+	it("AC-0001-57 / AC-0014-133 offers only 'Arquivar o modelo' and Cancelar when some record has history", async () => {
 		await openEditor({ recordCount: 3, recordsWithHistory: 1 });
 
 		fireEvent.click(button(t("actions.delete")));

@@ -1,0 +1,1055 @@
+// SPEC-0014 W-adialog: the new appointment dialog (4.2). AC-0014-61 to -79, -92,
+// -101, -111 to -121, -135, -152 to -163, -172, -173 and -176. The page runs with
+// the real appointments client, the real pickers over the existing client and
+// service lists, and the real pt-BR messages; the BFF is faked by agenda-harness
+// (whose header states the DOM contract: role names, "Data" typed as dd/mm/aaaa,
+// times as HH:mm).
+//
+// Approximation (jsdom does not truncate): AC-0014-162 "Observações holds the
+// first 2000 characters" is checked as the textarea's maxLength of 2000, which a
+// browser enforces while typing, and by a 2000-character text being kept whole.
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	ANA_PRADO,
+	address,
+	appt,
+	type Backend,
+	BIA,
+	backend,
+	blockNamed,
+	callsTo,
+	choose,
+	column,
+	createCalls,
+	DAVI,
+	disabled,
+	field,
+	fillDialog,
+	heading,
+	listedRangeCovering,
+	never,
+	newDialog,
+	openNewDialog,
+	openPicker,
+	openPickerWithOptions,
+	options,
+	optionTexts,
+	picker,
+	plain,
+	press,
+	pressEscape,
+	renderAgenda,
+	resetAgenda,
+	resetApi,
+	restoreBrowserZone,
+	restoreScreen,
+	retryButton,
+	SESSAO,
+	serveAgenda,
+	serviceRow,
+	setBrowserZone,
+	setClock,
+	setScreen,
+	settle,
+	stubFetch,
+	submitButton,
+	typeInto,
+} from "./agenda-harness";
+
+vi.mock("axios", async (importOriginal) => {
+	const mod = await importOriginal<typeof import("axios")>();
+	const forms = await import("./forms-harness");
+	forms.installAxiosAdapter(mod.default, mod.AxiosError);
+	return mod;
+});
+vi.mock("@/i18n/navigation", async () =>
+	(await import("./agenda-harness")).agendaI18nNavigation(),
+);
+vi.mock("next/navigation", async () =>
+	(await import("./agenda-harness")).agendaNextNavigation(),
+);
+
+beforeEach(() => {
+	resetApi();
+	stubFetch();
+	setClock();
+	setScreen("wide");
+});
+afterEach(() => {
+	resetAgenda();
+	restoreScreen();
+	restoreBrowserZone();
+});
+
+const DAY = "view=day&date=2026-12-01";
+const WEEK = "view=week&date=2026-12-01";
+const LONGA = serviceRow("Sessão longa", {
+	durationMinutes: 180,
+	priceCents: 40000,
+});
+
+/** A backend with fresh copies of the usual people and service, so a test may flip their status. */
+function tenant(over: Partial<Backend> = {}) {
+	const bia = { ...BIA };
+	const sessao = { ...SESSAO };
+	const b = backend({
+		clients: [bia, { ...ANA_PRADO }, { ...DAVI }],
+		services: [sessao, { ...LONGA }],
+		...over,
+	});
+	return { b, bia, sessao };
+}
+
+/** Serves `b`, renders /agenda?<search> and opens the dialog with "Novo agendamento". */
+async function openDialog(b: Backend, search = DAY) {
+	serveAgenda(b);
+	renderAgenda({ search });
+	return openNewDialog();
+}
+
+const FILLED = {
+	client: "Bia Lima",
+	service: "Sessão individual",
+	date: "01/12/2026",
+	start: "10:00",
+	end: "11:00",
+};
+
+const fieldValues = (dialog: HTMLElement) => ({
+	client: picker(dialog, "Cliente").value,
+	service: picker(dialog, "Serviço").value,
+	date: field(dialog, "Data").value,
+	start: field(dialog, "Início").value,
+	end: field(dialog, "Fim").value,
+	notes: field(dialog, "Observações").value,
+});
+
+const toast = (text: string) => screen.findByText(text);
+const bodyOf = (n = 0) =>
+	createCalls()[n]?.body as Record<string, unknown> | undefined;
+
+describe("opening the dialog (4.2 step 1)", () => {
+	it("AC-0014-61 'Novo agendamento' opens the dialog with Data of the shown day, Início and Fim empty, and the address unchanged", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		expect(field(dialog, "Data").value).toBe("01/12/2026");
+		expect(field(dialog, "Início").value).toBe("");
+		expect(field(dialog, "Fim").value).toBe("");
+		expect(address().get("view")).toBe("day");
+		expect(address().get("date")).toBe("2026-12-01");
+		expect(address().has("appointment")).toBe(false);
+		// the agenda is still there behind it
+		expect(screen.getByTestId("agenda-scroll")).toBeTruthy();
+	});
+
+	it("AC-0014-61 the dialog has the fields Cliente, Serviço, Data, Início, Fim and Observações, and the buttons Agendar, Voltar and Fechar", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		expect(picker(dialog, "Cliente").placeholder).toBe("Buscar cliente");
+		expect(picker(dialog, "Serviço").placeholder).toBe("Escolher serviço");
+		expect(field(dialog, "Observações").placeholder).toBe("Opcional");
+		for (const name of ["Agendar", "Voltar", "Fechar"]) {
+			expect(within(dialog).getByRole("button", { name })).toBeTruthy();
+		}
+	});
+
+	it("AC-0014-62 in the week view of 2026-12-10, with today outside it, Data is the week's Sunday, 06/12/2026", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b, "view=week&date=2026-12-10");
+
+		expect(field(dialog, "Data").value).toBe("06/12/2026");
+	});
+
+	it("AC-0014-176 in the week view of the week that holds today (a Tuesday), Data is today", async () => {
+		setClock("2026-12-01T12:00:00-03:00");
+		const { b } = tenant();
+		const dialog = await openDialog(b, WEEK);
+
+		expect(field(dialog, "Data").value).toBe("01/12/2026");
+	});
+
+	it("AC-0014-101 selecting the empty half-hour at 14:30 opens the dialog with Data 01/12/2026 and Início 14:30", async () => {
+		const { b } = tenant();
+		serveAgenda(b);
+		renderAgenda({ search: DAY });
+
+		press(
+			await screen.findByRole("button", { name: "Novo agendamento às 14:30" }),
+		);
+
+		const dialog = await newDialog();
+		expect(field(dialog, "Data").value).toBe("01/12/2026");
+		expect(field(dialog, "Início").value).toBe("14:30");
+		expect(address().get("date")).toBe("2026-12-01");
+	});
+});
+
+describe("the client picker (4.2 step 2, 9)", () => {
+	it("AC-0014-63 lists the active clients by name with their e-mail, and not the inactive one", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		await openPickerWithOptions(dialog, "Cliente");
+
+		const [first, second] = options();
+		expect(options()).toHaveLength(2);
+		expect(plain(first?.textContent)).toContain("Ana Prado");
+		expect(plain(first?.textContent)).toContain("ana.prado@example.com");
+		expect(plain(second?.textContent)).toContain("Bia Lima");
+		expect(plain(second?.textContent)).toContain("bia@example.com");
+		expect(screen.queryByText(/Davi Melo/)).toBeNull();
+		expect(callsTo("GET", "/api/clients")[0]?.query.get("status")).toBe(
+			"active",
+		);
+	});
+
+	it("AC-0014-64 typing 'bi' lists 'Bia Lima' and not 'Ana Prado'", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await openPickerWithOptions(dialog, "Cliente");
+
+		typeInto(picker(dialog, "Cliente"), "bi");
+
+		await waitFor(() => {
+			expect(options()).toHaveLength(1);
+			expect(plain(options()[0]?.textContent)).toContain("Bia Lima");
+		});
+		expect(screen.queryByText(/Ana Prado/)).toBeNull();
+		expect(
+			callsTo("GET", "/api/clients").some((c) => c.query.get("q") === "bi"),
+		).toBe(true);
+	});
+
+	it("AC-0014-65 typing 'b' shows 'Digite ao menos 2 caracteres para buscar.' and sends no search", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await openPickerWithOptions(dialog, "Cliente");
+
+		typeInto(picker(dialog, "Cliente"), "b");
+		await settle();
+
+		expect(
+			await screen.findByText("Digite ao menos 2 caracteres para buscar."),
+		).toBeTruthy();
+		expect(
+			callsTo("GET", "/api/clients").some(
+				(c) => (c.query.get("q") ?? "").length === 1,
+			),
+		).toBe(false);
+	});
+
+	it("AC-0014-119 typing 'zz' shows 'Nenhum cliente encontrado para “zz”.' and lists no client", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await openPickerWithOptions(dialog, "Cliente");
+
+		typeInto(picker(dialog, "Cliente"), "zz");
+
+		expect(
+			await screen.findByText("Nenhum cliente encontrado para “zz”."),
+		).toBeTruthy();
+		expect(options()).toHaveLength(0);
+	});
+
+	it("AC-0014-67 with no active client the picker says so and links to /clients", async () => {
+		const { b } = tenant({ clients: [{ ...DAVI }] });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Cliente"));
+
+		expect(
+			await screen.findByText(
+				"Nenhum cliente ativo. Cadastre um cliente para agendar.",
+			),
+		).toBeTruthy();
+		const link = screen.getByRole("link", { name: "Cadastrar cliente" });
+		expect(link.getAttribute("href")).toMatch(/\/clients$/);
+	});
+
+	it("AC-0014-69 while the clients load the picker shows 'Carregando clientes…'", async () => {
+		const { b } = tenant({ clientsList: "never" });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Cliente"));
+
+		expect(await screen.findByText("Carregando clientes…")).toBeTruthy();
+	});
+
+	it("AC-0014-70 when loading the clients fails the picker says so and offers 'Tentar novamente'", async () => {
+		const { b } = tenant({ clientsList: 500 });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Cliente"));
+
+		expect(
+			await screen.findByText("Não foi possível carregar os clientes."),
+		).toBeTruthy();
+		expect(await retryButton()).toBeTruthy();
+	});
+
+	it("AC-0014-116 'Tentar novamente' in the picker lists the clients once loading works, and the error is gone", async () => {
+		const { b } = tenant({ clientsList: 500 });
+		const dialog = await openDialog(b);
+		openPicker(picker(dialog, "Cliente"));
+		await screen.findByText("Não foi possível carregar os clientes.");
+
+		b.clientsList = "ok";
+		press(await retryButton());
+
+		await waitFor(() => {
+			const bia = options().find((o) =>
+				plain(o.textContent).includes("Bia Lima"),
+			);
+			expect(plain(bia?.textContent)).toContain("bia@example.com");
+		});
+		expect(
+			screen.queryByText("Não foi possível carregar os clientes."),
+		).toBeNull();
+	});
+});
+
+describe("the service picker (4.2 step 3, 9)", () => {
+	it("AC-0014-66 lists the active services with their duration and price, and not the archived one", async () => {
+		const { b } = tenant({
+			services: [
+				serviceRow("Sessão individual", {
+					durationMinutes: 90,
+					priceCents: 15000,
+				}),
+				serviceRow("Avaliação antiga", { status: "inactive" }),
+			],
+		});
+		const dialog = await openDialog(b);
+
+		await openPickerWithOptions(dialog, "Serviço");
+
+		expect(options()).toHaveLength(1);
+		const text = plain(options()[0]?.textContent);
+		expect(text).toContain("Sessão individual");
+		expect(text).toContain("1h 30min");
+		expect(text).toContain("R$ 150,00");
+		expect(screen.queryByText(/Avaliação antiga/)).toBeNull();
+		expect(callsTo("GET", "/api/services")[0]?.query.get("status")).toBe(
+			"active",
+		);
+	});
+
+	it("AC-0014-118 typing 'dren' lists 'Drenagem linfática' and not 'Sessão individual'", async () => {
+		const { b } = tenant({
+			services: [
+				serviceRow("Sessão individual"),
+				serviceRow("Drenagem linfática"),
+			],
+		});
+		const dialog = await openDialog(b);
+		await openPickerWithOptions(dialog, "Serviço");
+
+		typeInto(picker(dialog, "Serviço"), "dren");
+
+		await waitFor(() => {
+			expect(options()).toHaveLength(1);
+			expect(plain(options()[0]?.textContent)).toContain("Drenagem linfática");
+		});
+		expect(screen.queryByText(/Sessão individual/)).toBeNull();
+	});
+
+	it("AC-0014-120 typing 'zz' shows 'Nenhum serviço encontrado para “zz”.' and lists no service", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await openPickerWithOptions(dialog, "Serviço");
+
+		typeInto(picker(dialog, "Serviço"), "zz");
+
+		expect(
+			await screen.findByText("Nenhum serviço encontrado para “zz”."),
+		).toBeTruthy();
+		expect(options()).toHaveLength(0);
+	});
+
+	it("AC-0014-68 with no active service the picker says so and links to /services", async () => {
+		const { b } = tenant({ services: [] });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Serviço"));
+
+		expect(
+			await screen.findByText(
+				"Nenhum serviço ativo. Cadastre um serviço para agendar.",
+			),
+		).toBeTruthy();
+		const link = screen.getByRole("link", { name: "Cadastrar serviço" });
+		expect(link.getAttribute("href")).toMatch(/\/services$/);
+	});
+
+	it("AC-0014-114 while the services load the picker shows 'Carregando serviços…'", async () => {
+		const { b } = tenant({ servicesList: "never" });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Serviço"));
+
+		expect(await screen.findByText("Carregando serviços…")).toBeTruthy();
+	});
+
+	it("AC-0014-115 when loading the services fails the picker says so and offers 'Tentar novamente'", async () => {
+		const { b } = tenant({ servicesList: 500 });
+		const dialog = await openDialog(b);
+
+		openPicker(picker(dialog, "Serviço"));
+
+		expect(
+			await screen.findByText("Não foi possível carregar os serviços."),
+		).toBeTruthy();
+		expect(await retryButton()).toBeTruthy();
+	});
+
+	it("AC-0014-117 'Tentar novamente' in the picker lists the services once loading works, and the error is gone", async () => {
+		const { b } = tenant({ servicesList: 500 });
+		const dialog = await openDialog(b);
+		openPicker(picker(dialog, "Serviço"));
+		await screen.findByText("Não foi possível carregar os serviços.");
+
+		b.servicesList = "ok";
+		press(await retryButton());
+
+		await waitFor(() =>
+			expect(
+				options().some((o) =>
+					plain(o.textContent).includes("Sessão individual"),
+				),
+			).toBe(true),
+		);
+		expect(
+			screen.queryByText("Não foi possível carregar os serviços."),
+		).toBeNull();
+	});
+});
+
+describe("start, end and the end filled in from the service (R5, 4.2 steps 4, 5)", () => {
+	it("AC-0014-71 with 'Sessão individual' (60 minutes) chosen, Início 10:00 fills Fim with 11:00", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await choose(dialog, "Serviço", "Sessão individual");
+
+		typeInto(field(dialog, "Início"), "10:00");
+
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("11:00"));
+		expect(within(dialog).queryByText("(dia seguinte)")).toBeNull();
+	});
+
+	it("AC-0014-72 Início 23:30 fills Fim with 00:30 and shows '(dia seguinte)' next to it", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await choose(dialog, "Serviço", "Sessão individual");
+
+		typeInto(field(dialog, "Início"), "23:30");
+
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("00:30"));
+		expect(within(dialog).getByText("(dia seguinte)")).toBeTruthy();
+	});
+
+	it("AC-0014-152 once Fim was changed to 11:30, changing Início to 09:00 leaves Fim at 11:30", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await choose(dialog, "Serviço", "Sessão individual");
+		typeInto(field(dialog, "Início"), "10:00");
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("11:00"));
+		typeInto(field(dialog, "Fim"), "11:30");
+
+		typeInto(field(dialog, "Início"), "09:00");
+
+		expect(field(dialog, "Fim").value).toBe("11:30");
+		await settle(100);
+		expect(field(dialog, "Fim").value).toBe("11:30");
+	});
+
+	it("AC-0014-153 when Fim was not changed, choosing 'Sessão longa' (180 minutes) fills Fim with 13:00", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await choose(dialog, "Serviço", "Sessão individual");
+		typeInto(field(dialog, "Início"), "10:00");
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("11:00"));
+
+		await choose(dialog, "Serviço", "Sessão longa");
+
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("13:00"));
+	});
+
+	it("AC-0014-153 a service chosen after Início fills Fim as well", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		typeInto(field(dialog, "Início"), "10:00");
+		expect(field(dialog, "Fim").value).toBe("");
+
+		await choose(dialog, "Serviço", "Sessão individual");
+
+		await waitFor(() => expect(field(dialog, "Fim").value).toBe("11:00"));
+	});
+
+	it("AC-0014-155 Fim equal to Início shows 'O fim deve ser diferente do início.' under Fim and sends no request", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, {
+			client: "Bia Lima",
+			service: "Sessão individual",
+			date: "01/12/2026",
+			start: "10:00",
+		});
+		typeInto(field(dialog, "Fim"), "10:00");
+
+		press(submitButton(dialog));
+
+		expect(
+			await screen.findByText("O fim deve ser diferente do início."),
+		).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-154 Início 23:00 and Fim 01:00 show '(dia seguinte)' and send 2026-12-02 02:00Z to 04:00Z", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, {
+			client: "Bia Lima",
+			service: "Sessão individual",
+			date: "01/12/2026",
+			start: "23:00",
+		});
+		typeInto(field(dialog, "Fim"), "01:00");
+
+		expect(within(dialog).getByText("(dia seguinte)")).toBeTruthy();
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-12-02T02:00:00Z"),
+		);
+		expect(Date.parse(String(bodyOf()?.endsAt))).toBe(
+			Date.parse("2026-12-02T04:00:00Z"),
+		);
+	});
+
+	it("AC-0014-92 on a device in America/Manaus (UTC-4), 01/12/2026 from 10:00 to 11:00 is sent as 14:00Z to 15:00Z", async () => {
+		setBrowserZone("America/Manaus");
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-12-01T14:00:00Z"),
+		);
+		expect(Date.parse(String(bodyOf()?.endsAt))).toBe(
+			Date.parse("2026-12-01T15:00:00Z"),
+		);
+	});
+});
+
+describe("validation before sending (4.2 step 10)", () => {
+	it("AC-0014-73 pressing Agendar with Cliente, Serviço, Início and Fim empty shows each field's message and sends nothing", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		press(submitButton(dialog));
+
+		expect(await screen.findByText("Escolha um cliente.")).toBeTruthy();
+		expect(screen.getByText("Escolha um serviço.")).toBeTruthy();
+		expect(screen.getByText("Informe o início.")).toBeTruthy();
+		expect(screen.getByText("Informe o fim.")).toBeTruthy();
+		expect(screen.queryByText("Informe a data.")).toBeNull();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-121 with Data emptied, Agendar shows 'Informe a data.' under Data and sends nothing", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+		typeInto(field(dialog, "Data"), "");
+
+		press(submitButton(dialog));
+
+		expect(await screen.findByText("Informe a data.")).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+});
+
+describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
+	const retorno = (over: Parameters<typeof appt>[0] = {}) =>
+		appt({
+			service: serviceRow("Consulta de retorno"),
+			client: BIA,
+			day: "2026-12-01",
+			from: "14:30",
+			to: "15:00",
+			...over,
+		});
+
+	it("AC-0014-156 a time that overlaps names the earliest appointment by service and time, never its client, and blocks Agendar", async () => {
+		const { b } = tenant({ appointments: [retorno()] });
+		const dialog = await openDialog(b, WEEK);
+		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
+
+		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeInto(field(dialog, "Início"), "14:00");
+		typeInto(field(dialog, "Fim"), "15:00");
+
+		const message = await within(dialog).findAllByText(
+			"Horário ocupado: Consulta de retorno, 14:30 – 15:00.",
+		);
+		expect(message.length).toBeGreaterThan(0);
+		for (const el of message) expect(el.textContent).not.toContain("Bia Lima");
+		expect(field(dialog, "Início").getAttribute("aria-invalid")).toBe("true");
+		expect(field(dialog, "Fim").getAttribute("aria-invalid")).toBe("true");
+		expect(disabled(submitButton(dialog))).toBe(true);
+		fireEvent.click(submitButton(dialog));
+		await settle(100);
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-156 with two overlapping appointments the earliest-starting one is named", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ from: "14:30", to: "15:00" }),
+				appt({ service: serviceRow("Avaliação"), from: "15:00", to: "16:00" }),
+			],
+		});
+		const dialog = await openDialog(b, WEEK);
+		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
+
+		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeInto(field(dialog, "Início"), "14:00");
+		typeInto(field(dialog, "Fim"), "16:00");
+
+		expect(
+			await within(dialog).findAllByText(
+				"Horário ocupado: Consulta de retorno, 14:30 – 15:00.",
+			),
+		).not.toHaveLength(0);
+	});
+
+	it("AC-0014-157 changing Fim to 14:30 removes the message and enables Agendar", async () => {
+		const { b } = tenant({ appointments: [retorno()] });
+		const dialog = await openDialog(b, WEEK);
+		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
+		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeInto(field(dialog, "Início"), "14:00");
+		typeInto(field(dialog, "Fim"), "15:00");
+		await within(dialog).findAllByText(
+			"Horário ocupado: Consulta de retorno, 14:30 – 15:00.",
+		);
+
+		typeInto(field(dialog, "Fim"), "14:30");
+
+		await waitFor(() =>
+			expect(within(dialog).queryByText(/^Horário ocupado:/)).toBeNull(),
+		);
+		expect(disabled(submitButton(dialog))).toBe(false);
+		expect(field(dialog, "Fim").getAttribute("aria-invalid")).not.toBe("true");
+	});
+
+	it("AC-0014-158 for a date outside the shown week the appointments of that date are loaded and the conflict is shown", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ day: "2026-12-20", from: "09:00", to: "10:00" }),
+			],
+		});
+		const dialog = await openDialog(b, WEEK);
+
+		typeInto(field(dialog, "Data"), "20/12/2026");
+		typeInto(field(dialog, "Início"), "09:30");
+		typeInto(field(dialog, "Fim"), "10:30");
+
+		expect(
+			await within(dialog).findAllByText(
+				"Horário ocupado: Consulta de retorno, 09:00 – 10:00.",
+			),
+		).not.toHaveLength(0);
+		expect(
+			listedRangeCovering(
+				"2026-12-20T09:30:00-03:00",
+				"2026-12-20T10:30:00-03:00",
+			),
+		).toBe(true);
+	});
+
+	it("AC-0014-173 an end after midnight also loads the next day and names its appointment at 00:00 – 00:30", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ day: "2026-12-02", from: "00:00", to: "00:30" }),
+			],
+		});
+		const dialog = await openDialog(b, DAY);
+
+		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeInto(field(dialog, "Início"), "23:00");
+		typeInto(field(dialog, "Fim"), "01:00");
+
+		expect(
+			await within(dialog).findAllByText(
+				"Horário ocupado: Consulta de retorno, 00:00 – 00:30.",
+			),
+		).not.toHaveLength(0);
+		expect(
+			listedRangeCovering(
+				"2026-12-02T00:00:00-03:00",
+				"2026-12-02T00:30:00-03:00",
+			),
+		).toBe(true);
+		expect(disabled(submitButton(dialog))).toBe(true);
+		fireEvent.click(submitButton(dialog));
+		await settle(100);
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-159 a valid time shows a 'Novo agendamento' block with the range in the grid, not a link and out of the tab order", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b, DAY);
+
+		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeInto(field(dialog, "Início"), "13:00");
+		typeInto(field(dialog, "Fim"), "14:00");
+
+		const preview = await screen.findByTestId("agenda-preview");
+		expect(plain(preview.textContent)).toContain("Novo agendamento");
+		expect(plain(preview.textContent)).toContain("13:00 – 14:00");
+		expect(column("2026-12-01").contains(preview)).toBe(true);
+		expect(preview.closest("a")).toBeNull();
+		expect(preview.tabIndex).toBeLessThan(0);
+		expect(
+			preview.querySelectorAll(
+				'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+			),
+		).toHaveLength(0);
+	});
+
+	it("AC-0014-159 no preview shows while the time is not valid", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b, DAY);
+
+		typeInto(field(dialog, "Início"), "13:00");
+
+		await settle(100);
+		expect(screen.queryByTestId("agenda-preview")).toBeNull();
+	});
+});
+
+describe("sending (4.2 steps 10 to 14)", () => {
+	it("AC-0014-74 while the answer has not arrived Agendar is disabled and reads 'Agendando…'", async () => {
+		const { b } = tenant({ onCreate: () => never() });
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		const sending = await within(dialog).findByRole("button", {
+			name: "Agendando…",
+		});
+		expect(disabled(sending)).toBe(true);
+	});
+
+	it("AC-0014-135 pressing Agendar sends the create request and opens no other dialog", async () => {
+		const { b } = tenant({ onCreate: () => never() });
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(screen.queryAllByRole("dialog")).toHaveLength(1);
+		expect(screen.queryAllByRole("dialog")[0]).toBe(dialog);
+		expect(screen.queryByRole("alertdialog")).toBeNull();
+	});
+
+	it("AC-0014-160 the request carries the client, the service, the instants and the notes as typed", async () => {
+		const { b, bia, sessao } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { ...FILLED, notes: "Trazer exames anteriores." });
+
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(bodyOf()).toMatchObject({
+			clientId: bia.id,
+			serviceId: sessao.id,
+			notes: "Trazer exames anteriores.",
+		});
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-12-01T10:00:00-03:00"),
+		);
+		expect(Date.parse(String(bodyOf()?.endsAt))).toBe(
+			Date.parse("2026-12-01T11:00:00-03:00"),
+		);
+	});
+
+	it("AC-0014-161 with Observações empty the request carries no notes", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(bodyOf()).toBeDefined();
+		expect(bodyOf()?.notes).toBeUndefined();
+	});
+
+	it("AC-0014-162 Observações takes at most 2000 characters", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		const notes = field(dialog, "Observações");
+
+		expect(notes.maxLength).toBe(2000);
+		typeInto(notes, "x".repeat(2000));
+		expect(notes.value).toHaveLength(2000);
+	});
+
+	it("AC-0014-75 on 201 the dialog closes, the week of the new appointment shows with the toast 'Agendamento criado' and the new block", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b, "view=week&date=2026-11-27");
+		await heading("22 – 28 de novembro de 2026");
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		expect(await toast("Agendamento criado")).toBeTruthy();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(await heading("29 de nov. – 5 de dez. de 2026")).toBeTruthy();
+		const block = await blockNamed(
+			"10:00 – 11:00, Sessão individual, Bia Lima",
+		);
+		expect(column("2026-12-01").contains(block)).toBe(true);
+		expect(address().get("view")).toBe("week");
+	});
+
+	it("AC-0014-76 a 409 appointment.conflict with an appointment now in the way names it under Início and Fim and keeps every field", async () => {
+		const { b } = tenant({
+			onCreate: (_, backendNow) => {
+				backendNow.appointments.push(
+					appt({
+						service: serviceRow("Avaliação"),
+						from: "10:30",
+						to: "11:30",
+					}),
+				);
+				return {
+					status: 409,
+					body: { error: "appointment.conflict", field: "startsAt" },
+				};
+			},
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { ...FILLED, notes: "Primeira vez" });
+		const before = fieldValues(dialog);
+
+		press(submitButton(dialog));
+
+		expect(
+			await within(dialog).findAllByText(
+				"Horário ocupado: Avaliação, 10:30 – 11:30.",
+			),
+		).not.toHaveLength(0);
+		expect(field(dialog, "Início").getAttribute("aria-invalid")).toBe("true");
+		expect(field(dialog, "Fim").getAttribute("aria-invalid")).toBe("true");
+		expect(fieldValues(dialog)).toEqual(before);
+	});
+
+	it("AC-0014-172 a 409 appointment.conflict with nothing overlapping after the reload shows the generic message under Início and keeps every field", async () => {
+		const { b } = tenant({
+			onCreate: () => ({
+				status: 409,
+				body: { error: "appointment.conflict", field: "startsAt" },
+			}),
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, {
+			...FILLED,
+			start: "14:00",
+			end: "15:00",
+			notes: "Retorno",
+		});
+		const before = fieldValues(dialog);
+
+		press(submitButton(dialog));
+
+		expect(
+			await screen.findByText(
+				"Este horário já está ocupado por outro agendamento.",
+			),
+		).toBeTruthy();
+		expect(within(dialog).queryByText(/^Horário ocupado:/)).toBeNull();
+		expect(fieldValues(dialog)).toEqual(before);
+	});
+
+	it("AC-0014-77 a 409 client.inactive shows the message under Cliente, clears it, and the reloaded picker no longer lists the client", async () => {
+		const { b, bia } = tenant({
+			onCreate: (_, backendNow) => {
+				const found = backendNow.clients.find((c) => c.id === bia.id);
+				if (found) found.status = "inactive";
+				return {
+					status: 409,
+					body: { error: "client.inactive", field: "clientId" },
+				};
+			},
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		expect(
+			await screen.findByText("Este cliente está inativo. Escolha outro."),
+		).toBeTruthy();
+		await waitFor(() => expect(picker(dialog, "Cliente").value).toBe(""));
+		openPicker(picker(dialog, "Cliente"));
+		await waitFor(() =>
+			expect(optionTexts().some((t) => t.includes("Ana Prado"))).toBe(true),
+		);
+		expect(optionTexts().some((t) => t.includes("Bia Lima"))).toBe(false);
+		// the rest of the form is kept
+		expect(field(dialog, "Início").value).toBe("10:00");
+		expect(picker(dialog, "Serviço").value).toBe("Sessão individual");
+	});
+
+	it("AC-0014-111 a 409 service.inactive shows the message under Serviço, clears it, and the reloaded picker no longer lists the service", async () => {
+		const { b, sessao } = tenant({
+			onCreate: (_, backendNow) => {
+				const found = backendNow.services.find((s) => s.id === sessao.id);
+				if (found) found.status = "inactive";
+				return {
+					status: 409,
+					body: { error: "service.inactive", field: "serviceId" },
+				};
+			},
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		expect(
+			await screen.findByText("Este serviço está arquivado. Escolha outro."),
+		).toBeTruthy();
+		await waitFor(() => expect(picker(dialog, "Serviço").value).toBe(""));
+		openPicker(picker(dialog, "Serviço"));
+		await waitFor(() =>
+			expect(optionTexts().some((t) => t.includes("Sessão longa"))).toBe(true),
+		);
+		expect(optionTexts().some((t) => t.includes("Sessão individual"))).toBe(
+			false,
+		);
+		expect(picker(dialog, "Cliente").value).toBe("Bia Lima");
+	});
+
+	it("AC-0014-112 a 404 client.not-found shows 'Cliente não encontrado.' under Cliente, clears it, and the reloaded picker no longer lists the client", async () => {
+		const { b, bia } = tenant({
+			onCreate: (_, backendNow) => {
+				backendNow.clients = backendNow.clients.filter((c) => c.id !== bia.id);
+				return {
+					status: 404,
+					body: { error: "client.not-found", field: "clientId" },
+				};
+			},
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		expect(await screen.findByText("Cliente não encontrado.")).toBeTruthy();
+		await waitFor(() => expect(picker(dialog, "Cliente").value).toBe(""));
+		openPicker(picker(dialog, "Cliente"));
+		await waitFor(() =>
+			expect(optionTexts().some((t) => t.includes("Ana Prado"))).toBe(true),
+		);
+		expect(optionTexts().some((t) => t.includes("Bia Lima"))).toBe(false);
+	});
+
+	it("AC-0014-113 a 404 service.not-found shows 'Serviço não encontrado.' under Serviço, clears it, and the reloaded picker no longer lists the service", async () => {
+		const { b, sessao } = tenant({
+			onCreate: (_, backendNow) => {
+				backendNow.services = backendNow.services.filter(
+					(s) => s.id !== sessao.id,
+				);
+				return {
+					status: 404,
+					body: { error: "service.not-found", field: "serviceId" },
+				};
+			},
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FILLED);
+
+		press(submitButton(dialog));
+
+		expect(await screen.findByText("Serviço não encontrado.")).toBeTruthy();
+		await waitFor(() => expect(picker(dialog, "Serviço").value).toBe(""));
+		openPicker(picker(dialog, "Serviço"));
+		await waitFor(() =>
+			expect(optionTexts().some((t) => t.includes("Sessão longa"))).toBe(true),
+		);
+		expect(optionTexts().some((t) => t.includes("Sessão individual"))).toBe(
+			false,
+		);
+	});
+
+	it("AC-0014-78 any other failure shows the toast 'Não foi possível criar o agendamento.' and keeps every field", async () => {
+		const { b } = tenant({
+			onCreate: () => ({ status: 500, body: { error: "unexpected" } }),
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { ...FILLED, notes: "Trazer exames anteriores." });
+		const before = fieldValues(dialog);
+
+		press(submitButton(dialog));
+
+		expect(await toast("Não foi possível criar o agendamento.")).toBeTruthy();
+		expect(screen.getByRole("dialog", { name: "Novo agendamento" })).toBe(
+			dialog,
+		);
+		expect(fieldValues(dialog)).toEqual(before);
+		expect(disabled(submitButton(dialog))).toBe(false);
+	});
+});
+
+describe("closing without saving (4.2 step 15)", () => {
+	it("AC-0014-79 Voltar closes the dialog, leaves the agenda and its address as they were, and sends no create request", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { client: "Bia Lima", start: "10:00" });
+
+		press(within(dialog).getByRole("button", { name: "Voltar" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(address().toString()).toBe(DAY);
+		expect(
+			await screen.findByText("Nenhum agendamento neste dia"),
+		).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-79 the close button Fechar closes it the same way", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		press(within(dialog).getByRole("button", { name: "Fechar" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(address().toString()).toBe(DAY);
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0014-163 Escape closes a partly filled-in dialog and no create request was sent", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { client: "Bia Lima", start: "10:00" });
+
+		pressEscape(dialog);
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(createCalls()).toHaveLength(0);
+		expect(address().toString()).toBe(DAY);
+	});
+});

@@ -303,7 +303,8 @@
 		"client": {
 			"not-found": "Cliente não encontrado.",
 			"has-history": "Clientes com histórico não podem ser excluídos.",
-			"status-unchanged": "O status deste cliente já foi alterado."
+			"status-unchanged": "O status deste cliente já foi alterado.",
+			"inactive": "Este cliente está inativo. Escolha outro."
 		},
 		"clientSearch": {
 			"min": "Digite ao menos 2 caracteres para buscar."
@@ -317,7 +318,8 @@
 		"service": {
 			"not-found": "Serviço não encontrado.",
 			"has-history": "Serviços já utilizados não podem ser excluídos.",
-			"status-unchanged": "O status deste serviço já foi alterado."
+			"status-unchanged": "O status deste serviço já foi alterado.",
+			"inactive": "Este serviço está arquivado. Escolha outro."
 		},
 		"serviceName": {
 			"required": "Informe o nome do serviço.",
@@ -351,6 +353,51 @@
 		},
 		"cursor": {
 			"invalid": "Recarregue a lista."
+		},
+		"appointmentClient": {
+			"required": "Escolha um cliente.",
+			"invalid": "Cliente inválido."
+		},
+		"appointmentService": {
+			"required": "Escolha um serviço.",
+			"invalid": "Serviço inválido."
+		},
+		"appointmentStart": {
+			"required": "Informe a data e o início.",
+			"invalid": "Data ou início inválido."
+		},
+		"appointmentEnd": {
+			"required": "Informe o fim.",
+			"invalid": "Fim inválido.",
+			"sameAsStart": "O fim deve ser diferente do início."
+		},
+		"appointmentDuration": {
+			"invalid": "O agendamento deve terminar depois do início e durar no máximo 24 horas."
+		},
+		"appointmentNotes": {
+			"invalid": "Use no máximo 2000 caracteres."
+		},
+		"appointmentDate": {
+			"required": "Informe a data."
+		},
+		"appointmentTime": {
+			"required": "Informe o início."
+		},
+		"appointment": {
+			"conflictWith": "Horário ocupado: {service}, {start} – {end}.",
+			"conflict": "Este horário já está ocupado por outro agendamento.",
+			"not-found": "Agendamento não encontrado."
+		},
+		"appointmentFrom": {
+			"required": "Período inválido.",
+			"invalid": "Período inválido."
+		},
+		"appointmentTo": {
+			"required": "Período inválido.",
+			"invalid": "Período inválido."
+		},
+		"appointmentRange": {
+			"invalid": "Período inválido."
 		}
 	},
 	"auth": {
@@ -1027,6 +1074,93 @@
 				"dark": "Escuro",
 				"light": "Claro"
 			}
+		}
+	},
+	"agenda": {
+		"title": "Agenda",
+		"new": "Novo agendamento",
+		"view": {
+			"day": "Dia",
+			"week": "Semana"
+		},
+		"nav": {
+			"today": "Hoje",
+			"previousDay": "Dia anterior",
+			"nextDay": "Próximo dia",
+			"previousWeek": "Semana anterior",
+			"nextWeek": "Próxima semana"
+		},
+		"now": "Agora, {time}",
+		"dayCount": "{count, plural, one {# agendamento} other {# agendamentos}}",
+		"strip": {
+			"day": "{date}",
+			"withAppointments": "{date}, com agendamentos"
+		},
+		"loading": "Carregando agenda…",
+		"empty": {
+			"day": "Nenhum agendamento neste dia",
+			"week": "Nenhum agendamento nesta semana",
+			"hint": "Clique em um horário livre para agendar."
+		},
+		"error": "Não foi possível carregar a agenda.",
+		"retry": "Tentar novamente",
+		"block": {
+			"label": "{start} – {end}, {service}, {client}"
+		},
+		"slot": {
+			"new": "Novo agendamento às {time}"
+		}
+	},
+	"appointments": {
+		"new": {
+			"title": "Novo agendamento"
+		},
+		"form": {
+			"client": "Cliente",
+			"clientPlaceholder": "Buscar cliente",
+			"service": "Serviço",
+			"servicePlaceholder": "Escolher serviço",
+			"date": "Data",
+			"start": "Início",
+			"end": "Fim",
+			"notes": "Observações",
+			"notesPlaceholder": "Opcional",
+			"endNextDay": "(dia seguinte)",
+			"submit": "Agendar",
+			"saving": "Agendando…",
+			"searchHint": "Digite ao menos 2 caracteres para buscar.",
+			"clients": {
+				"loading": "Carregando clientes…",
+				"error": "Não foi possível carregar os clientes.",
+				"empty": "Nenhum cliente ativo. Cadastre um cliente para agendar.",
+				"create": "Cadastrar cliente",
+				"noResults": "Nenhum cliente encontrado para “{q}”."
+			},
+			"services": {
+				"loading": "Carregando serviços…",
+				"error": "Não foi possível carregar os serviços.",
+				"empty": "Nenhum serviço ativo. Cadastre um serviço para agendar.",
+				"create": "Cadastrar serviço",
+				"noResults": "Nenhum serviço encontrado para “{q}”."
+			}
+		},
+		"toast": {
+			"created": "Agendamento criado"
+		},
+		"create": {
+			"error": "Não foi possível criar o agendamento."
+		},
+		"status": {
+			"scheduled": "Agendado",
+			"confirmed": "Confirmado"
+		},
+		"view": {
+			"loading": "Carregando agendamento…",
+			"error": "Não foi possível carregar o agendamento.",
+			"date": "Data",
+			"time": "Horário",
+			"client": "Cliente",
+			"notes": "Observações"
 		}
 	}
 }
