@@ -2,8 +2,8 @@
 id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
 status: Approved # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 0.29
+plan_status: Approved # Draft | Approved
+version: 0.32
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -1965,7 +1965,11 @@ Withdrawn IDs are never reused.
 
 ## 11. Implementation plan
 
-Plan for v0.29 (spec Approved in v0.28). `plan_status` stays Draft until the owner approves it.
+Plan for v0.32 (spec Approved in v0.28; plan Approved in v0.32).
+
+`[lang]` and `[tenant]` are written as `*` because the scope hook reads brackets as glob classes (as in SPEC-0005
+§11). `drizzle/meta/*` holds the journal and snapshots that `drizzle-kit generate` writes; only the generator
+touches it.
 
 ```scope
 packages/schemas/src/appointments/*
@@ -1979,7 +1983,9 @@ apps/api/src/shared/crypto/appointment-notes.cipher*
 apps/api/src/database/schema/appointments.ts
 apps/api/src/database/schema/enums.ts
 apps/api/src/database/schema/index.ts
-apps/api/drizzle/*.sql
+apps/api/drizzle/0009_*.sql
+apps/api/drizzle/0010_*.sql
+apps/api/drizzle/meta/*
 apps/api/src/modules/clients/infrastructure/*history.reader.ts
 apps/api/src/modules/clients/clients.module.ts
 apps/api/src/modules/services/infrastructure/*history.reader.ts
@@ -1989,11 +1995,13 @@ apps/api/src/modules/forms/infrastructure/adapters/zero-adapters.spec.ts
 apps/api/src/modules/forms/forms.module.ts
 apps/api/test/e2e/appointments*
 apps/api/test/utils/appointments-fixtures.ts
-apps/web/src/app/[lang]/(private)/orgs/[tenant]/agenda/*
-apps/web/src/app/[lang]/(private)/orgs/_components/sidebar/content.tsx
+apps/api/test/setup/test-app.ts
+apps/web/src/app/*/orgs/*/agenda/*
+apps/web/src/app/*/orgs/_components/sidebar/content.tsx
 apps/web/src/app/api/appointments/*
 apps/web/src/app/api/_lib/http.ts
 apps/web/src/lib/agenda/*
+apps/web/src/lib/api/appointments.ts
 apps/web/vitest.config.mts
 apps/web/tests/agenda*
 apps/web/tests/bff-appointments-routes.test.ts
@@ -2035,8 +2043,8 @@ Skill `api-contract`. New, non-breaking; consumer `apps/web`. Exported from `src
 - `errors.ts`: the §6 keys: `appointmentClient.required|invalid`, `appointmentService.required|invalid`,
   `appointmentStart.required|invalid`, `appointmentEnd.required|invalid`, `appointmentDuration.invalid`,
   `appointmentNotes.invalid`, `appointmentFrom.required|invalid`, `appointmentTo.required|invalid`,
-  `appointmentRange.invalid`, `appointment.conflict`, `appointment.not-found`, `client.inactive`, `service.inactive`
-  (reused if already exported by clients/services; checked when written). Existing: `client.not-found`,
+  `appointmentRange.invalid`, `appointment.conflict`, `appointment.not-found`, and the new `client.inactive` and
+  `service.inactive` (no schema exports them today). Existing: `client.not-found`,
   `service.not-found`, `limit.invalid`, `cursor.invalid`.
 - Form-only keys (`appointmentEnd.sameAsStart`, `appointmentDate.required`, `appointmentTime.required`,
   `appointment.conflictWith`) are web validation only; the dialog's form schema lives with the dialog, and its
@@ -2055,7 +2063,8 @@ Skill `drizzle-migration`. Two migrations, both additive; generated, never hand-
      null`; `status appointment_status not null default 'scheduled'`; `notes_ciphertext bytea null`,
      `notes_key_version smallint null`; `created_at`, `updated_at`.
    - checks: `ck_appointments_duration` (`ends_at > starts_at and ends_at - starts_at <= interval '24 hours'`),
-     `ck_appointments_whole_minutes` (`date_trunc('minute', starts_at) = starts_at` and the same for `ends_at`),
+     `ck_appointments_whole_minutes` (`date_trunc('minute', starts_at at time zone 'UTC') = starts_at at time zone
+     'UTC'`, the same for `ends_at`; in UTC so the session time zone cannot change the result),
      `ck_appointments_notes` (ciphertext and key version both null or both set).
    - indexes: `idx_appointments_tenant_starts (tenant_id, starts_at, id)` (list order and keyset),
      `idx_appointments_tenant_client (tenant_id, client_id)`, `idx_appointments_tenant_service (tenant_id,
@@ -2069,7 +2078,8 @@ Skill `drizzle-migration`. Two migrations, both additive; generated, never hand-
 - Mirror in `docs/schema.dbml`: `tenant_id` text, `appointment_status` values, notes as ciphertext, the exclusion
   constraint and indexes; the rest of the dbml table stays marked as future.
 - Rollback: dropping both migrations loses every appointment and its notes, and makes clients and services with
-  history deletable again. Nothing else is touched.
+  history deletable again. The rollback drops the constraint and the table but leaves the `btree_gist` extension
+  installed: it holds no data, and another object may come to use it. Nothing else is touched.
 
 ### API (`apps/api/src/modules/appointments/`)
 
@@ -2091,13 +2101,17 @@ Route root `appointments` in `routesV1`.
   read model.
 - **List**: overlap query `tenant_id = $t and starts_at < $to and ends_at > $from`, with `starts_at >= $from − 24h`
   added so `idx_appointments_tenant_starts` bounds the scan (R5 caps a length at 24h); order `starts_at, id`; keyset
-  cursor signed with a key derived as `planici:appointments-cursor:v1` (`deriveCursorKey`), carrying the last
+  cursor signed with a key derived from `JWT_SECRET` as `planici:appointments-cursor:v1` (`deriveCursorKey`, as the
+  client and service lists). The shared `encodeCursor`/`decodeCursor` are typed to those lists' keys, so the
+  appointments cursor has its own encode/decode in `modules/appointments/`, reusing only `deriveCursorKey`. It carries the last
   `(starts_at, id)` and a hash of `(from, to)` so a cursor of another range is `cursor.invalid` (AC-0014-36).
   Joins clients and services for names, statuses and duration; no notes.
 - **Read**: by id within the tenant, else 404 `appointment.not-found`; decrypts notes.
-- **Notes cipher**: `shared/crypto/appointment-notes.cipher.ts`, AES-256-GCM with the existing `FIELD_VALUES_KEY`,
-  the same byte layout as `FieldValueCipher`, and associated data `{ keyVersion, tenantId, appointmentId,
-  purpose: "appointment.notes" }`. A separate class keeps `FieldValueContext` unchanged. Provided by the
+- **Notes cipher**: `shared/crypto/appointment-notes.cipher.ts`, AES-256-GCM with its own key, derived from
+  `FIELD_VALUES_KEY` with HMAC-SHA-256 and the context `planici:appointment-notes:v1` (as `deriveCursorKey` derives
+  cursor keys), the same byte layout as `FieldValueCipher`, and associated data `{ keyVersion, tenantId,
+  appointmentId }`. No new secret to provision; rotating `FIELD_VALUES_KEY` (post-MVP) must re-encrypt appointment
+  notes too, and the cipher's header comment says so. A separate class keeps `FieldValueContext` unchanged. Provided by the
   appointments module under `APPOINTMENT_NOTES_CIPHER`.
 - **Privacy (R15)**: no log line carries the body; error bodies are `{ error, field }` only (AC-0014-44, -151 use
   `captureProcessOutput`, as AC-0004-32).
@@ -2106,7 +2120,10 @@ Route root `appointments` in `routesV1`.
   `services/infrastructure/appointment-service-history.reader.ts` (both `exists` for one id, `select distinct` for a
   page), and the forms `RecordHistoryReader` (count of the template's records whose client or service has an
   appointment). Each reads the table directly, so no module imports the appointments module. The three zero readers are
-  deleted, and the `ZeroRecordHistoryReader` case leaves `zero-adapters.spec.ts`; the e2e stand-ins (`history.setHistory`) keep working because the tests override the provider.
+  deleted, and the `ZeroRecordHistoryReader` case leaves `zero-adapters.spec.ts`; the e2e stand-ins (`history.setHistory`) keep working because `test-app.ts` overrides a provider only when a
+  fake is passed. The comments of its `clientHistory` and `serviceHistory` options ("the zero adapter runs when
+  omitted") become "the appointments adapter runs when omitted"; the `systemFieldPresence` and `recordHistory`
+  comments stay as they are.
 - **Status**: the server alone writes `status`; a `status` or `source` key in the body is stripped by the schema.
 
 ### Web
@@ -2131,6 +2148,9 @@ the runtime's, so `Intl.DateTimeFormat` and `Date` cover R10 and §8 (see New de
   midnight split), `headings.ts` (§8 period headings, popover date), `time-format.ts` (`useTimeFormat()` returns
   12/24-hour from the interface language now; SPEC-0011 later supplies the setting through the same hook),
   `instants.ts` (local Data/Início/Fim ↔ UTC instants, "(dia seguinte)").
+- **Client**: `apps/web/src/lib/api/appointments.ts` (`list`, `get`, `create`) on `createSessionClient("/api/appointments")`,
+  parsing responses with the contract schemas, as `lib/api/services.ts`. The agenda, the conflict check, the popover
+  and the dialog call only this client; the pickers keep using `lib/api/clients.ts` and `services.ts` unchanged.
 - **BFF**: `apps/web/src/app/api/appointments/route.ts` (GET list forwarding `from,to,limit,after`; POST forwarding the
   body), `[appointmentId]/route.ts` (GET), `_lib/appointments.ts`; add `"appointments"` to the `resource` union in
   `api/_lib/http.ts`. Responses parsed with the contract schemas.
@@ -2152,7 +2172,7 @@ BFF mocked through `agenda-harness.tsx`.
 | `apps/api/test/e2e/appointments-list.e2e-spec.ts` (list, read) | 02, 25–28, 30–39, 43, 100, 140, 148, 149, 174, 177 |
 | `apps/api/test/e2e/appointments-tenancy.e2e-spec.ts` | 21–24, 29, 105–110 |
 | `apps/api/test/e2e/appointments-privacy.e2e-spec.ts` | 44, 150, 151 |
-| `apps/api/test/e2e/appointments-history.e2e-spec.ts` (real appointments; API side of re-verified checks) | 40, 41, 42, 126, 130, 132, 134; API part of 123, 124, 125, 127, 128, 129, 131, 133, 139 |
+| `apps/api/test/e2e/appointments-history.e2e-spec.ts` (real appointments; API side of re-verified checks) | 40, 41, 42, 126, 130, 132, 134; API part of 123, 124, 125, 127, 128, 129, 131, 133, 139; plus a tenant-isolation case: an appointment of "studio-bia" sets no `hasHistory` or `recordsWithHistory` in "studio-ana" (RN-02) |
 | `apps/api/src/shared/crypto/appointment-notes.cipher.spec.ts` | 150 (wrong context fails) |
 | `apps/web/tests/agenda-dates.test.ts` (pure helpers) | 51, 53, 72, 90, 91, 92, 154, 175 (formatting parts) |
 | `apps/web/tests/agenda-view.test.tsx` | 45–56, 58–60, 90, 91, 93, 99, 103, 138, 166–171, 175 |
@@ -2167,37 +2187,49 @@ BFF mocked through `agenda-harness.tsx`.
 
 Re-verified deferred checks (§2): AC-0004-15, -33, -71; AC-0005-15, -55, -58, -84, -99, -101, -111, -114; AC-0001-34,
 -57, -58; AC-0017-09, as AC-0014-40, -41, -123 to -134, -139. The API half runs against appointments created by
-`POST /v1/appointments` in `appointments-history.e2e-spec.ts`; the web half keeps the existing tests and adds the
-AC-0014 id to their names, fed by a fixture captured from that API response. `/done` marks each of them verified in
-the §11 "Deferred checks" of SPEC-0001, SPEC-0004, SPEC-0005 and SPEC-0017, and removes "(partial, see Deferred
-checks)" from the stand-in test names where the real check now exists.
+`POST /v1/appointments` in `appointments-history.e2e-spec.ts`: that is the part the stand-ins could not prove. The
+web half is unchanged UI behaviour on `hasHistory: true`, already tested with the existing fixtures; those tests get
+the AC-0014 id added to their names in the four web test files listed in scope, with no new fixture file. The
+earlier "partly" / "(partial, see Deferred checks)" API tests in `forms*.e2e-spec.ts`, `clients-lifecycle`,
+`services-lifecycle` and `services-list` are left as they are (they still test the stand-in path) and are not in
+scope. `/done` marks each re-verified check in the §11 "Deferred checks" of SPEC-0001, SPEC-0004, SPEC-0005 and
+SPEC-0017, naming the AC-0014 test that now proves it.
 
 Deferred from this spec: none of its ACs. Outside its ACs: SPEC-0010 R1/R7 list entries for appointments wait for
 SPEC-0010 (§2); the time-format setting itself is verified by SPEC-0011 (AC-0014-175 covers the fallback only).
 
 ### Sequence
 
-1. Contracts: `packages/schemas/src/appointments/*` + unit spec; `pnpm --filter @planici/schemas build`.
+1. Contracts: `packages/schemas/src/appointments/*`, with their unit spec in
+   `apps/api/src/modules/appointments/domain/appointment-requests.spec.ts` (no test file under `packages/schemas`);
+   `pnpm --filter @planici/schemas build && pnpm --filter api typecheck && pnpm --filter web typecheck`.
 2. Schema and migrations: `schema/appointments.ts`, enum, `0009_appointments`, custom `0010_appointments_no_overlap`;
    `docs/schema.dbml`.
 3. Failing tests: API e2e files and fixtures, web test files and harness (test-author).
 4. API: appointments module (create, list, read, cipher, cursor), routes, app module; history readers in clients,
    services and forms. `pnpm --filter api test && pnpm --filter api test:e2e`.
-5. Web, part 1: BFF routes, `lib/agenda` helpers, i18n keys, sidebar link.
+5. Web, part 1: API client, BFF routes, `lib/agenda` helpers, i18n keys, sidebar link.
 6. Web, part 2: agenda page, grid, header, strip, states.
 7. Web, part 3: dialog, pickers, conflict check, popover; re-verified web tests; `ui-verify` in both themes and
    locales, wide and narrow.
 
+Steps 5, 6 and 7 each end with `pnpm --filter web test && pnpm --filter web typecheck && pnpm --filter web lint`.
+
 ### Risks
 
 - **`btree_gist` availability.** The exclusion constraint needs it on Neon and in the Testcontainers image. Cheapest
-  check: step 2's e2e run on the container, and `select * from pg_available_extensions where name = 'btree_gist'` on
+  check: the first e2e run, at the start of step 4 (Testcontainers applies every migration), and `select * from pg_available_extensions where name = 'btree_gist'` on
   the Neon branch (owner, read-only) before deploy.
 - **Exclusion violation mapping.** Drizzle/pg must surface SQLSTATE `23P01` and the constraint name through the
   driver error. Check with AC-0014-16 and -18 first in step 4.
 - **Tenant cascade vs `no action` FKs.** Deleting a tenant cascades to clients, services and appointments in one
   statement; `no action` defers the check to the statement's end, so it should pass. Check with the existing tenant
   deletion e2e (if any) in step 4.
+- **A delete racing a create.** A client or service delete that runs while a create for it is in flight can pass
+  its history check and then hit the `no action` foreign key (SQLSTATE `23503`), answering 500 instead of
+  `client.has-history` / `service.has-history`. Accepted for the MVP: one professional per tenant makes it unlikely,
+  no data is lost (the delete is refused), and mapping `23503` would change the client and service delete handlers,
+  outside this scope. Recorded as a follow-up.
 - **Device time zone in tests.** Setting `TZ` in the vitest config must apply before `Date` is used. Check with one
   heading test in step 5; fallback is `TZ=America/Sao_Paulo` in the `test` script (would need the owner, since it
   edits `package.json`).
@@ -2243,3 +2275,6 @@ None. `date-fns`/`@date-fns/tz` were considered: the device time zone is the run
 | 0.27 | 2026-12-14 | Spec re-check suggestions applied (owner, 2026-12-14); `status` stays Draft. AC-0014-107, -108 send a valid end too. R18, 4.2 steps 8 and 12: the web conflict check covers the time from start to end, including the next day after midnight. §9 Q12 text names [Agendar] and 4.2 steps 10 and 11. §5 splits reading an appointment by a non-member (`tenant.not-found`) from naming another tenant's appointment (`appointment.not-found`) and defines the "Other tenant" column. AC-0014-172 to -179 added (409 fallback message, conflict after midnight, 31-day range accepted, en-US 12-hour default, Data set to today, empty notes stored as null, popover closed by Escape and by selecting outside) |
 | 0.28 | 2026-12-14 | 0.28 — approved by Joao Izidoro, 2026-12-14 |
 | 0.29 | 2026-12-14 | Implementation plan written (§11); waiting for the owner's approval |
+| 0.30 | 2026-12-14 | Plan review fixes (owner chose the 3 blocking items and suggestions 1–7): scope globs for `[lang]`/`[tenant]` written as `*`, `drizzle/meta/*` added, migrations narrowed to 0009 and 0010, `test-app.ts` added; re-verified checks need no file renames and no new fixture (existing web test titles gain the AC-0014 id); `client.inactive` and `service.inactive` named as new keys; cross-tenant history case; rollback keeps `btree_gist`; notes key derived from `FIELD_VALUES_KEY`; whole-minute check in UTC. `plan_status` stays Draft |
+| 0.31 | 2026-12-14 | Plan re-check fixes (owner chose the blocking item and suggestions 1–7): `lib/api/appointments.ts` client added to Web and scope; 0.30 row reworded on renames; `btree_gist` risk checked in step 4; web checks after steps 5–7 and typecheck after step 1; `test-app.ts` comment fix limited to the client and service history options; appointments cursor has its own encode/decode, key from `JWT_SECRET`; contract unit spec location named; delete racing a create (500 on `23503`) accepted as a risk and follow-up. `plan_status` stays Draft |
+| 0.32 | 2026-12-14 | 0.32 — plan approved by Joao Izidoro, 2026-12-14, after the plan review and its re-check (both 2026-12-14) |
