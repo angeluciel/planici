@@ -1,6 +1,7 @@
 "use client";
 
 import type { ClientStatusFilter, ServiceStatusFilter } from "@planici/schemas";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -99,6 +100,13 @@ export function WideList<Row extends { id: string }, S extends string>({
 	const { search, status, setStatus, formId, setFormId, sort, setSort } = state;
 	const cardFits = useWideScreen();
 	const templates = useTemplates(kind).data;
+	const reducedMotion = useReducedMotion();
+	// where the card comes from and leaves to; a fade only with reduced motion
+	const cardHidden = {
+		opacity: 0,
+		x: reducedMotion ? 0 : 24,
+		scale: reducedMotion ? 1 : 0.96,
+	};
 
 	const lastRef = useReachEnd(list.loadNext);
 	const { selected, select, close, selectedNameRef } = useRowSelection(
@@ -235,16 +243,29 @@ export function WideList<Row extends { id: string }, S extends string>({
 								onRetry={list.retryNext}
 							/>
 						</div>
-						{selected && (
-							<div className="sticky top-6 max-h-[calc(100dvh-3rem)] shrink-0 overflow-y-auto">
-								{card(selected, {
-									href: hrefFor(selected.id),
-									editHref: `${hrefFor(selected.id)}/edit`,
-									menu: menuFor(selected),
-									onClose: close,
-								})}
-							</div>
-						)}
+						{/* stays mounted from row to row: only opening and closing move */}
+						<AnimatePresence>
+							{selected && (
+								<motion.div
+									className="sticky top-6 max-h-[calc(100dvh-3rem)] shrink-0 overflow-y-auto"
+									initial={cardHidden}
+									animate={{ opacity: 1, x: 0, scale: 1 }}
+									exit={cardHidden}
+									transition={
+										reducedMotion
+											? { duration: 0.15 }
+											: { type: "spring", visualDuration: 0.35, bounce: 0.25 }
+									}
+								>
+									{card(selected, {
+										href: hrefFor(selected.id),
+										editHref: `${hrefFor(selected.id)}/edit`,
+										menu: menuFor(selected),
+										onClose: close,
+									})}
+								</motion.div>
+							)}
+						</AnimatePresence>
 					</div>
 				</div>
 			)}
