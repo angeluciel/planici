@@ -3,12 +3,12 @@
 import type { ClientSort, ClientStatusFilter } from "@planici/schemas";
 import { useState } from "react";
 import { useLayout } from "../../_components/list/use-layout";
+import { useListSearch } from "../../_components/list/use-list-search";
 import { ClientsNarrowList } from "./clients-narrow-list";
 import { ClientsWideList } from "./clients-wide-list";
-import { useClientSearch } from "./use-client-search";
 
 export type ClientsListState = {
-	search: ReturnType<typeof useClientSearch>;
+	search: ReturnType<typeof useListSearch>;
 	status: ClientStatusFilter;
 	setStatus: (value: ClientStatusFilter) => void;
 	formId: string | null;
@@ -24,7 +24,7 @@ export type ClientsListState = {
 // and the sort that narrow screens do not send (SPEC-0006 §4.6 step 6).
 export function ClientsList() {
 	const layout = useLayout();
-	const search = useClientSearch();
+	const search = useListSearch("client");
 	const [status, setStatus] = useState<ClientStatusFilter>("active");
 	const [formId, setFormId] = useState<string | null>(null);
 	const [sort, setSort] = useState<ClientSort | null>(null);

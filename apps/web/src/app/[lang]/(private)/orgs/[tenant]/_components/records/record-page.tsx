@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
 import { FieldRowsSkeleton } from "./field-rows/field-row";
 import { RecordHeader } from "./record-header";
 

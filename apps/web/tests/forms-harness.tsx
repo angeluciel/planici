@@ -263,9 +263,12 @@ export function navigatedTo(): string[] {
 
 // The toast provider is mounted by the org shell in production; tests mount it
 // if the module exports one so toasts can be read from the document.
-const toastModules = import.meta.glob("../src/components/ui/toast.tsx", {
-	eager: true,
-}) as Record<string, Record<string, unknown>>;
+const toastModules = import.meta.glob(
+	"../src/components/ui/feedback/toast.tsx",
+	{
+		eager: true,
+	},
+) as Record<string, Record<string, unknown>>;
 const ToastProvider = Object.values(toastModules)[0]?.ToastProvider as
 	| React.ComponentType<{ children: ReactNode }>
 	| undefined;

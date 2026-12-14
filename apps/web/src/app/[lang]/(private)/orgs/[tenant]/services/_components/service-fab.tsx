@@ -4,7 +4,7 @@ import { PlusIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { NewServiceMenu } from "./new-service-menu";
+import { NewRecordMenu } from "../../_components/list/new-record-menu";
 
 // The narrow floating "+" (SPEC-0005 R14, §9 Q19, Q24): the fill-in page of the
 // active chip's template when that template is active, else the [Novo] menu.
@@ -14,7 +14,8 @@ export function ServiceFab({
 	const t = useTranslations("services");
 	const { tenant } = useParams<{ tenant: string }>();
 
-	if (!templateId) return <NewServiceMenu appearance="floating" />;
+	if (!templateId)
+		return <NewRecordMenu kind="service" appearance="floating" />;
 
 	return (
 		<Link

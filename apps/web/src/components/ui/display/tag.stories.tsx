@@ -1,4 +1,4 @@
-import preview from "../../../.storybook/preview";
+import preview from "../../../../.storybook/preview";
 import { Tag, tagVariants } from "./tag";
 
 const meta = preview.meta({

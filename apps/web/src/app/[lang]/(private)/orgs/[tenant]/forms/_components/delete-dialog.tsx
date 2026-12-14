@@ -3,14 +3,14 @@
 import type { FormTemplate } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import { useToast } from "@/components/ui/feedback/toast";
+import { Input } from "@/components/ui/inputs/input";
+import { Dialog } from "@/components/ui/overlays/dialog";
 import { archiveForm, deleteForm, getForm } from "@/lib/api/forms";
 import { isRecordsChanged } from "../_lib/failure";
-import { SpinnerIcon } from "./spinner-icon";
 
 export type DeleteSubject = {
 	id: string;

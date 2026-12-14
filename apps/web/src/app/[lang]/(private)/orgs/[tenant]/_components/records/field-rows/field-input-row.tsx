@@ -2,7 +2,7 @@
 
 import type { AddressPart, Field } from "@planici/schemas";
 import { useTranslations } from "next-intl";
-import { Select } from "@/components/ui/select";
+import { Select } from "@/components/ui/inputs/select";
 import { maskCpf, maskPhone } from "../masks";
 import { AddressInputRow } from "./address-input-row";
 import { FieldRow } from "./field-row";

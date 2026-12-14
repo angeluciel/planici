@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/actions/button";
 import { Link, useRouter } from "@/i18n/navigation";
 
 export default function NotFound() {

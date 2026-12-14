@@ -3,7 +3,7 @@
 import type { ServiceSummary } from "@planici/schemas";
 import { Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { SwipeRow } from "@/components/ui/swipe-row";
+import { SwipeRow } from "@/components/ui/display/swipe-row";
 import { Link } from "@/i18n/navigation";
 import { formatDuration } from "@/lib/services/duration";
 import { formatPrice } from "@/lib/services/price";

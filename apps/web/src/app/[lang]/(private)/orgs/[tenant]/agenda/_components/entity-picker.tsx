@@ -9,8 +9,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button } from "@/components/ui/button";
-import { inputVariants } from "@/components/ui/input";
+import { Button } from "@/components/ui/actions/button";
+import { inputVariants } from "@/components/ui/inputs/input";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useReachEnd } from "../../_components/list/use-reach-end";

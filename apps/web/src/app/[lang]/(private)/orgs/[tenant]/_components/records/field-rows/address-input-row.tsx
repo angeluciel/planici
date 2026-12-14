@@ -4,7 +4,7 @@ import { Field as BaseField } from "@base-ui/react/field";
 import { type AddressPart, BRAZIL_STATES } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Select } from "@/components/ui/select";
+import { Select } from "@/components/ui/inputs/select";
 import { type AddressDraft, emptyAddress } from "../field-value";
 import { maskCep } from "../masks";
 import type { FieldInputRowProps } from "./field-input-row";

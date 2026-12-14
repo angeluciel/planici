@@ -11,8 +11,8 @@ import {
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/actions/button";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { type AgendaLocale, popoverDate } from "@/lib/agenda/headings";
 import { useTimeFormat } from "@/lib/agenda/time-format";
 import { getAppointment } from "@/lib/api/appointments";

@@ -2,7 +2,7 @@
 
 import type { ServiceTemplateSummary } from "@planici/schemas";
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { cn } from "@/lib/utils";
 
 export const ALL_CHIP = "all";

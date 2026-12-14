@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { SpinnerIcon } from "./spinner-icon";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { SpinnerIcon } from "@/components/ui/feedback/spinner-icon";
+import { Dialog } from "@/components/ui/overlays/dialog";
 
 type ArchiveDialogProps = {
 	onCancel: () => void;

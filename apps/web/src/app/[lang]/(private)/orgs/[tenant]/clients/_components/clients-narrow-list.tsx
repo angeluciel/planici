@@ -3,15 +3,15 @@
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/actions/button";
+import { Alert } from "@/components/ui/feedback/alert";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { ListEnd } from "../../_components/list/list-end";
 import { ListToolbar } from "../../_components/list/list-toolbar";
+import { NewRecordMenu } from "../../_components/list/new-record-menu";
 import { useReachEnd } from "../../_components/list/use-reach-end";
 import { ClientCards } from "./client-cards";
 import type { ClientsListState } from "./clients-list";
-import { NewClientMenu } from "./new-client-menu";
 import { useClientList } from "./use-client-list";
 
 const STATUSES = ["active", "inactive", "all"] as const;
@@ -48,7 +48,7 @@ export function ClientsNarrowList({
 		<div className="flex w-full max-w-3xl flex-col gap-6 p-4 pb-24 md:p-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h1 className="font-heading-md text-text-bold">{t("list.title")}</h1>
-				<NewClientMenu appearance="floating" />
+				<NewRecordMenu kind="client" appearance="floating" />
 			</div>
 
 			<ListToolbar

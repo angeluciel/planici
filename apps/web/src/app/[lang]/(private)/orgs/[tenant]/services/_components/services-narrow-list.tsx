@@ -5,12 +5,13 @@ import { SearchIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SwipeRowGroup } from "@/components/ui/swipe-row";
+import { Button } from "@/components/ui/actions/button";
+import { SwipeRowGroup } from "@/components/ui/display/swipe-row";
+import { Alert } from "@/components/ui/feedback/alert";
+import { Skeleton } from "@/components/ui/feedback/skeleton";
 import { ListEnd } from "../../_components/list/list-end";
 import { ListToolbar } from "../../_components/list/list-toolbar";
+import { useListSearch } from "../../_components/list/use-list-search";
 import { useReachEnd } from "../../_components/list/use-reach-end";
 import {
 	ALL_CHIP,
@@ -23,7 +24,6 @@ import { ServiceFab } from "./service-fab";
 import { ServiceSwipeRow } from "./service-swipe-row";
 import { useServiceActions } from "./use-service-actions";
 import { useServiceList } from "./use-service-list";
-import { useServiceSearch } from "./use-service-search";
 import { useServiceTemplateSummary } from "./use-service-template-summary";
 
 type Section = {
@@ -54,7 +54,7 @@ function sectionsOf(rows: Section["rows"]): Section[] {
 export function ServicesNarrowList() {
 	const t = useTranslations("services");
 	const { tenant } = useParams<{ tenant: string }>();
-	const search = useServiceSearch();
+	const search = useListSearch("service");
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [chosen, setChosen] = useState(ALL_CHIP);
 	const searchRef = useRef<HTMLDivElement>(null);

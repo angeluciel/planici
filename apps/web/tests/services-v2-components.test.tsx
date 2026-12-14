@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ServiceDetailsCard } from "@/app/[lang]/(private)/orgs/[tenant]/services/_components/service-details-card";
+import { DetailsCard } from "@/app/[lang]/(private)/orgs/[tenant]/_components/list/details-card";
 import {
 	type ServiceRow,
 	ServicesTable,
@@ -153,8 +153,9 @@ describe("ServiceDetailsCard", () => {
 	function card(customFieldCount: number) {
 		const onClose = vi.fn();
 		renderApp(
-			<ServiceDetailsCard
-				service={{
+			<DetailsCard
+				namespace="services"
+				record={{
 					...(ROWS[2] as ServiceRow),
 					formVersion: 3,
 					customFieldCount,

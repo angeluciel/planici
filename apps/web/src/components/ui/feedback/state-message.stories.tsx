@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
-import preview from "../../../.storybook/preview";
-import { Button } from "./button";
-import { Illustration } from "./illustration";
+import preview from "../../../../.storybook/preview";
+import { Button } from "../actions/button";
+import { Illustration } from "../display/illustration";
 import { StateMessage } from "./state-message";
 
 const meta = preview.meta({

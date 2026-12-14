@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { userEvent, within } from "storybook/test";
-import preview from "../../../.storybook/preview";
+import preview from "../../../../.storybook/preview";
 import { Picker } from "./picker";
 
 const meta = preview.meta({

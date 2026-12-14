@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/ui/feedback/toast";
 import { usePathname } from "@/i18n/navigation";
 import { QueryProvider } from "@/lib/query/query-provider";
 import { cn } from "@/lib/utils";

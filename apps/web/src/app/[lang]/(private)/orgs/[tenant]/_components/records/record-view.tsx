@@ -10,7 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Alert } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/feedback/alert";
 import { getFormVersion } from "@/lib/api/forms";
 import { FieldViewRow, FieldViewRows } from "./field-rows/field-row";
 import { useFormatFieldValue } from "./format-value";

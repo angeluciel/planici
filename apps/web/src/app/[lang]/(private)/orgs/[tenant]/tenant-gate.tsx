@@ -3,7 +3,7 @@
 import type { Tenant } from "@planici/schemas";
 import { notFound } from "next/navigation";
 import { createContext, use, useEffect, useEffectEvent, useState } from "react";
-import { Alert } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/feedback/alert";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { selectTenant } from "@/lib/api/tenants";
 import { useFieldError } from "@/lib/form";

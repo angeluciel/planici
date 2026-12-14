@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/actions/button";
 
 export type AgendaCardKind = "empty-day" | "empty-week" | "error";
 

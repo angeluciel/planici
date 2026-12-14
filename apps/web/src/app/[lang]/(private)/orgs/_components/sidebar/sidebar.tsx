@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { type RefObject, useEffect, useState } from "react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/overlays/sheet";
 import { useWideNav } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { SidebarContent } from "./content";

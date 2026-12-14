@@ -1,7 +1,7 @@
 "use client";
 
 import { type ComponentPropsWithoutRef, type ReactNode, useId } from "react";
-import { inputVariants } from "@/components/ui/input";
+import { inputVariants } from "@/components/ui/inputs/input";
 
 type TextFieldProps = Omit<ComponentPropsWithoutRef<"input">, "size"> & {
 	label: string;
