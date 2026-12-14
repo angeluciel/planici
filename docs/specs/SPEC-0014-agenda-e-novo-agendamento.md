@@ -3,10 +3,10 @@ id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
 status: Draft # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 0.3
+version: 0.4
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
-depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008]
+depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
 phase: MVP
 ticket: -
 ---
@@ -87,20 +87,22 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
   with an appointment has history (R13). SPEC-0004 §11 and SPEC-0005 §11 ("Deferred checks") verified only partly,
   with a stand-in for history because no appointment could exist, the criteria that need a linked appointment, and
   handed them to the first scheduling spec. This spec is that spec, and it re-verifies each of them with an
-  appointment created through this spec; their expected behavior is unchanged: _(amended by SPEC-0017 R4, which
-  changes AC-0004-33, AC-0004-71, AC-0005-55 and AC-0005-84: the view page shows "Excluir" disabled, described by
-  the hint, beside "Inativar" or "Arquivar")_
+  appointment created through this spec. Their expected behavior is as amended by SPEC-0017 R4 (AC-0004-33,
+  AC-0004-71, AC-0005-55 and AC-0005-84): the view page shows "Excluir" disabled, described by the hint, beside
+  "Inativar" or "Arquivar".
   - client delete refused with `client.has-history` (AC-0004-15, re-verified as AC-0014-40); the client view page
-    offering only "Inativar" (AC-0004-33, as AC-0014-123); the delete dialog when an appointment is linked while it
+    offering "Inativar" with "Excluir" disabled (AC-0004-33, as AC-0014-123); the delete dialog when an appointment is linked while it
     is open (AC-0004-71, as AC-0014-124);
   - service delete refused with `service.has-history` (AC-0005-15, as AC-0014-41); the service view page offering
-    only "Arquivar" (AC-0005-55, as AC-0014-125); `hasHistory` on a read (AC-0005-58, as AC-0014-126) and on list
+    "Arquivar" with "Excluir" disabled (AC-0005-55, as AC-0014-125); `hasHistory` on a read (AC-0005-58, as AC-0014-126) and on list
     items (AC-0005-111, as AC-0014-130); the delete dialog when an appointment is linked while it is open, wide
     (AC-0005-84, as AC-0014-127) and narrow (AC-0005-101, as AC-0014-129); the narrow row's "Excluir" showing the
     history toast, active (AC-0005-99, as AC-0014-128) and archived (AC-0005-114, as AC-0014-131).
   - SPEC-0004 §11 also leaves SPEC-0001's AC-0001-34, -57 and -58 (a client template whose client has a linked
     appointment) with the first scheduling or payments spec; this spec re-verifies them the same way
     (AC-0014-132 to AC-0014-134).
+  - SPEC-0017 §11 ("Deferred checks") leaves AC-0017-09 (the details-page menu of a service with linked history)
+    with a real linked appointment to this spec; it is re-verified as AC-0014-139.
 
 ## 3. Domain rules
 
@@ -694,6 +696,13 @@ Then  the response is 422 with { "error": "appointmentTo.required", "field": "to
 ```
 
 ```gherkin
+AC-0014-140
+Given an owner of "studio-ana"
+When  they list appointments with from "2026-12-01T00:00:00-03:00" and to "amanhã"
+Then  the response is 422 with { "error": "appointmentTo.invalid", "field": "to" }
+```
+
+```gherkin
 AC-0014-33
 Given an owner of "studio-ana"
 When  they list appointments from "2026-12-01T00:00:00-03:00" to "2026-12-01T00:00:00-03:00"
@@ -1246,31 +1255,26 @@ and AC-0014-41 already re-verify AC-0004-15 and AC-0005-15.
 AC-0014-123
 Given client "Bia Lima" whose only linked history is one appointment created through this spec
 When  the owner opens the client's view page
-Then  AC-0004-33 holds: no "Excluir" action is offered
-And   "Inativar" is offered with the hint with copy key clients.delete.hasHistory
+Then  AC-0004-33 holds as amended by SPEC-0017 R4: "Inativar" is offered
+And   "Excluir" is shown disabled and described by the hint with copy key clients.delete.hasHistory
 ```
-
-_AC-0014-123 is amended by SPEC-0017 R4: the page offers "Inativar", and shows "Excluir" disabled and described by the hint._
 
 ```gherkin
 AC-0014-124
 Given the owner on the view page of client "Bia Lima" while it had no appointment
 And   an appointment with "Bia Lima" is then created through this spec
 When  the owner confirms the delete dialog
-Then  AC-0004-71 holds: the dialog closes and the page offers only "Inativar" with the hint with copy key clients.delete.hasHistory
+Then  AC-0004-71 holds as amended by SPEC-0017 R4: the dialog closes and the page offers "Inativar"
+And   "Excluir" is shown disabled and described by the hint with copy key clients.delete.hasHistory
 ```
-
-_AC-0014-124 is amended by SPEC-0017 R4: the page offers "Inativar", and shows "Excluir" disabled and described by the hint._
 
 ```gherkin
 AC-0014-125
 Given service "Sessão individual" whose only linked history is one appointment created through this spec
 When  the owner opens the service's view page
-Then  AC-0005-55 holds: no "Excluir" action is offered
-And   "Arquivar" is offered with the hint with copy key services.delete.hasHistory
+Then  AC-0005-55 holds as amended by SPEC-0017 R4: "Arquivar" is offered
+And   "Excluir" is shown disabled and described by the hint with copy key services.delete.hasHistory
 ```
-
-_AC-0014-125 is amended by SPEC-0017 R4: the page offers "Arquivar", and shows "Excluir" disabled and described by the hint._
 
 ```gherkin
 AC-0014-126
@@ -1284,10 +1288,9 @@ AC-0014-127
 Given the owner on the view page of service "Sessão individual" while it had no appointment
 And   an appointment with "Sessão individual" is then created through this spec
 When  the owner confirms the delete dialog
-Then  AC-0005-84 holds: the dialog closes and the page offers only "Arquivar" with the hint with copy key services.delete.hasHistory
+Then  AC-0005-84 holds as amended by SPEC-0017 R4: the dialog closes and the page offers "Arquivar"
+And   "Excluir" is shown disabled and described by the hint with copy key services.delete.hasHistory
 ```
-
-_AC-0014-127 is amended by SPEC-0017 R4: the page offers "Arquivar", and shows "Excluir" disabled and described by the hint._
 
 ```gherkin
 AC-0014-128
@@ -1340,6 +1343,13 @@ AC-0014-134
 Given a client template with 3 clients, one of which has one appointment created through this spec
 When  its owner reads the template and lists templates
 Then  AC-0001-58 holds: both responses report recordCount 3 and recordsWithHistory 1 for it
+```
+
+```gherkin
+AC-0014-139
+Given service "Sessão individual" whose only linked history is one appointment created through this spec
+When  the owner opens the menu on its details page
+Then  AC-0017-09 holds: "Excluir" is disabled and described by the text with copy key services.delete.hasHistory
 ```
 
 ### Provisional criteria
@@ -1542,3 +1552,4 @@ Written by `/plan` after the spec is Approved. Empty until then.
 | 0.1 | 2026-11-27 | Draft |
 | 0.2 | 2026-11-27 | Spec review fixes, all required changes applied; `status` stays Draft. SPEC-0010 removed from `depends_on`; §2 states that appointments join SPEC-0010's R1 and R7 under SPEC-0010 §2's rule; AC-0014-104 withdrawn (§9 Q19). §2 commits to re-verifying with real appointments the criteria deferred to the first scheduling spec (AC-0004-15, -33, -71; AC-0005-15, -55, -58, -84, -99, -101, -111, -114) and SPEC-0001's AC-0001-34, -57, -58 (AC-0014-123 to -134). R6, R11, R12 marked `assumption`. 4.1 step 6 defines an empty half-hour (`assumption`, Q14); 4.1 step 7 and §8 give the empty state its own "Novo agendamento" button; 4.3 step 1, §7 and AC-0014-80: the duration shown is `endsAt` − `startsAt`; §7: extra create keys (`endsAt`, `status`, `source`) are ignored, as in the client and service create requests; §8: `common.save` / `common.cancel` for [Salvar] / Cancelar and the period-heading rule with en-US and cross-year forms. §9: Q1 and Q12 Blocks extended, Q12 names its conflict with RN-25 and RFC §4.2; Q3, Q4, Q7, Q9, Q14 Blocks completed; §10 preamble sets a test clock. AC-0014-21 split (AC-0014-105, -106); AC-0014-36, -46, -64 corrected; AC-0014-105 to -122 added (tenant context, suspended tenant, non-member, picker and Salvar UI states, empty Data, "Arquivado" badge); provisional AC-0014-135 (Q12), -136 (Q4), -137 (Q3, Q4), -138 (Q14). Pending on the owner: §9 Q1 (time zone) and Q2 (slice order), both blocking, and Q12 (RN-25 / RFC §4.2 conflict); no §9 question is decided |
 | 0.3 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the view page of a record with history shows "Excluir" disabled (§2, AC-0014-123, -124, -125, -127). `status` stays Draft |
+| 0.4 | 2026-12-14 | Spec review fixes 2–4 applied; `status` stays Draft. AC-0014-123, -124, -125, -127 and the §2 bullets rewritten to the SPEC-0017 R4 behavior ("Excluir" shown disabled with the hint) in place of the contradicting notes. AC-0014-139 added: AC-0017-09 re-verified with a real linked appointment (SPEC-0017 §11 deferred check); §2 lists it; SPEC-0017 added to `depends_on`. AC-0014-140 added for `appointmentTo.invalid`. Still pending on the owner: §9 Q1, Q2 and Q12 |
