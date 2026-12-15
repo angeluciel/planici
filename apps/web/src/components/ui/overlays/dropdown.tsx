@@ -2,13 +2,53 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { type HTMLMotionProps, motion, useReducedMotion } from "motion/react";
+import {
+	AnimatePresence,
+	type HTMLMotionProps,
+	motion,
+	useReducedMotion,
+} from "motion/react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "../actions/button";
 
-function DropdownMenu({ ...props }: Readonly<MenuPrimitive.Root.Props>) {
-	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+// Whether the nearest menu or submenu is open. Its content is rendered only
+// while open, inside AnimatePresence, so Motion can play the exit before the
+// popup leaves the page and a closed menu is never in the DOM.
+const OpenContext = React.createContext(false);
+
+// The open state of a menu, controlled by the caller or kept here.
+function useOpenState<Details>(
+	open: boolean | undefined,
+	defaultOpen: boolean | undefined,
+	onOpenChange: ((open: boolean, details: Details) => void) | undefined,
+) {
+	const [uncontrolled, setUncontrolled] = React.useState(defaultOpen ?? false);
+	const current = open ?? uncontrolled;
+	const change = (next: boolean, details: Details) => {
+		onOpenChange?.(next, details);
+		if (open === undefined) setUncontrolled(next);
+	};
+	return [current, change] as const;
+}
+
+function DropdownMenu({
+	open,
+	defaultOpen,
+	onOpenChange,
+	...props
+}: Readonly<MenuPrimitive.Root.Props>) {
+	const [current, change] = useOpenState(open, defaultOpen, onOpenChange);
+	return (
+		<OpenContext.Provider value={current}>
+			<MenuPrimitive.Root
+				data-slot="dropdown-menu"
+				open={current}
+				onOpenChange={change}
+				{...props}
+			/>
+		</OpenContext.Provider>
+	);
 }
 
 function DropdownMenuPortal({
@@ -134,46 +174,50 @@ function DropdownMenuContent({
 		MenuPrimitive.Positioner.Props,
 		"align" | "alignOffset" | "side" | "sideOffset"
 	>) {
+	const open = React.useContext(OpenContext);
 	const reducedMotion = useReducedMotion();
+	const hidden = { opacity: 0, scale: reducedMotion ? 1 : 0.96 };
 	return (
-		<MenuPrimitive.Portal keepMounted>
-			<MenuPrimitive.Positioner
-				className="isolate z-50 outline-none"
-				align={align}
-				alignOffset={alignOffset}
-				side={side}
-				sideOffset={sideOffset}
-			>
-				<MenuPrimitive.Popup
-					data-slot="dropdown-menu-content"
-					className={cn(
-						"z-50 max-h-(--available-height) w-auto min-w-[max(var(--anchor-width),8rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md bg-surface-overlay p-1 text-text-primary shadow-overlay outline-none",
-						className,
-					)}
-					render={(popupProps, state) => (
-						<motion.div
-							{...(popupProps as HTMLMotionProps<"div">)}
-							initial={false}
-							animate={{
-								opacity: state.open ? 1 : 0,
-								scale: state.open || reducedMotion ? 1 : 0.96,
-							}}
-							transition={
-								reducedMotion || state.instant
-									? { duration: 0 }
-									: {
-											type: "spring",
-											stiffness: 500,
-											damping: 35,
-											mass: 0.7,
-										}
-							}
+		<AnimatePresence>
+			{open && (
+				<MenuPrimitive.Portal keepMounted>
+					<MenuPrimitive.Positioner
+						className="isolate z-50 outline-none"
+						align={align}
+						alignOffset={alignOffset}
+						side={side}
+						sideOffset={sideOffset}
+					>
+						<MenuPrimitive.Popup
+							data-slot="dropdown-menu-content"
+							className={cn(
+								"z-50 max-h-(--available-height) w-auto min-w-[max(var(--anchor-width),8rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md bg-surface-overlay p-1 text-text-primary shadow-overlay outline-none",
+								className,
+							)}
+							render={(popupProps, state) => (
+								<motion.div
+									{...(popupProps as HTMLMotionProps<"div">)}
+									initial={hidden}
+									animate={{ opacity: 1, scale: 1 }}
+									exit={hidden}
+									transition={
+										reducedMotion || state.instant
+											? { duration: 0 }
+											: {
+													type: "spring",
+													stiffness: 500,
+													damping: 35,
+													mass: 0.7,
+												}
+									}
+								/>
+							)}
+							{...props}
 						/>
-					)}
-					{...props}
-				/>
-			</MenuPrimitive.Positioner>
-		</MenuPrimitive.Portal>
+					</MenuPrimitive.Positioner>
+				</MenuPrimitive.Portal>
+			)}
+		</AnimatePresence>
 	);
 }
 
@@ -245,8 +289,23 @@ function DropdownMenuItem({
 	);
 }
 
-function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {
-	return <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />;
+function DropdownMenuSub({
+	open,
+	defaultOpen,
+	onOpenChange,
+	...props
+}: MenuPrimitive.SubmenuRoot.Props) {
+	const [current, change] = useOpenState(open, defaultOpen, onOpenChange);
+	return (
+		<OpenContext.Provider value={current}>
+			<MenuPrimitive.SubmenuRoot
+				data-slot="dropdown-menu-sub"
+				open={current}
+				onOpenChange={change}
+				{...props}
+			/>
+		</OpenContext.Provider>
+	);
 }
 
 function DropdownMenuSubTrigger({
