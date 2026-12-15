@@ -3,7 +3,7 @@ id: SPEC-0020
 title: Diálogos reutilizáveis com transição
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 1.0
+version: 1.1
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0014, SPEC-0017, SPEC-0018]
@@ -440,10 +440,154 @@ Then  focus is on the page's main region
 
 ## 11. Implementation plan
 
-Written after approval of this draft. No production code may change before the plan is approved.
+Web only. The shared `Dialog` gains the transition, the widths, the close rules and the focus rules, and the two dialogs that do not use it yet (appointment, cookie preferences) move to it.
 
 ```scope
+apps/web/src/components/ui/overlays/dialog.tsx
+apps/web/src/components/ui/overlays/dialog.stories.tsx
+apps/web/src/components/ui/overlays/dialog-focus.ts
+apps/web/src/components/ui/display/kbd.tsx
+apps/web/src/components/ui/display/kbd.stories.tsx
+apps/web/src/components/ui/actions/button.tsx
+apps/web/src/components/ui/actions/button.stories.tsx
+apps/web/src/components/ui/actions/button-link.tsx
+apps/web/src/components/consent/preferences-dialog.tsx
+apps/web/src/app/*/orgs/*/agenda/_components/agenda-overlays.tsx
+apps/web/src/app/*/orgs/*/agenda/_components/agenda-page.tsx
+apps/web/src/app/*/orgs/*/agenda/_components/new-appointment-dialog.tsx
+apps/web/src/app/*/orgs/*/clients/_components/use-client-actions.tsx
+apps/web/src/app/*/orgs/*/services/_components/use-service-actions.tsx
+apps/web/src/app/*/orgs/*/forms/_components/form-editor.tsx
+apps/web/src/app/*/orgs/*/forms/_components/forms-list.tsx
+apps/web/src/app/*/orgs/*/forms/_components/fields/field-settings.tsx
+apps/web/src/app/*/orgs/*/forms/_components/fields/field-list.tsx
+apps/web/tests/dialog.test.tsx
+apps/web/tests/consent-preferences.test.tsx
+apps/web/tests/agenda-dialog.test.tsx
+apps/web/tests/agenda-harness.tsx
+apps/web/tests/agenda-view.test.tsx
+apps/web/tests/clients-table.test.tsx
+apps/web/tests/clients-view.test.tsx
+apps/web/tests/form-dialogs.test.tsx
+apps/web/tests/form-editor.test.tsx
+apps/web/tests/form-fields.test.tsx
+apps/web/tests/record-form.test.tsx
+apps/web/tests/record-title.test.tsx
+apps/web/tests/services-narrow.test.tsx
+apps/web/tests/services-table.test.tsx
+apps/web/tests/services-view.test.tsx
+docs/architecture/motion.md
+docs/specs/SPEC-0001-modelos-de-formulario.md
+docs/specs/SPEC-0004-clientes.md
+docs/specs/SPEC-0005-servicos.md
+docs/specs/SPEC-0014-*.md
+docs/specs/SPEC-0020-dialogos-reutilizaveis-animados.md
 ```
+
+### Contracts, persistence, API
+
+None. No schema, error key, table, migration or endpoint changes. The only web contract that changes is the props of `Dialog`; every addition is optional.
+
+### Web
+
+1. **`dialog.tsx`**
+   - New optional props: `width` (`sm` 384 px, `md` 512 px, `lg` 640 px; default `md`), `modal` (default true) and `dismissOnBackdrop` (default true). `dismissible` stays: false while busy, and then the close control is not rendered (R4).
+   - Transition: the Base UI backdrop and popup render as `motion.div`, with the portal kept mounted inside `AnimatePresence`, as `dropdown.tsx` does. Opacity 0 to 1 on both, scale 0.96 to 1 on the panel. `durations.normal` with ease-out; under `useReducedMotion`, opacity only, with `durations.instant`. No new timing values.
+   - Leaving: it renders `<AnimatePresence propagate>` and passes no child when `open` is false or when `useIsPresent()` is false. The library then keeps the last rendered panel, so its content does not change (AC-19), and Base UI is told it is closed at once, so focus returns and the page is released when the exit starts. While leaving, panel and backdrop are `inert` and take no pointer events (AC-20).
+   - Close control: the standard `Button` in its `subtle` style. With `useWideScreen()`, text plus the "Esc" key; otherwise the icon-only × with `aria-label` (R9, R10).
+2. **`dialog-focus.ts`** (new), the focus rules of §4 step 6, used by `Dialog` through Base UI's `finalFocus`:
+   - On opening it records what has focus. If that is a menu item, it records the button that opened the menu, found through the menu's `aria-labelledby`.
+   - On closing it returns that element if it is still on the page. Otherwise it focuses the first `main h1`, or `main` if there is none, giving it `tabindex="-1"`. If the caller has already moved focus out of the dialog to a field (`formName.taken`), it leaves it there.
+   - After closing it watches the page until the user's next press or key. If the focused element leaves the page, or the address path changes, it focuses the main heading, waiting for the new page's heading if needed (AC-17, -37, -45).
+3. **Hosts that mount a dialog only while open** (`form-editor`, `forms-list`, `use-client-actions`, `use-service-actions`, `agenda-page`) wrap it in `AnimatePresence`, with a key made of the kind of dialog and the record id, so another record starts with an empty name field (AC-40). Publish, apply, archive, delete, remove-field, leave and service-delete components keep their code.
+4. **`use-client-actions.tsx`**: a failed "Inativar" no longer closes its dialog; success and `client.status-unchanged` still do (R11).
+5. **`field-settings.tsx`, `field-list.tsx`**: the remove-field dialog is inside the settings panel, and confirming removes that panel, which would cut the exit short. The field leaves the list at once; the panel keeps its last content and closes when the dialog has left. The panel's own focus rule after a removal stays.
+6. **`agenda-overlays.tsx`**: `AgendaDialog` is deleted and `new-appointment-dialog.tsx` uses `Dialog` with `width="sm"`, `modal={false}` and `dismissOnBackdrop={false}`. `AgendaPopover` is not touched. The preview block in the grid is cleared when the dialog starts to leave, not when it is removed.
+7. **`preferences-dialog.tsx`**: the native `<dialog>` becomes `Dialog` with `width="lg"` and `dismissOnBackdrop={false}`. Content and texts stay. The draft is reset on every opening, as today.
+8. **`kbd.tsx`** (new): the key cap of Figma `1425:1145`, with semantic tokens: sunken surface, border, secondary text, 4 px radius, 12 px monospaced.
+9. **`button.tsx`**: keeps the owner's icon-only form, already in the working tree, and gains an optional `shortcut` text shown as a `Kbd` after the label. **`button-link.tsx`**: `text` becomes required again there, since the icon-only form made it optional.
+10. **`motion.md`**: the "Dialogs" row leaves the table of differences.
+11. **Amendment notes** in SPEC-0001, -0004, -0005 and -0014, as listed in §2.
+
+**i18n**: no new keys. "Fechar"/"Close" is `common.close`; "Esc" is a key name and is not translated.
+
+### Tests
+
+`U` is `tests/dialog.test.tsx` (new, jsdom). `S` is `dialog.stories.tsx` (new, `play` functions in Chromium), for geometry, real timing and computed styles. `C` is `tests/consent-preferences.test.tsx` (new). Each test name starts with its AC id.
+
+| AC | Where | Test |
+| --- | --- | --- |
+| 01 | S | `opening: backdrop and panel reach full opacity and size 200 ms after the press` |
+| 02 | S, U | S: `closing: shrinks to 96% and is removed after 200 ms`; U: `is removed after closing` |
+| 03 | U | `with reduced motion only opacity changes, in 100 ms`: records every scale from mount to removal, opening and closing; a control case without reduced motion shows 0.96 |
+| 04 | S | `Tab and Shift+Tab stay inside a modal dialog` |
+| 05 | U | `closing returns focus to the opening control` |
+| 06 | `agenda-dialog` | `the agenda's heading and appointments stay available behind the dialog` |
+| 07 | `agenda-dialog` | `a press outside keeps the dialog and its values` |
+| 08, 14, 15 | U | `busy: Escape does nothing` · `busy: a backdrop press does nothing` · `busy: no close control until the operation settles` |
+| 09 | U | `named by its title and described by its description` |
+| 10 | S; `form-dialogs`, `form-fields`, `record-form`, `clients-view`, `services-view`, `agenda-dialog`, C | S: `384, 512 and 640 px at 1280 px wide, screen minus 32 px at 360 px, over the blanket color`; the others, one per dialog: `uses the shared frame at its width` |
+| 13 | C | `a backdrop press keeps the preferences and the unsaved choice` |
+| 16 | U; `form-dialogs` | U: `after a failure Escape closes it`; the publish dialog after a 500 |
+| 17 | `clients-table`, `services-table` | `after a delete, focus is on the page heading once the row has left` |
+| 18 | U | `opening moves focus inside` |
+| 19 | U; `form-dialogs` | U: `title and content stay while leaving`; the publish dialog still shows "Publicando…" |
+| 20 | U | `two quick presses run the action once` |
+| 21 | U | `reopened while leaving, it is open and its controls work` |
+| 22 | U | `the action runs before the exit ends` |
+| 23 | S | `long content at 360 × 640: the panel fits with 16 px at each side and the last control can be reached` |
+| 24, 25 | U, S | U: `1024 px or more: Fechar Esc, no ×` and `Close Esc`; `under 1024 px: ×, named Fechar` and `Close`; S: both looks |
+| 26 | U | `pressing Fechar Esc closes it` |
+| 27, 28 | S | `the close control has the subtle button's hover, press and focus looks` · `action buttons have their hover, press, focus and disabled looks` |
+| 29, 30 | U; one case per dialog in the files of AC-10 | U: `Escape closes it` · `a backdrop press closes it` |
+| 31 | C | `Escape closes the preferences and saves nothing` |
+| 32 | `agenda-dialog` | `Voltar returns focus to Novo agendamento` |
+| 33 | S | `nonmodal: Tab on the last control leaves the dialog, which stays open` |
+| 34 | `clients-table` | `cancelling a dialog opened from the row menu focuses the menu button` |
+| 35 | `record-form` | `Back, then Cancelar: focus is on the field that had it` |
+| 36 | `clients-view` | `after a delete the list opens without waiting for the exit` |
+| 37 | U | `when the page changes, focus is on the new page's heading`, with the heading present at once and appearing later |
+| 38, 39 | `clients-view` | `409 client.has-history closes the delete dialog` · `a failed Inativar keeps the dialog open, with the toast` |
+| 40 | `clients-table`, `services-table` | `opened for another record, it names that record and the field is empty` |
+| 41, 42 | `form-editor` | `409 form.revision-conflict closes the dialog and shows the message`, `409 formName.taken closes the dialog and focuses Name`; each for publish and apply |
+| 43 | `services-view`, `services-table` | `404 service.not-found closes the dialog and reloads` |
+| 44 | `agenda-dialog` | `Escape with the client list open closes only the list` |
+| 45 | C | `saving on a page with no heading focuses the main region` |
+
+Every AC is mapped; AC-11 and -12 were removed. **Deferred checks**: none.
+
+**Regression** (§2): existing tests of these dialogs change only where they name the close control, where they expect the dialog to be gone in the same tick (now they wait for it), or where focus or a failed "Inativar" changed. Each changed assertion is listed in the final report.
+
+**Manual check** with skill `ui-verify`, in the running app with made-up API answers, in both themes and languages, at 1280 and 360 px: each dialog of §2 opened, closed and cancelled with a real mouse and with the keyboard; the appointment dialog against Figma `1267:2596` at its new width, where Data, Início and Fim share 336 px; a delete that changes page; Back with unsaved changes; the cookie dialog over the banner.
+
+### Sequence
+
+1. **Spikes**, before anything else, in a throwaway story: (a) a menu item opens a dialog, which returns focus to the menu button; (b) `propagate` plays the exit when the host removes the dialog; (c) a caller's focus on a field survives the close.
+2. Failing tests: U, C and S, then the new cases in the existing files.
+3. `Kbd`, `Button` and `ButtonLink`, with stories. Commit: `feat(web): add key hint and icon-only button`.
+4. `Dialog` and `dialog-focus`, the hosts and the existing tests. Commit: `feat(web): animate the shared dialog and restore focus`.
+5. Failed "Inativar". Commit: `feat(web): keep the inactivate dialog open after a failure`.
+6. Appointment dialog. Commit: `feat(web): use the shared dialog for new appointments`.
+7. Cookie preferences. Commit: `feat(web): use the shared dialog for cookie preferences`.
+8. Amendment notes and `motion.md`. Commit: `docs(specs): record SPEC-0020 amendments`.
+
+Lint, typecheck and all web tests and stories run after steps 4 and 7. Every commit message ends with `[SPEC-0020]`.
+
+### Risks
+
+| Risk | Cheapest early check |
+| --- | --- |
+| Base UI returns focus in its own order and overrides the caller's field, or the menu closing after the dialog opens takes focus back. | Spikes (a) and (c). If `finalFocus` is not enough, `dialog-focus` sets focus after the close. |
+| The focus watcher takes focus from a user who has already moved on. | It stops at the first press or key. A test in U presses another control before the row leaves. |
+| The next page shows a skeleton before its heading. | The watcher waits for the heading; AC-37 tests a late one, and the manual check deletes a client from its page. |
+| Many tests expect the dialog to be gone at once. | Step 4 runs all web tests before any other dialog moves. |
+| `inert` on a leaving nonmodal dialog, or its backdrop, blocks the agenda for 200 ms. | The agenda tests in step 6; both take no pointer events while leaving. |
+| The settings panel loses its anchor when the field leaves before it closes. | Step 4, on wide and narrow screens. The panel keeps the card's last position until it closes. |
+| The appointment fields are cramped at 384 px. | Screenshot at the start of step 6, against Figma. If it does not fit, stop and ask the owner. |
+
+### New dependencies
+
+None. `motion` and `@base-ui/react` are already used.
 
 ## 12. Changelog
 
@@ -456,3 +600,4 @@ Written after approval of this draft. No production code may change before the p
 | 0.5 | 2026-12-15 | Second readiness review and owner decisions: Q1 (cookie redesign in its own spec), Q7 (main heading), Q9 (a failed "Inativar" stays open, R11) and the proposed details of Q3, Q4 and Q8 confirmed. Close rules (R12), focus targets, closing by page change and widths on small screens specified; AC-11 became a regression requirement; AC-02, -10, -16, -17, -19, -24, -25 and -27 reworded; AC-28 to -40 added. SPEC-0008 removed from `depends_on`. |
 | 0.6 | 2026-12-15 | Re-check fixes, approved by the owner: errors that close a dialog listed in §4 step 7, as today; focus when the opening row leaves after the dialog, and on pages with no heading; Escape closes an open list before the dialog (R12); allowed test changes and planned amendment notes completed (§2). AC-17 and -29 reworded; AC-41 to -45 added. |
 | 1.0 | 2026-12-15 | Approved by Joao Izidoro, 2026-12-15, with one wording fix: after a delete, focus falls back to the main region on a page with no heading (§4 step 6), as in AC-45. |
+| 1.1 | 2026-12-15 | Implementation plan added (§11), waiting for the owner's approval. No behavior changed. |
