@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
@@ -26,6 +27,8 @@ export default defineConfig({
 		},
 	},
 	test: {
+		// Vitest defaults to cores - 1, which is a single worker on a 2-core machine.
+		maxWorkers: Math.max(2, availableParallelism() - 1),
 		coverage: {
 			provider: "v8",
 			// @planici/schemas is aliased to its source above, so the web tests exercise it too.
