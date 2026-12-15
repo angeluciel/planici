@@ -1094,25 +1094,11 @@
 		},
 		"sidebar": {
 			"label": "Sidebar",
-			"behavior": "Sidebar behavior",
-			"description": "Choose how the sidebar appears on your computer. Your choice is saved automatically.",
-			"legend": "Desktop mode",
-			"close": "Close preferences",
-			"closeBackdrop": "Close preferences from the backdrop",
-			"done": "Done",
+			"title": "Sidebar control",
 			"modes": {
-				"hover": {
-					"label": "Expand on hover",
-					"description": "Shows the names on mouse hover or keyboard navigation."
-				},
-				"expanded": {
-					"label": "Keep expanded",
-					"description": "Keeps the icons and names always visible."
-				},
-				"collapsed": {
-					"label": "Keep collapsed",
-					"description": "Shows only the icons, even on mouse hover."
-				}
+				"expanded": "Always open",
+				"collapsed": "Always closed",
+				"hover": "Open on hover"
 			}
 		}
 	},

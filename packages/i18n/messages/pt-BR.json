@@ -1094,25 +1094,11 @@
 		},
 		"sidebar": {
 			"label": "Barra lateral",
-			"behavior": "Comportamento da barra lateral",
-			"description": "Escolha como a barra lateral aparece no computador. Sua escolha é salva automaticamente.",
-			"legend": "Modo no computador",
-			"close": "Fechar preferências",
-			"closeBackdrop": "Fechar preferências pelo fundo",
-			"done": "Concluído",
+			"title": "Controle da barra lateral",
 			"modes": {
-				"hover": {
-					"label": "Expandir ao passar o mouse",
-					"description": "Mostra os nomes ao passar o mouse ou navegar pelo teclado."
-				},
-				"expanded": {
-					"label": "Manter expandido",
-					"description": "Mantém os ícones e os nomes sempre visíveis."
-				},
-				"collapsed": {
-					"label": "Manter recolhido",
-					"description": "Mostra apenas os ícones, mesmo ao passar o mouse."
-				}
+				"expanded": "Sempre aberta",
+				"collapsed": "Sempre fechada",
+				"hover": "Abrir ao passar o mouse"
 			}
 		}
 	},
