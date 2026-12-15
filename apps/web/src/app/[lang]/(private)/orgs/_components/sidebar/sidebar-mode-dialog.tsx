@@ -8,26 +8,21 @@ import {
 	PanelLeftOpenIcon,
 	XIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SidebarMode } from "./use-sidebar-mode";
 
 const modes = [
 	{
 		value: "hover",
-		label: "Expandir ao passar o mouse",
-		description: "Mostra os nomes ao passar o mouse ou navegar pelo teclado.",
 		icon: MousePointer2Icon,
 	},
 	{
 		value: "expanded",
-		label: "Manter expandido",
-		description: "Mantém os ícones e os nomes sempre visíveis.",
 		icon: PanelLeftOpenIcon,
 	},
 	{
 		value: "collapsed",
-		label: "Manter recolhido",
-		description: "Mostra apenas os ícones, mesmo ao passar o mouse.",
 		icon: PanelLeftCloseIcon,
 	},
 ] as const;
@@ -41,6 +36,7 @@ export default function SidebarModeDialog({
 	mode: SidebarMode;
 	onModeChange: (mode: SidebarMode) => void;
 }>) {
+	const t = useTranslations("shell.sidebar");
 	const [open, setOpen] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const id = useId();
@@ -73,11 +69,11 @@ export default function SidebarModeDialog({
 		<>
 			<button
 				type="button"
-				aria-label="Comportamento da barra lateral"
+				aria-label={t("behavior")}
 				aria-haspopup="dialog"
 				aria-controls={id}
 				aria-expanded={open}
-				title="Comportamento da barra lateral"
+				title={t("behavior")}
 				onClick={() => setOpen(true)}
 				className="flex size-8 w-full items-center gap-3 rounded-md px-1.5 text-icon-subtle hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused"
 			>
@@ -91,7 +87,7 @@ export default function SidebarModeDialog({
 						!expanded && "sr-only",
 					)}
 				>
-					Barra lateral
+					{t("label")}
 				</span>
 			</button>
 			<dialog
@@ -110,18 +106,18 @@ export default function SidebarModeDialog({
 					<button
 						type="button"
 						tabIndex={-1}
-						aria-label="Fechar preferências pelo fundo"
+						aria-label={t("closeBackdrop")}
 						onClick={() => setOpen(false)}
 						className="absolute inset-0"
 					/>
 					<div className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-border bg-surface-overlay p-6 shadow-overlay">
 						<div className="flex items-start justify-between gap-3">
 							<h2 id={`${id}-title`} className="font-heading-2xs">
-								Comportamento da barra lateral
+								{t("behavior")}
 							</h2>
 							<button
 								type="button"
-								aria-label="Fechar preferências"
+								aria-label={t("close")}
 								onClick={() => setOpen(false)}
 								className="flex size-9 shrink-0 items-center justify-center rounded-md text-icon hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused"
 							>
@@ -132,12 +128,11 @@ export default function SidebarModeDialog({
 							id={`${id}-description`}
 							className="mt-2 font-body-sm text-text-secondary"
 						>
-							Escolha como a barra lateral aparece no computador. Sua escolha é
-							salva automaticamente.
+							{t("description")}
 						</p>
 						<fieldset className="mt-5 flex flex-col gap-2">
-							<legend className="sr-only">Modo no computador</legend>
-							{modes.map(({ value, label, description, icon: Icon }) => (
+							<legend className="sr-only">{t("legend")}</legend>
+							{modes.map(({ value, icon: Icon }) => (
 								<label
 									key={value}
 									className={clsx(
@@ -166,13 +161,13 @@ export default function SidebarModeDialog({
 											id={`${id}-${value}-label`}
 											className="block font-body-sm font-medium"
 										>
-											{label}
+											{t(`modes.${value}.label`)}
 										</span>
 										<span
 											id={`${id}-${value}-description`}
 											className="mt-1 block font-body-sm text-text-secondary"
 										>
-											{description}
+											{t(`modes.${value}.description`)}
 										</span>
 									</span>
 								</label>
@@ -184,7 +179,7 @@ export default function SidebarModeDialog({
 								onClick={() => setOpen(false)}
 								className="min-h-11 rounded-md bg-background-brand-bold px-4 font-body-sm font-medium text-text-inverse hover:bg-background-brand-bold-hovered focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focused"
 							>
-								Concluído
+								{t("done")}
 							</button>
 						</div>
 					</div>

@@ -301,3 +301,38 @@ describe("navigation sheet", () => {
 		).toBeNull();
 	});
 });
+
+describe("navigation language", () => {
+	it("en-US wide: the sidebar and its preferences dialog are in English", async () => {
+		renderShell({ width: WIDE, locale: "en-US" });
+		await findHeader();
+
+		const nav = await screen.findByRole("navigation", { name: "Main menu" });
+		for (const group of ["Schedule", "Work", "Accounts"]) {
+			expect(within(nav).getByRole("region", { name: group })).toBeTruthy();
+		}
+		for (const name of ["Quick Schedule", "Clients", "Services", "Forms"]) {
+			expect(within(nav).getByRole("link", { name })).toBeTruthy();
+		}
+		expect(
+			within(nav)
+				.getByRole("button", { name: "Invoices" })
+				.getAttribute("title"),
+		).toBe("Invoices — coming soon");
+		const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+		expect(
+			within(sidebar).getByRole("button", { name: "Settings" }),
+		).toBeTruthy();
+
+		expect(
+			within(sidebar).getByRole("button", { name: "Sidebar behavior" }),
+		).toBeTruthy();
+		// the closed dialog stays in the DOM; jsdom has no showModal to open it
+		expect(
+			screen.getByRole("radio", { name: "Keep expanded", hidden: true }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Done", hidden: true }),
+		).toBeTruthy();
+	});
+});

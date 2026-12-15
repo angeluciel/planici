@@ -37,7 +37,7 @@ export default function Sidebar({
 		if (wide) onClose();
 	}, [wide, onClose]);
 
-	// Escape, an outside press, swiping down and "Fechar" return focus to the
+	// Escape, an outside press, swiping down and the close button return focus to the
 	// menu button; Base UI does not after an outside tap on some phones (P-9).
 	// Choosing an entry closes through onNavigate and does not refocus.
 	function closeAndRefocus() {
@@ -56,7 +56,7 @@ export default function Sidebar({
 				)}
 			>
 				<aside
-					aria-label="Barra lateral"
+					aria-label={t("shell.sidebar.label")}
 					data-state={expanded ? "expanded" : "collapsed"}
 					data-mode={mode}
 					onPointerEnter={(event) => {

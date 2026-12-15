@@ -9,28 +9,29 @@ import {
 	WalletCardsIcon,
 } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 const groups = [
 	{
-		label: "Agenda",
-		items: [{ label: "Agenda Rápida", icon: Calendar1Icon, path: "agenda" }],
+		id: "agenda",
+		items: [{ id: "quickAgenda", icon: Calendar1Icon, path: "agenda" }],
 	},
 	{
-		label: "Trabalho",
+		id: "work",
 		items: [
-			{ label: "Clientes", icon: UserRoundPenIcon, path: "clients" },
-			{ label: "Serviços", icon: CoinsIcon, path: "services" },
-			{ label: "Pacotes e Planos", icon: BookOpenIcon },
-			{ label: "Formulários", icon: CheckCircle2Icon, path: "forms" },
+			{ id: "clients", icon: UserRoundPenIcon, path: "clients" },
+			{ id: "services", icon: CoinsIcon, path: "services" },
+			{ id: "packages", icon: BookOpenIcon },
+			{ id: "forms", icon: CheckCircle2Icon, path: "forms" },
 		],
 	},
 	{
-		label: "Contas",
+		id: "accounts",
 		items: [
-			{ label: "Faturas", icon: WalletCardsIcon },
-			{ label: "Dashboard", icon: ChartLineIcon },
+			{ id: "invoices", icon: WalletCardsIcon },
+			{ id: "dashboard", icon: ChartLineIcon },
 		],
 	},
 ] as const;
@@ -39,6 +40,7 @@ export function SidebarContent({
 	expanded,
 	onNavigate,
 }: Readonly<{ expanded: boolean; onNavigate?: () => void }>) {
+	const t = useTranslations("shell.nav");
 	const { tenant } = useParams<{ tenant: string }>();
 	const pathname = usePathname();
 	const labelClass = cn("whitespace-nowrap", !expanded && "sr-only");
@@ -46,13 +48,13 @@ export function SidebarContent({
 	return (
 		<>
 			<nav
-				aria-label="Menu principal"
+				aria-label={t("main")}
 				className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
 			>
 				{groups.map((group, index) => (
 					<section
-						key={group.label}
-						aria-label={group.label}
+						key={group.id}
+						aria-label={t(`groups.${group.id}`)}
 						className={cn(
 							"flex flex-col gap-1 py-1",
 							index > 0 && "border-t border-border",
@@ -60,6 +62,7 @@ export function SidebarContent({
 					>
 						{group.items.map((item) => {
 							const Icon = item.icon;
+							const label = t(`items.${item.id}`);
 							const href =
 								"path" in item ? `/orgs/${tenant}/${item.path}` : undefined;
 							const active =
@@ -71,16 +74,16 @@ export function SidebarContent({
 										aria-hidden="true"
 										className="size-5 shrink-0 stroke-[1.5]"
 									/>
-									<span className={labelClass}>{item.label}</span>
+									<span className={labelClass}>{label}</span>
 								</>
 							);
 							return href ? (
 								<Link
-									key={item.label}
+									key={item.id}
 									href={href}
 									onClick={onNavigate}
 									aria-current={active ? "page" : undefined}
-									title={!expanded ? item.label : undefined}
+									title={!expanded ? label : undefined}
 									className={cn(
 										"nav-item",
 										active && "bg-surface-pressed font-medium text-text-bold",
@@ -91,10 +94,10 @@ export function SidebarContent({
 							) : (
 								// These pages do not exist yet; do not send users to invented routes.
 								<button
-									key={item.label}
+									key={item.id}
 									type="button"
 									disabled
-									title={`${item.label} — em breve`}
+									title={t("comingSoon", { name: label })}
 									className={cn("nav-item", "cursor-not-allowed opacity-50")}
 								>
 									{content}
@@ -109,14 +112,14 @@ export function SidebarContent({
 				<button
 					type="button"
 					disabled
-					title="Configurações — em breve"
+					title={t("comingSoon", { name: t("items.settings") })}
 					className={cn("nav-item", "cursor-not-allowed opacity-50")}
 				>
 					<Settings2Icon
 						aria-hidden="true"
 						className="size-5 stroke-[1.5] shrink-0"
 					/>
-					<span className={labelClass}>Configurações</span>
+					<span className={labelClass}>{t("items.settings")}</span>
 				</button>
 			</div>
 		</>
