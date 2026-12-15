@@ -350,9 +350,7 @@ describe("List states", () => {
 		serveClientTemplates([]);
 		renderClients(<ClientsList />);
 
-		const marker = await screen
-			.findAllByLabelText(tc("list.loading"))
-			.catch(() => screen.findAllByText(tc("list.loading")));
+		const marker = await screen.findAllByText(tc("list.loading"));
 		expect(marker.length).toBeGreaterThan(0);
 		expect(screen.queryByText(tc("list.empty"))).toBeNull();
 	});
@@ -482,9 +480,7 @@ describe("Table states", () => {
 		serveClientTemplates([]);
 		renderClients(<ClientsList />);
 
-		const marks = await screen
-			.findAllByLabelText(tc("list.loading"))
-			.catch(() => screen.findAllByText(tc("list.loading")));
+		const marks = await screen.findAllByText(tc("list.loading"));
 
 		expect(marks.length).toBeGreaterThan(0);
 		for (const name of ["Cliente", "E-mail", "Telefone", "Modelo"]) {

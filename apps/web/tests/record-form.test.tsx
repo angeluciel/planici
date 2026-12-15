@@ -113,8 +113,7 @@ async function openEdit(
 	await screen.findByLabelText(labelRe(ENTITY[entity].systemLabels[0]));
 }
 
-const loadingMarker = (copy: string) =>
-	screen.findAllByLabelText(copy).catch(() => screen.findAllByText(copy));
+const loadingMarker = (copy: string) => screen.findAllByText(copy);
 
 // ------------------------------------------------------------------- tests
 

@@ -192,9 +192,7 @@ describe("FormsList", () => {
 
 		renderApp(<FormsList />);
 
-		const loading = await screen
-			.findAllByLabelText(t("list.loading"))
-			.catch(() => screen.findAllByText(t("list.loading")));
+		const loading = await screen.findAllByText(t("list.loading"));
 		expect(loading.length).toBeGreaterThan(0);
 		expect(screen.queryByText("Ficha")).toBeNull();
 	});
