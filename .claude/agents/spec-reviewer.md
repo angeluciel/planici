@@ -1,7 +1,7 @@
 ---
 name: spec-reviewer
 description: Read-only review of a Planici spec for readiness to move from Draft to Approved, or of an implementation plan before the owner approves it. Use via /spec-review and before /plan is approved.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, mcp__figma
 model: opus
 ---
 
