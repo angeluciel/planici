@@ -1,9 +1,9 @@
 ---
 id: SPEC-0018
 title: Lista de clientes em tabela
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.5
+version: 1.6
 owner: Joao Izidoro
 satisfies: [RF-08, RF-09, RN-02, RN-05, RN-24, RN-25, RNF-16, RNF-18]
 depends_on: [SPEC-0003, SPEC-0004, SPEC-0006, SPEC-0016, SPEC-0017]
@@ -842,3 +842,4 @@ None.
 | 1.3 | 2026-12-12 | Plan approved by Joao Izidoro, 2026-12-12, after the plan review (2026-12-12) and its required change (P-7). Notes N1–N6 stay follow-ups |
 | 1.4 | 2026-12-12 | Learned in implementation (step 5): beside the card at 64rem four columns do not fit; e-mails and "Inativo" were cut off. Owner decision (Joao Izidoro, 2026-12-12): R1 and P-4 amended, Modelo hidden below a 60rem container. No AC changed |
 | 1.5 | 2026-12-12 | Implemented per §11: list response fields (`formVersion`, `customFieldCount`, `hasHistory`), wide table with details card and row/card menus, new empty and error states, stories. All 49 ACs pass (W-ctable, W-clist, E-clist); /review PASS after one re-check. No deferred checks; AC-0018-26, -27 and -41 use a history flag, a real linked appointment waits for SPEC-0014 (§9 Q14). Status stays Approved until the owner accepts the behavior on a running system |
+| 1.6 | 2026-12-15 | Status Implemented: Joao Izidoro accepted the client table, 2026-12-15 |
