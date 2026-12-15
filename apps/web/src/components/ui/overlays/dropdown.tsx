@@ -10,6 +10,7 @@ import {
 } from "motion/react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { springs } from "@/utils/motion";
 import { buttonVariants } from "../actions/button";
 
 // Whether the nearest menu or submenu is open. Its content is rendered only
@@ -203,12 +204,7 @@ function DropdownMenuContent({
 									transition={
 										reducedMotion || state.instant
 											? { duration: 0 }
-											: {
-													type: "spring",
-													stiffness: 500,
-													damping: 35,
-													mass: 0.7,
-												}
+											: springs.smooth
 									}
 								/>
 							)}
