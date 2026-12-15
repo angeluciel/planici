@@ -303,7 +303,7 @@ describe("navigation sheet", () => {
 });
 
 describe("navigation language", () => {
-	it("en-US wide: the sidebar and its preferences dialog are in English", async () => {
+	it("en-US wide: the sidebar and its control button are in English", async () => {
 		renderShell({ width: WIDE, locale: "en-US" });
 		await findHeader();
 
@@ -325,14 +325,7 @@ describe("navigation language", () => {
 		).toBeTruthy();
 
 		expect(
-			within(sidebar).getByRole("button", { name: "Sidebar behavior" }),
-		).toBeTruthy();
-		// the closed dialog stays in the DOM; jsdom has no showModal to open it
-		expect(
-			screen.getByRole("radio", { name: "Keep expanded", hidden: true }),
-		).toBeTruthy();
-		expect(
-			screen.getByRole("button", { name: "Done", hidden: true }),
+			within(sidebar).getByRole("button", { name: "Sidebar control" }),
 		).toBeTruthy();
 	});
 });

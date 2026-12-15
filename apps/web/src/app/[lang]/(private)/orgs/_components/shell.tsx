@@ -34,7 +34,9 @@ export default function AppShell({
 	return (
 		<QueryProvider>
 			<ToastProvider>
-				<div className="flex h-dvh flex-col flex-1">
+				{/* isolate: what is portaled out of the shell, such as the layer that
+				    blocks presses outside an open menu, covers its z-indexes too */}
+				<div className="isolate flex h-dvh flex-col flex-1">
 					<div className="shrink-0">
 						<Header
 							navOpen={isSidebarOpen}
