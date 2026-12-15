@@ -125,8 +125,7 @@ async function openView(
 	);
 }
 
-const loadingMarker = (copy: string) =>
-	screen.findAllByLabelText(copy).catch(() => screen.findAllByText(copy));
+const loadingMarker = (copy: string) => screen.findAllByText(copy);
 
 const olderVersion = (rec: ReturnType<typeof record>) => ({
 	...rec,

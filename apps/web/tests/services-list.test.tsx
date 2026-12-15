@@ -347,9 +347,7 @@ describe("List states", () => {
 		serveServiceTemplates([]);
 		renderServices(<ServicesList />);
 
-		const marker = await screen
-			.findAllByLabelText(ts("list.loading"))
-			.catch(() => screen.findAllByText(ts("list.loading")));
+		const marker = await screen.findAllByText(ts("list.loading"));
 		expect(marker.length).toBeGreaterThan(0);
 		expect(screen.queryByText(ts("list.empty"))).toBeNull();
 		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
