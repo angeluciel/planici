@@ -2,8 +2,8 @@
 id: SPEC-0020
 title: Diálogos reutilizáveis com transição
 status: Approved # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 1.1
+plan_status: Approved # Draft | Approved
+version: 1.3
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0014, SPEC-0017, SPEC-0018]
@@ -497,13 +497,13 @@ None. No schema, error key, table, migration or endpoint changes. The only web c
    - Close control: the standard `Button` in its `subtle` style. With `useWideScreen()`, text plus the "Esc" key; otherwise the icon-only × with `aria-label` (R9, R10).
 2. **`dialog-focus.ts`** (new), the focus rules of §4 step 6, used by `Dialog` through Base UI's `finalFocus`:
    - On opening it records what has focus. If that is a menu item, it records the button that opened the menu, found through the menu's `aria-labelledby`.
-   - On closing it returns that element if it is still on the page. Otherwise it focuses the first `main h1`, or `main` if there is none, giving it `tabindex="-1"`. If the caller has already moved focus out of the dialog to a field (`formName.taken`), it leaves it there.
-   - After closing it watches the page until the user's next press or key. If the focused element leaves the page, or the address path changes, it focuses the main heading, waiting for the new page's heading if needed (AC-17, -37, -45).
-3. **Hosts that mount a dialog only while open** (`form-editor`, `forms-list`, `use-client-actions`, `use-service-actions`, `agenda-page`) wrap it in `AnimatePresence`, with a key made of the kind of dialog and the record id, so another record starts with an empty name field (AC-40). Publish, apply, archive, delete, remove-field, leave and service-delete components keep their code.
+   - On closing it returns that element if it is still on the page. Otherwise it focuses the main heading: the first `main h1`, else the first `h1` outside a dialog (the login, register and create-organization pages have no `main`), else `main`. It gives that element `tabindex="-1"`. If the caller has already moved focus out of the dialog to a field (`formName.taken`), it leaves it there.
+   - After closing it watches the page until the user's next press or key. If the address path changes, or the focused element leaves the page and focus is then on nothing (the document body), it focuses the main heading, waiting for the new page's heading if needed (AC-17, -37, -45). If something else has taken focus, such as the settings panel's own rule after a removal, it does nothing.
+3. **Hosts that mount a dialog only while open** (`form-editor`, `forms-list`, `use-client-actions`, `use-service-actions`, `agenda-page`) wrap it in `AnimatePresence`, with a key made of the kind of dialog and the record id, so another record starts with an empty name field (AC-40). In `agenda-page`, where a new appointment has no id, the key is a counter that goes up at each opening, so every opening starts a fresh form, as today. Publish, apply, archive, delete, remove-field, leave and service-delete components keep their code.
 4. **`use-client-actions.tsx`**: a failed "Inativar" no longer closes its dialog; success and `client.status-unchanged` still do (R11).
-5. **`field-settings.tsx`, `field-list.tsx`**: the remove-field dialog is inside the settings panel, and confirming removes that panel, which would cut the exit short. The field leaves the list at once; the panel keeps its last content and closes when the dialog has left. The panel's own focus rule after a removal stays.
-6. **`agenda-overlays.tsx`**: `AgendaDialog` is deleted and `new-appointment-dialog.tsx` uses `Dialog` with `width="sm"`, `modal={false}` and `dismissOnBackdrop={false}`. `AgendaPopover` is not touched. The preview block in the grid is cleared when the dialog starts to leave, not when it is removed.
-7. **`preferences-dialog.tsx`**: the native `<dialog>` becomes `Dialog` with `width="lg"` and `dismissOnBackdrop={false}`. Content and texts stay. The draft is reset on every opening, as today.
+5. **`field-settings.tsx`, `field-list.tsx`**: the remove-field dialog is inside the settings panel, and confirming removes that panel, which would cut the exit short. The field leaves the list at once; the panel keeps its last content and closes when the dialog has left. From the confirmation until it closes, the panel is `inert` and its callbacks do nothing, because the removed field's position now belongs to the next field. The panel's own focus rule after a removal stays.
+6. **`agenda-overlays.tsx`**: `AgendaDialog` is deleted and `new-appointment-dialog.tsx` uses `Dialog` with `width="sm"`, `modal={false}` and `dismissOnBackdrop={false}`. `AgendaPopover` is not touched. The preview block in the grid is cleared when the dialog starts to leave, not when it is removed. Two forms can overlap for 200 ms, so a leaving form no longer reports a preview, and its cleanup on removal does not clear the new form's.
+7. **`preferences-dialog.tsx`**: the native `<dialog>` becomes `Dialog` with `width="lg"` and `dismissOnBackdrop={false}`. Content and texts stay. The draft is reset on every opening, as today. While a save runs, a second press on the save button does nothing.
 8. **`kbd.tsx`** (new): the key cap of Figma `1425:1145`, with semantic tokens: sunken surface, border, secondary text, 4 px radius, 12 px monospaced.
 9. **`button.tsx`**: keeps the owner's icon-only form, already in the working tree, and gains an optional `shortcut` text shown as a `Kbd` after the label. **`button-link.tsx`**: `text` becomes required again there, since the icon-only form made it optional.
 10. **`motion.md`**: the "Dialogs" row leaves the table of differences.
@@ -529,10 +529,10 @@ None. No schema, error key, table, migration or endpoint changes. The only web c
 | 10 | S; `form-dialogs`, `form-fields`, `record-form`, `clients-view`, `services-view`, `agenda-dialog`, C | S: `384, 512 and 640 px at 1280 px wide, screen minus 32 px at 360 px, over the blanket color`; the others, one per dialog: `uses the shared frame at its width` |
 | 13 | C | `a backdrop press keeps the preferences and the unsaved choice` |
 | 16 | U; `form-dialogs` | U: `after a failure Escape closes it`; the publish dialog after a 500 |
-| 17 | `clients-table`, `services-table` | `after a delete, focus is on the page heading once the row has left` |
+| 17 | `clients-table`, `services-table`, `form-dialogs` (forms list) | `after a delete, focus is on the page heading once the row has left` |
 | 18 | U | `opening moves focus inside` |
 | 19 | U; `form-dialogs` | U: `title and content stay while leaving`; the publish dialog still shows "Publicando…" |
-| 20 | U | `two quick presses run the action once` |
+| 20 | U, C | U: `two quick presses run the action once`; C: `two quick presses on save store the choice once` |
 | 21 | U | `reopened while leaving, it is open and its controls work` |
 | 22 | U | `the action runs before the exit ends` |
 | 23 | S | `long content at 360 × 640: the panel fits with 16 px at each side and the last control can be reached` |
@@ -543,18 +543,30 @@ None. No schema, error key, table, migration or endpoint changes. The only web c
 | 31 | C | `Escape closes the preferences and saves nothing` |
 | 32 | `agenda-dialog` | `Voltar returns focus to Novo agendamento` |
 | 33 | S | `nonmodal: Tab on the last control leaves the dialog, which stays open` |
-| 34 | `clients-table` | `cancelling a dialog opened from the row menu focuses the menu button` |
+| 34 | `clients-table`, `form-dialogs` (forms list) | `cancelling a dialog opened from the row menu focuses the menu button` |
 | 35 | `record-form` | `Back, then Cancelar: focus is on the field that had it` |
 | 36 | `clients-view` | `after a delete the list opens without waiting for the exit` |
 | 37 | U | `when the page changes, focus is on the new page's heading`, with the heading present at once and appearing later |
 | 38, 39 | `clients-view` | `409 client.has-history closes the delete dialog` · `a failed Inativar keeps the dialog open, with the toast` |
-| 40 | `clients-table`, `services-table` | `opened for another record, it names that record and the field is empty` |
+| 40 | `clients-table`, `services-table`, `form-dialogs` (forms list) | `opened for another record, it names that record and the field is empty` |
 | 41, 42 | `form-editor` | `409 form.revision-conflict closes the dialog and shows the message`, `409 formName.taken closes the dialog and focuses Name`; each for publish and apply |
 | 43 | `services-view`, `services-table` | `404 service.not-found closes the dialog and reloads` |
 | 44 | `agenda-dialog` | `Escape with the client list open closes only the list` |
 | 45 | C | `saving on a page with no heading focuses the main region` |
 
+Tests for the plan's own hazards, beyond the criteria:
+
+| Where | Test |
+| --- | --- |
+| C | `saving on a page with a heading and no main region focuses the heading` (§4 step 6) |
+| U | `focus moved elsewhere by the user after closing is left alone` |
+| `agenda-dialog` | `reopened from another slot while leaving, it shows that slot's time and empty fields, and its preview stays` |
+| `form-fields` | `pressing Remover again while the dialog leaves removes only one field` |
+| `form-fields` | `after a removal, focus follows the panel's own rule` |
+
 Every AC is mapped; AC-11 and -12 were removed. **Deferred checks**: none.
+
+**Not covered by CI**: CI runs only the unit tests. AC-01, -04, -23, -27, -28 and -33, and the sizes of AC-10, are tested only in stories, so they run locally (`pnpm --filter web test:storybook`) in step 4, step 7 and at closing. Running the stories in CI is a follow-up, outside this plan.
 
 **Regression** (§2): existing tests of these dialogs change only where they name the close control, where they expect the dialog to be gone in the same tick (now they wait for it), or where focus or a failed "Inativar" changed. Each changed assertion is listed in the final report.
 
@@ -563,7 +575,7 @@ Every AC is mapped; AC-11 and -12 were removed. **Deferred checks**: none.
 ### Sequence
 
 1. **Spikes**, before anything else, in a throwaway story: (a) a menu item opens a dialog, which returns focus to the menu button; (b) `propagate` plays the exit when the host removes the dialog; (c) a caller's focus on a field survives the close.
-2. Failing tests: U, C and S, then the new cases in the existing files.
+2. Failing tests: U, C and S, then the new cases in the existing files. They are not committed on their own: each goes in the commit that makes it pass. U, S and the client, service and form cases go in step 4, except AC-39 in step 5; the agenda cases in step 6; C in step 7.
 3. `Kbd`, `Button` and `ButtonLink`, with stories. Commit: `feat(web): add key hint and icon-only button`.
 4. `Dialog` and `dialog-focus`, the hosts and the existing tests. Commit: `feat(web): animate the shared dialog and restore focus`.
 5. Failed "Inativar". Commit: `feat(web): keep the inactivate dialog open after a failure`.
@@ -601,3 +613,5 @@ None. `motion` and `@base-ui/react` are already used.
 | 0.6 | 2026-12-15 | Re-check fixes, approved by the owner: errors that close a dialog listed in §4 step 7, as today; focus when the opening row leaves after the dialog, and on pages with no heading; Escape closes an open list before the dialog (R12); allowed test changes and planned amendment notes completed (§2). AC-17 and -29 reworded; AC-41 to -45 added. |
 | 1.0 | 2026-12-15 | Approved by Joao Izidoro, 2026-12-15, with one wording fix: after a delete, focus falls back to the main region on a page with no heading (§4 step 6), as in AC-45. |
 | 1.1 | 2026-12-15 | Implementation plan added (§11), waiting for the owner's approval. No behavior changed. |
+| 1.2 | 2026-12-15 | Plan revised after its review: heading lookup on pages without a main region, a fresh appointment form at each opening, an inert settings panel after a removal, a guard on saving cookie preferences, forms list tests, the CI gap and which commit carries each test. No behavior changed. |
+| 1.3 | 2026-12-15 | Implementation plan approved by Joao Izidoro, 2026-12-15. |
