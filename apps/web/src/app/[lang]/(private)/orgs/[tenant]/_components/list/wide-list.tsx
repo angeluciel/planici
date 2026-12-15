@@ -101,12 +101,22 @@ export function WideList<Row extends { id: string }, S extends string>({
 	const cardFits = useWideScreen();
 	const templates = useTemplates(kind).data;
 	const reducedMotion = useReducedMotion();
-	// where the card comes from and leaves to; a fade only with reduced motion
+	// The card's column opens from nothing, so the table beside it narrows along.
+	// The width has no bounce, which would shake the table's text; the card has.
+	// With reduced motion the card only fades.
 	const cardHidden = {
+		width: 0,
 		opacity: 0,
-		x: reducedMotion ? 0 : 24,
 		scale: reducedMotion ? 1 : 0.96,
 	};
+	const cardTransition = reducedMotion
+		? { duration: 0.15, width: { duration: 0 } }
+		: {
+				type: "spring" as const,
+				visualDuration: 0.35,
+				bounce: 0.25,
+				width: { type: "spring" as const, visualDuration: 0.35, bounce: 0 },
+			};
 
 	const lastRef = useReachEnd(list.loadNext);
 	const { selected, select, close, selectedNameRef } = useRowSelection(
@@ -220,7 +230,7 @@ export function WideList<Row extends { id: string }, S extends string>({
 
 			{ready && hasRows && (
 				<div className="@container">
-					<div className="flex items-start gap-6 @max-[60rem]:gap-4">
+					<div className="flex items-start">
 						<div className="min-w-0 flex-1">
 							{table({
 								rows: list.rows,
@@ -247,22 +257,21 @@ export function WideList<Row extends { id: string }, S extends string>({
 						<AnimatePresence>
 							{selected && (
 								<motion.div
-									className="sticky top-6 max-h-[calc(100dvh-3rem)] shrink-0 overflow-y-auto"
+									className="sticky top-6 shrink-0 overflow-hidden"
 									initial={cardHidden}
-									animate={{ opacity: 1, x: 0, scale: 1 }}
+									animate={{ width: "auto", opacity: 1, scale: 1 }}
 									exit={cardHidden}
-									transition={
-										reducedMotion
-											? { duration: 0.15 }
-											: { type: "spring", visualDuration: 0.35, bounce: 0.25 }
-									}
+									transition={cardTransition}
 								>
-									{card(selected, {
-										href: hrefFor(selected.id),
-										editHref: `${hrefFor(selected.id)}/edit`,
-										menu: menuFor(selected),
-										onClose: close,
-									})}
+									{/* the space from the table is inside, so it opens too */}
+									<div className="max-h-[calc(100dvh-3rem)] overflow-y-auto pl-6 @max-[60rem]:pl-4">
+										{card(selected, {
+											href: hrefFor(selected.id),
+											editHref: `${hrefFor(selected.id)}/edit`,
+											menu: menuFor(selected),
+											onClose: close,
+										})}
+									</div>
 								</motion.div>
 							)}
 						</AnimatePresence>
