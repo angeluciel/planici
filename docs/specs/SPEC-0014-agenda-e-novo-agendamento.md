@@ -1,9 +1,9 @@
 ---
 id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 0.33
+version: 0.34
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -2279,3 +2279,4 @@ None. `date-fns`/`@date-fns/tz` were considered: the device time zone is the run
 | 0.31 | 2026-12-14 | Plan re-check fixes (owner chose the blocking item and suggestions 1–7): `lib/api/appointments.ts` client added to Web and scope; 0.30 row reworded on renames; `btree_gist` risk checked in step 4; web checks after steps 5–7 and typecheck after step 1; `test-app.ts` comment fix limited to the client and service history options; appointments cursor has its own encode/decode, key from `JWT_SECRET`; contract unit spec location named; delete racing a create (500 on `23503`) accepted as a risk and follow-up. `plan_status` stays Draft |
 | 0.32 | 2026-12-14 | 0.32 — plan approved by Joao Izidoro, 2026-12-14, after the plan review and its re-check (both 2026-12-14) |
 | 0.33 | 2026-12-14 | Implemented per §11: appointment contracts, `appointments` table with the no-overlap exclusion constraint (migrations 0009, 0010), create/list/read API, encrypted notes, real client/service/template history readers, the agenda page, new appointment dialog and details popover. AC-0014-01 to -179 (except withdrawn -86, -87, -104) each tested and passing; review PASS on re-check (2026-12-14). No deferred ACs. `status` stays Approved until the owner accepts the behavior on a running system; ui-verify (screenshots) and the Figma comparison not yet done |
+| 0.34 | 2026-12-15 | Status Implemented: Joao Izidoro accepted the agenda, 2026-12-15. Still open: ui-verify (screenshots) and the Figma comparison were not done |
