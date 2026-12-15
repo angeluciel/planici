@@ -1,9 +1,9 @@
 ---
 id: SPEC-0021
 title: Menu de controle da barra lateral
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.6
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0008]
@@ -253,7 +253,7 @@ Then  the menu closes and the page does not change
 
 ## 11. Implementation plan
 
-Web only. The app's shared dropdown menu replaces the dialog; nothing in the shared menu changes.
+Web only. The app's shared dropdown menu replaces the dialog; in the shared menu only the source of its timing changes (item 7).
 
 ```scope
 apps/web/src/app/*/orgs/_components/shell.tsx
@@ -261,6 +261,8 @@ apps/web/src/app/*/orgs/_components/sidebar/sidebar.tsx
 apps/web/src/app/*/orgs/_components/sidebar/sidebar-mode-dialog.tsx
 apps/web/src/app/*/orgs/_components/sidebar/sidebar-mode-menu.tsx
 apps/web/src/app/*/orgs/_components/sidebar/sidebar.stories.tsx
+apps/web/src/utils/motion.ts
+apps/web/src/components/ui/overlays/dropdown.tsx
 apps/web/tests/sidebar-mode-menu.test.tsx
 apps/web/tests/nav-sheet.test.tsx
 packages/i18n/messages/pt-BR.json
@@ -297,6 +299,9 @@ None. No schema, table, migration or endpoint changes. The stored key `planici:s
 | `modes.hover` (now a text) | Abrir ao passar o mouse | Open on hover |
 
    Removed: `behavior`, `description`, `legend`, `close`, `closeBackdrop`, `done`, and each mode's `label` and `description`. Only the deleted dialog and one test in `nav-sheet.test.tsx` read them.
+
+6. **`utils/motion.ts`** (owner, 2026-12-15): the single source of animation timings, brought in line with `docs/architecture/motion.md`. Nothing used it before. `normal` goes from 250 to 200 ms, `slow` and `reveal` are removed, and the springs are set by visual duration with a bounce of at most 0.15. The sidebar's width transition takes `durations.normal` from it, so it goes from 150 to 200 ms.
+7. **`components/ui/overlays/dropdown.tsx`** (owner, 2026-12-15): its transition becomes `springs.smooth` instead of its own stiffness and damping. This applies to every dropdown in the app; nothing else in the file changes.
 
 The menu keeps the shared menu's default modal behavior: with the `isolate` of item 3, a press outside is absorbed and closes it (§4 step 5). Its transition and reduced-motion version also come from the shared menu (§4 step 9).
 
@@ -369,3 +374,6 @@ None.
 | 1.1 | 2026-12-15 | Implementation plan added (§11), waiting for the owner's approval. No behavior changed. |
 | 1.2 | 2026-12-15 | Plan revised after its review: `shell.tsx` and `nav-sheet.test.tsx` in scope, focus after closing decided by the plan, press helper, stronger checks for AC-17, -18, -20 and -23. No behavior changed. |
 | 1.3 | 2026-12-15 | Plan approved by Joao Izidoro, 2026-12-15. |
+| 1.4 | 2026-12-15 | Owner instruction during implementation: animation timings come from `utils/motion.ts`, adjusted to the motion guidelines. Then the shared dropdown takes its timing from there too. Both files added to the scope; plan items 6 and 7. |
+| 1.5 | 2026-12-15 | Implemented and reviewed: AC-0021-01 to -23 pass in unit tests and stories, and the manual check of §11 was done in the running app with made-up API answers. `status` stays Approved until the owner accepts the behavior on a running system. |
+| 1.6 | 2026-12-15 | Behavior accepted by Joao Izidoro, 2026-12-15. Status: Implemented. No deferred criteria. |
