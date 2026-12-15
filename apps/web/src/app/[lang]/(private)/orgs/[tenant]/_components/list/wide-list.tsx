@@ -110,12 +110,16 @@ export function WideList<Row extends { id: string }, S extends string>({
 		scale: reducedMotion ? 1 : 0.96,
 	};
 	const cardTransition = reducedMotion
-		? { duration: 0.15, width: { duration: 0 } }
+		? { duration: 0.1, width: { duration: 0 } }
 		: {
 				type: "spring" as const,
-				visualDuration: 0.35,
-				bounce: 0.25,
-				width: { type: "spring" as const, visualDuration: 0.35, bounce: 0 },
+				visualDuration: 0.2,
+				bounce: 0.15,
+				width: {
+					type: "spring" as const,
+					visualDuration: 0.18,
+					bounce: 0,
+				},
 			};
 
 	const lastRef = useReachEnd(list.loadNext);
