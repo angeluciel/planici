@@ -852,6 +852,7 @@ describe("Sort", () => {
 		renderClients(<ClientsList />);
 		await screen.findByText("Cliente 049");
 		typeSearch("ana");
+		await waitFor(() => expect(lastList().get("q")).toBe("ana"));
 		await chooseStatus(tc("list.status.all"));
 		await choose(tc("list.filter.form"), "Anamnese");
 		await waitFor(() => expect(lastList().get("formId")).toBe(anamnese.id));
