@@ -1,4 +1,4 @@
-import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Trash2, X } from "lucide-react";
 import { fn } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Button, buttonVariants } from "./button";
@@ -54,6 +54,16 @@ export const WithIcons = meta.story({
 		leadingIcon: Plus,
 		trailingIcon: ArrowRight,
 	},
+});
+
+// Takes its name from `aria-label`.
+export const IconOnly = meta.story({
+	render: () => <Button variant="subtle" leadingIcon={X} aria-label="Fechar" />,
+});
+
+// The key that does the same as the button.
+export const WithShortcut = meta.story({
+	args: { variant: "subtle", text: "Fechar", shortcut: "Esc" },
 });
 
 export const Large = meta.story({
