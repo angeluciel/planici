@@ -1,9 +1,9 @@
 ---
 id: SPEC-0023
 title: Seletor de data
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.4
+version: 1.6
 owner: Joao Izidoro
 satisfies: [RF-20, RNF-16, RNF-18]
 depends_on: [SPEC-0014, SPEC-0020]
@@ -93,9 +93,8 @@ None. Breaking: no.
 | `placeholder.day` | dd | dd |
 | `placeholder.month` | mm | mm |
 | `placeholder.year` | aaaa | yyyy |
-| `day`, `month`, `year` (names of the parts, for screen readers) | dia, mês, ano | day, month, year |
 
-Month and weekday names, and the words for the current and the selected day, come from the language's own conventions.
+The names of the parts read by screen readers ("dia", "mês", "ano"; "day", "month", "year"), month and weekday names, and the words for the current and the selected day, come from the language's own conventions.
 
 ## 9. Open questions
 
@@ -547,3 +546,5 @@ CI does not run Storybook, so AC-07, -09 to -13, -21, -32, -33 and -36, and the 
 | 1.2 | 2026-12-16 | Amended by the owner, 2026-12-16: a date that does not exist becomes the last day of its month on leaving the field (Q6, R3, §4 steps 2, 4, 9 and 10; AC-17 and -26 reworded, AC-36 and -37 added). Enter in Data keeps doing what it does today. The plan returns to `react-aria-components`, as in Q1. |
 | 1.3 | 2026-12-16 | Plan review, all changes accepted by the owner: exception for a short year (R3), AC-38 and -39 added, test helper checked before any code, tests split by commit, AC-23 also run in CI. |
 | 1.4 | 2026-12-16 | 1.4 — plan approved by Joao Izidoro, 2026-12-16 |
+| 1.5 | 2026-12-16 | Amended by the owner, 2026-12-16, after the code review: the names of the parts come from the date library, in the page's language, instead of keys of our own (§8) |
+| 1.6 | 2026-12-16 | Implemented: AC-0023-01 to -39, accepted by the owner, 2026-12-16. AC-35 is proven by `inputmode`; the keyboard on a real phone was not reported. |

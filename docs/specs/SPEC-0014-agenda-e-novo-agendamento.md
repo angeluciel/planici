@@ -3,7 +3,7 @@ id: SPEC-0014
 title: Agenda do profissional — visualização diária/semanal e novo agendamento
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 0.36
+version: 0.38
 owner: Joao Izidoro
 satisfies: [RF-20, RF-22, RN-02, RN-10]
 depends_on: [SPEC-0004, SPEC-0005, SPEC-0006, SPEC-0008, SPEC-0017]
@@ -79,7 +79,7 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
   RF-22; "Scheduler avançado … integrações de calendário" are post-MVP (RFC §2.7).
 - Choosing in the tenant settings whether new appointments start as `scheduled` or `confirmed`, and confirming an
   appointment: post-MVP or a future spec (R7, §9 Q3).
-- A date picker on Data: decided, not built yet, for its own spec (§9 Q24).
+- A date picker on Data: built by SPEC-0023 (§9 Q24).
 - Marking an appointment as done or as a no-show (the `completed` status in `schema.dbml` has no requirement).
 - The location of an appointment (§9 Q13).
 - Audit events for creating appointments (RNF-11): the separate audit spec, as in SPEC-0004 §2.
@@ -239,7 +239,10 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
    device's time zone (R10). Fim is on the date of Início when it is later than Início, and on the next day when it is
    earlier; then "(dia seguinte)" shows next to Fim. Fim equal to Início shows "O fim deve ser diferente do início."
    under Fim. Data has a row of its own, with Início and Fim side by side below it, at every width (Figma `1267:2596`,
-   `1340:4158`). _(owner, 2026-12-16)_
+   `1340:4158`). _(owner, 2026-12-16)_ _(amended by SPEC-0023: Data is typed by its parts or chosen in a calendar, and
+   follows the order of the page's language)_
+   Início and Fim show "HH:mm" while empty and place the colon by themselves as digits are typed or erased: 1, 14, 1:40,
+   14:00. They take at most four digits and ignore anything else. _(owner, 2026-12-16)_
 5. Whenever a service and Início are both chosen, Fim is filled in as Início plus the service's duration, and it is
    filled in again when either changes, until the professional changes Fim. From then on Fim keeps their value (R5).
 6. **Observações**: an optional text area, "Opcional" while empty, that takes at most 2000 characters (R17).
@@ -267,7 +270,7 @@ SPEC-0005 criteria that today need history seeded by hand. RFC §3.1 lists "Conf
 14. Any other failure shows the toast "Não foi possível criar o agendamento." and keeps every field.
 15. **Voltar**, the close button "Fechar" (×) and Escape close the dialog without saving; the agenda is as it was.
     _(amended by SPEC-0020 R9 and R12: from 1024 px the close button shows "Fechar" and the key "Esc" instead of the
-    ×; with the client or service list open, Escape closes only the list)_
+    ×; with the client or service list open, Escape closes only the list; with the calendar of Data open, only the calendar, SPEC-0023)_
 
 There is no extra confirmation dialog before sending: [Agendar] is the confirmation, and RFC §4.2's "confirmação" is
 the success toast of step 11 (§9 Q12, decided).
@@ -443,7 +446,7 @@ There is no disabled state beyond [Agendar] while sending or while the time is t
 - `appointments.form.client`: "Cliente" / "Client"; `.clientPlaceholder`: "Buscar cliente" / "Search client";
   `.service`: "Serviço" / "Service"; `.servicePlaceholder`: "Escolher serviço" / "Choose service"; `.date`: "Data" /
   "Date"; `.start`: "Início" / "Start"; `.end`: "Fim" / "End"; `.notes`: "Observações" / "Notes";
-  `.notesPlaceholder`: "Opcional" / "Optional". Required fields carry " *" after the label, as in Figma.
+  `.notesPlaceholder`: "Opcional" / "Optional". `.timePlaceholder` (Início and Fim): "HH:mm" in both. Required fields carry " *" after the label, as in Figma.
 - `appointments.form.endNextDay`: "(dia seguinte)" / "(next day)"
 - `appointments.form.submit`: "Agendar" / "Book"; `appointments.form.saving`: "Agendando…" / "Booking…"
 - "Voltar" and the close button use the existing shared keys `common.back`: "Voltar" / "Back" and `common.close`:
@@ -536,7 +539,7 @@ date (4.3 step 2) is the weekday, day and month, with the year only when it is n
 | 21 | ~~The mockup shows "10:12 PM" on a Portuguese screen.~~ | **Decided (owner, 2026-12-14):** the time format is a user setting, 24-hour or 12-hour (owner requirement). Until the setting exists, and when it is unset, times follow the interface language: 24-hour in pt-BR, 12-hour in en-US. The setting and its storage belong to SPEC-0011 (profile, §9 Q19 there); this spec shows times by it (4.1 step 5). | — |
 | 22 | ~~Where does the 24-hour grid start scrolled?~~ | **Decided (owner, 2026-12-14):** 08:00, or the earliest appointment's hour if earlier (4.1 step 4). | — |
 | 23 | ~~**Conflict between the Figma "calendar flow" and this spec.** The frames show: the new appointment form as a dialog over the agenda (`1267:2864`), not a `/agenda/new` page; an editable end time ("Fim"), against R5 and Q4; an "Observações" field, against Q13; a month view ("Mês"), against R11; buttons "Voltar" / "Agendar" instead of Cancelar / [Salvar]; a dashed amber block style for a non-confirmed appointment. Which one wins for each?~~ | **Decided (owner, 2026-12-14):** (a) the form is a dialog over the agenda, as in Figma; no `/agenda/new` page. (b) "Fim" is filled in from the service duration and editable; later than the start, at most 24 hours after it, whole minutes (supersedes Q4). (c) "Observações" is included: optional, at most 2000 characters, encrypted at rest like form answers (supersedes Q13). (d) No month view in this slice; it gets its own spec. (e) Figma is the base for labels and states ("Voltar" / "Agendar"). (f) The appointment details are a popover over the agenda, as in Figma, opened again from `appointment=<id>` in the address; no `/agenda/<id>` page. (g) Before sending, the dialog names the appointment in the way by service and time ("Horário ocupado: …") and disables "Agendar"; the API's 409 stays the guarantee and its body is unchanged. (h) The preview block in the grid is included. | — |
-| 24 | ~~How is Data chosen? Figma draws a calendar icon in the field (`1267:2596`); today the date is only typed.~~ | **Decided (owner, 2026-12-16):** a date picker like JollyUI's, where the date can be picked by click or typed, in its own spec. Until then the date is typed. | — |
+| 24 | ~~How is Data chosen? Figma draws a calendar icon in the field (`1267:2596`); today the date is only typed.~~ | **Decided (owner, 2026-12-16):** a date picker like JollyUI's, where the date can be picked by click or typed, in its own spec: SPEC-0023. | — |
 
 ## 10. Acceptance criteria
 
@@ -1952,6 +1955,30 @@ Then  the popover closes
 And   the address no longer holds appointment
 ```
 
+```gherkin
+# Owner request (v0.38)
+AC-0014-180
+Given the dialog is open with Início and Fim empty, in pt-BR or in en-US
+Then  both show the placeholder "HH:mm"
+```
+
+```gherkin
+# Owner request (v0.38)
+AC-0014-181
+Given Início, or Fim, is empty
+When  the user types 1, 4, 0 and 0, one at a time
+Then  the field reads "1", "14", "1:40" and "14:00", in that order
+And   a fifth digit, a letter or a colon changes nothing
+```
+
+```gherkin
+# Owner request (v0.38)
+AC-0014-182
+Given Início reads "14:00"
+When  the user presses Backspace at its end twice
+Then  it reads "1:40" and then "14"
+```
+
 ### Provisional criteria
 
 None: every §9 question is decided (v0.26).
@@ -2287,3 +2314,5 @@ None. `date-fns`/`@date-fns/tz` were considered: the device time zone is the run
 | 0.34 | 2026-12-15 | Status Implemented: Joao Izidoro accepted the agenda, 2026-12-15. Still open: ui-verify (screenshots) and the Figma comparison were not done |
 | 0.35 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.2 step 15, the close control and Escape with a list open. The dialog is 384 px wide and uses the shared frame |
 | 0.36 | 2026-12-16 | Owner decisions (Joao Izidoro, 2026-12-16): Data on its own row, as in Figma, because "(dia seguinte)" did not fit three columns at 384 px (§4.2 step 4); a date picker like JollyUI's for Data, in its own spec (§9 Q24) |
+| 0.37 | 2026-12-16 | Amended by SPEC-0023 (approved by Joao Izidoro, 2026-12-16): Data is a date picker (§2, §4.2 steps 4 and 15, §9 Q24) |
+| 0.38 | 2026-12-16 | Owner request (Joao Izidoro, 2026-12-16): Início and Fim show "HH:mm" and format the time as it is typed (§4.2 step 4; AC-0014-180 to -182) |
