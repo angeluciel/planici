@@ -3,7 +3,7 @@ id: SPEC-0001
 title: Modelos de formulário
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.8
+version: 1.9
 owner: Joao Izidoro
 satisfies: [RF-37, RF-39, RF-40, RN-01, RN-02, RN-20, RN-21, RN-24, RN-25]
 depends_on: []
@@ -189,7 +189,8 @@ The same applies to `/services` with type `service`.
    - **Schema changed, template has no records**: a dialog asks "Publicar versão N+1?" On [Publicar], the version
      is published and the toast says "Versão N+1 publicada". While it runs, the dialog cannot be closed. If it
      fails, nothing is published, the dialog stays open and says "Não foi possível publicar a versão. Nada foi
-     alterado."
+     alterado." _(amended by SPEC-0020 §4 step 7: a 409 `form.revision-conflict` or `formName.taken` closes the
+     dialog, and the editor shows the message, for the taken name under Name)_
    - **Schema changed, template has records**: the **Apply** dialog (4.7) opens.
 4. If the template changed elsewhere since it was opened (another tab), the save is rejected (R11) and the editor
    shows "Este modelo foi alterado em outra janela. Recarregue para ver a versão atual." The local edits stay on
@@ -245,6 +246,8 @@ The same applies to `/services` with type `service`.
 5. On [Aplicar], the system publishes and, for "Atualizar todos", migrates. While it runs, the dialog shows
    "Aplicando…" and cannot be closed. On success the toast says "Versão N+1 publicada". On failure nothing is
    published, no record changes, and the dialog says "Não foi possível aplicar as alterações. Nada foi alterado."
+   _(amended by SPEC-0020 §4 step 7: a 409 `form.revision-conflict` or `formName.taken` closes the dialog, as in
+   §4.4 step 3)_
 6. [Cancelar] closes the dialog and keeps the draft in the editor.
 
 ## 5. Permissions and tenant isolation
@@ -1725,3 +1728,4 @@ acceptance criteria.
 | 1.6 | 2026-11-24 | Amended by SPEC-0005 (approved by Joao Izidoro, 2026-11-24; SPEC-0005 §9 Q12): §3.2 default label of `service.duration` becomes "Duração". Templates that already exist keep their label. The note in §3.2 says so; the change is built and verified by SPEC-0005. No criterion here changes |
 | 1.7 | 2026-11-25 | §11 Persistence, one-to-one link for services: after a service delete and after "Sim, excluir tudo" on a service template, both the `services` and the `form_records` rows are gone, verified with SPEC-0005, 2026-11-25 (`services-lifecycle.e2e-spec.ts`) |
 | 1.8 | 2026-12-14 | AC-0001-34, AC-0001-57, AC-0001-58 verified with SPEC-0014, 2026-12-14 (as AC-0014-132 to -134, with appointments created through SPEC-0014) |
+| 1.9 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.4 step 3 and §4.7 step 5 name the two errors that close the publish and apply dialogs. This was already the behavior |
