@@ -48,6 +48,8 @@ vi.mock("next/navigation", async () =>
 const restores: (() => void)[] = [];
 
 beforeEach(() => {
+	// a dialog closed in the test before still follows focus until the user acts
+	fireEvent.pointerDown(document.body);
 	resetApi();
 	stubFetch();
 	setRoute({ formId: FORM_ID });
@@ -2085,5 +2087,143 @@ describe("FormEditor field list (W-fld)", () => {
 		const after = await switchIn(cardOf("Alergias"), t("fields.sensitive"));
 		expect(isOn(after)).toBe(true);
 		expect(isDisabled(after)).toBe(true);
+	});
+});
+
+// SPEC-0020: the remove-field dialog on the shared frame. It opens over the
+// field's settings panel and confirming removes that panel's field.
+describe("SPEC-0020 the remove-field dialog", () => {
+	const removeDialogOrNull = () =>
+		screen.queryByRole("dialog", {
+			name: t("fields.removeConfirm"),
+			hidden: true,
+		});
+	const removeGone = () =>
+		waitFor(() => expect(removeDialogOrNull()).toBeNull());
+
+	/** A, with answers, then B and C. */
+	const withAnswers = () => [
+		field({ label: "A", type: "text", valueCount: 3 }),
+		field({ label: "B", type: "text" }),
+		field({ label: "C", type: "text" }),
+	];
+
+	async function openRemoveDialog(label = "A") {
+		const settings = await openSettings(cardOf(label));
+		const remove = within(settings).getByRole("button", {
+			name: t("fields.remove"),
+		});
+		act(() => remove.focus());
+		fireEvent.click(remove);
+		const dialog = await screen.findByRole("dialog", {
+			name: t("fields.removeConfirm"),
+		});
+		return { dialog, remove };
+	}
+
+	/** The backdrop of the dialog opened last. */
+	function topBackdrop(): HTMLElement {
+		const backdrop = Array.from(
+			document.querySelectorAll<HTMLElement>(".bg-blanket"),
+		).at(-1);
+		if (!backdrop) throw new Error("no backdrop in the page");
+		return backdrop;
+	}
+
+	it("AC-0020-10 uses the shared frame at its width", async () => {
+		await openExisting(withAnswers());
+
+		const { dialog } = await openRemoveDialog();
+
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		expect(
+			within(dialog).getByRole("button", { name: `${tCommon("close")} Esc` }),
+		).toBeTruthy();
+	});
+
+	it("AC-0020-29 Escape closes it", async () => {
+		await openExisting(withAnswers());
+		const { dialog } = await openRemoveDialog();
+
+		fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+		fireEvent.keyUp(dialog, { key: "Escape", code: "Escape" });
+
+		await removeGone();
+		expect(customLabels()).toEqual(["A", "B", "C"]);
+	});
+
+	it("AC-0020-30 a backdrop press closes it and removes nothing", async () => {
+		await openExisting(withAnswers());
+		await openRemoveDialog();
+
+		press(topBackdrop());
+
+		await removeGone();
+		expect(customLabels()).toEqual(["A", "B", "C"]);
+	});
+
+	it("pressing Remover again while the dialog leaves removes only one field", async () => {
+		await openExisting(withAnswers());
+		const { dialog, remove } = await openRemoveDialog("A");
+		const confirm = within(dialog).getByRole("button", {
+			name: t("fields.removeConfirm"),
+		});
+
+		fireEvent.click(confirm);
+		// the panel and the dialog may still be leaving; neither acts again
+		fireEvent.click(remove);
+		fireEvent.click(confirm);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+
+		expect(customLabels()).toEqual(["B", "C"]);
+	});
+
+	it("the settings panel keeps its place while the dialog leaves", async () => {
+		// jsdom has no layout: each card is 100 px tall, and an element that left
+		// the page measures zero, as in a browser
+		const rects = vi
+			.spyOn(Element.prototype, "getBoundingClientRect")
+			.mockImplementation(function (this: Element) {
+				const index = this.isConnected
+					? cards().indexOf(this as HTMLElement)
+					: -1;
+				return index < 0
+					? new DOMRect(0, 0, 0, 0)
+					: new DOMRect(400, 100 + index * 100, 300, 90);
+			});
+		restores.push(() => rects.mockRestore());
+		await openExisting(withAnswers());
+		const { dialog } = await openRemoveDialog("A");
+		const panel = () =>
+			[...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+				(element) => element !== dialog,
+			)?.parentElement?.style.transform;
+		await waitFor(() => expect(panel()).toMatch(/translate/));
+		const before = panel();
+
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: t("fields.removeConfirm") }),
+		);
+		await waitFor(() => expect(customLabels()).toEqual(["B", "C"]));
+		// has the panel measured again, as a browser does when its anchor changes
+		fireEvent(window, new Event("resize"));
+		await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+
+		expect(panel()).toBe(before);
+	});
+
+	it("after a removal, focus follows the panel's own rule", async () => {
+		await openExisting(withAnswers());
+		const { dialog } = await openRemoveDialog("A");
+
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: t("fields.removeConfirm") }),
+		);
+
+		await waitFor(() => expect(customLabels()).toEqual(["B", "C"]));
+		await waitFor(() => expect(focusIsOnCard(cardOf("B"))).toBe(true));
+		// the dialog's own focus rule must not take focus from the card later
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		expect(focusIsOnCard(cardOf("B"))).toBe(true);
 	});
 });

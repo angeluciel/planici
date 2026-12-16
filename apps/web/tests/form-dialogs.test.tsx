@@ -4,6 +4,7 @@
 // so "schema changed" comes from the mocked change preview (the editor asks the preview
 // what a save would do before it saves).
 import {
+	act,
 	cleanup,
 	fireEvent,
 	screen,
@@ -115,7 +116,7 @@ describe("Publish dialog (template without records)", () => {
 		await screen.findByText(t("editor.version", { version: 2 }));
 		const [patch] = callsTo("PATCH", `/api/forms/${tpl.id}`);
 		expect((patch?.body as { migration?: unknown }).migration).toBeUndefined();
-		expect(screen.queryByRole("dialog")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 
 	it("AC-0001-65 keeps the dialog open with the failure copy and the draft when publishing fails with a 500", async () => {
@@ -280,7 +281,7 @@ describe("Archive and delete dialogs", () => {
 		await screen.findAllByText(t("toast.archived"));
 		expect(callsTo("POST", `/api/forms/${tpl.id}/archive`)).toHaveLength(1);
 		expect(callsTo("POST", `/api/forms/${tpl.id}/delete`)).toHaveLength(0);
-		expect(screen.queryByRole("dialog")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 
 	it("AC-0001-57 / AC-0014-133 offers only 'Arquivar o modelo' and Cancelar when some record has history", async () => {
@@ -295,7 +296,7 @@ describe("Archive and delete dialogs", () => {
 		const names = within(dialog)
 			.getAllByRole("button")
 			.map((b) => b.textContent?.trim())
-			.filter((name) => name && name !== tCommon("close"));
+			.filter((name) => name && name !== `${tCommon("close")} Esc`);
 		expect(names.sort()).toEqual(
 			[t("delete.archiveOnly"), tCommon("cancel")].sort(),
 		);
@@ -424,7 +425,243 @@ describe("Delete dialog for an archived template", () => {
 		const names = within(dialog)
 			.getAllByRole("button")
 			.map((b) => b.textContent?.trim())
-			.filter((name) => name && name !== tCommon("close"));
+			.filter((name) => name && name !== `${tCommon("close")} Esc`);
 		expect(names).toEqual([tCommon("cancel")]);
+	});
+});
+
+// SPEC-0020: the template dialogs on the shared frame. Each case is driven the
+// way a person does: the dialog opens from a control, closes, and focus goes
+// back where the spec says.
+describe("SPEC-0020 the template dialogs on the shared frame", () => {
+	const gone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	/** A mouse press: focuses what it lands on, as a browser does. */
+	function mousePress(target: HTMLElement) {
+		fireEvent.pointerDown(target, { pointerType: "mouse", button: 0 });
+		fireEvent.mouseDown(target, { button: 0 });
+		act(() => target.focus());
+		fireEvent.click(target, { detail: 1, button: 0 });
+	}
+
+	const pressEscape = () =>
+		fireEvent.keyDown(document.activeElement ?? document.body, {
+			key: "Escape",
+			code: "Escape",
+		});
+
+	function pressBackdrop() {
+		const backdrop = document.querySelector<HTMLElement>(".bg-blanket");
+		if (!backdrop) throw new Error("no backdrop in the page");
+		mousePress(backdrop);
+	}
+
+	// each dialog of SPEC-0001 §4.4 to §4.6, opened from the editor
+	const KINDS = {
+		publish: async () => {
+			const tpl = await openEditor();
+			return saveWithPreview(
+				tpl,
+				preview({ schemaChanged: true, nextVersion: 2 }),
+			);
+		},
+		apply: async () => {
+			const tpl = await openEditor({ recordCount: 3 });
+			return saveWithPreview(
+				tpl,
+				preview({ schemaChanged: true, recordCount: 3 }),
+			);
+		},
+		archive: async () => {
+			await openEditor();
+			fireEvent.click(button(t("actions.archive")));
+			return screen.findByRole("dialog");
+		},
+		delete: async () => {
+			await openEditor();
+			fireEvent.click(button(t("actions.delete")));
+			return screen.findByRole("dialog");
+		},
+	} as const;
+	const KIND_NAMES = Object.keys(KINDS) as (keyof typeof KINDS)[];
+
+	it.each(
+		KIND_NAMES,
+	)("AC-0020-10 the %s dialog uses the shared frame at its width", async (kind) => {
+		const dialog = await KINDS[kind]();
+
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		expect(
+			within(dialog).getByRole("button", { name: `${tCommon("close")} Esc` }),
+		).toBeTruthy();
+	});
+
+	it.each(
+		KIND_NAMES,
+	)("AC-0020-29 Escape closes the %s dialog", async (kind) => {
+		await KINDS[kind]();
+
+		pressEscape();
+
+		await gone();
+	});
+
+	it.each(
+		KIND_NAMES,
+	)("AC-0020-30 a backdrop press closes the %s dialog", async (kind) => {
+		await KINDS[kind]();
+
+		pressBackdrop();
+
+		await gone();
+	});
+
+	it("AC-0020-16 the publish dialog after a 500: Escape closes it", async () => {
+		const tpl = await openEditor();
+		on("PATCH", `/api/forms/${tpl.id}`, {
+			status: 500,
+			body: { error: "unexpected" },
+		});
+		const dialog = await saveWithPreview(
+			tpl,
+			preview({ schemaChanged: true, nextVersion: 2 }),
+		);
+		fireEvent.click(button(t("actions.publish"), dialog));
+		await within(dialog).findByText(t("publish.failed"));
+
+		pressEscape();
+
+		await gone();
+		expect(draftName(tpl)).toBe(true);
+	});
+
+	it("AC-0020-19 the publish dialog still shows 'Publicando…' while it leaves", async () => {
+		const tpl = await openEditor();
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		on("PATCH", `/api/forms/${tpl.id}`, async () => {
+			await gate;
+			return {
+				status: 200,
+				body: { ...tpl, version: 2, revision: 2, name: "Ficha v2" },
+			};
+		});
+		const dialog = await saveWithPreview(
+			tpl,
+			preview({ schemaChanged: true, nextVersion: 2 }),
+		);
+		fireEvent.click(button(t("actions.publish"), dialog));
+		await within(dialog).findByText(t("publish.publishing"));
+
+		release();
+		await screen.findByText(t("editor.version", { version: 2 }));
+
+		// the host closed it; what it showed when it was closed is what leaves
+		const leaving = screen.getByRole("dialog", { hidden: true });
+		expect(within(leaving).getByText(t("publish.publishing"))).toBeTruthy();
+		expect(
+			within(leaving).getByText(t("publish.confirm", { version: 2 })),
+		).toBeTruthy();
+		await gone();
+	});
+
+	describe("from the list", () => {
+		const A = summary({ name: "Ficha A" });
+		const B = summary({ name: "Ficha B" });
+
+		async function renderList(deleted: () => boolean = () => false) {
+			on("GET", "/api/forms", () => ({
+				status: 200,
+				body: { forms: deleted() ? [B] : [A, B] },
+			}));
+			renderApp(<FormsList />);
+			await screen.findByText("Ficha A");
+		}
+
+		const rowMenuButton = (name: string) => {
+			const item = screen
+				.getAllByRole("listitem")
+				.find((li) => within(li).queryByText(name)) as HTMLElement;
+			return within(item).getByRole("button", {
+				name: t("list.actionsFor", { name }),
+			});
+		};
+
+		/** Opens "Excluir" of a row from its menu, as a mouse does. */
+		async function openDelete(name: string) {
+			mousePress(rowMenuButton(name));
+			const menu = await screen.findByRole("menu");
+			mousePress(
+				within(menu).getByRole("menuitem", { name: t("actions.delete") }),
+			);
+			return screen.findByRole("dialog", { name: t("delete.confirm") });
+		}
+
+		it("AC-0020-34 cancelling a dialog opened from the row menu focuses the menu button", async () => {
+			await renderList();
+			const dialog = await openDelete("Ficha A");
+
+			fireEvent.click(button(tCommon("cancel"), dialog));
+
+			await gone();
+			await waitFor(() =>
+				expect(document.activeElement).toBe(rowMenuButton("Ficha A")),
+			);
+		});
+
+		it("AC-0020-17 after a delete, focus is on the page heading once the row has left", async () => {
+			let removed = false;
+			await renderList(() => removed);
+			on("POST", `/api/forms/${A.id}/delete`, () => {
+				removed = true;
+				return { status: 204 };
+			});
+			const dialog = await openDelete("Ficha A");
+			fireEvent.change(within(dialog).getByRole("textbox"), {
+				target: { value: "Ficha A" },
+			});
+
+			fireEvent.click(button(t("actions.delete"), dialog));
+
+			await waitFor(() => expect(screen.queryByText("Ficha A")).toBeNull());
+			await gone();
+			await waitFor(() =>
+				expect(document.activeElement).toBe(
+					screen.getByRole("heading", { level: 1, name: t("list.title") }),
+				),
+			);
+		});
+
+		it("AC-0020-40 opened for another record, it acts on that record and the field is empty", async () => {
+			await renderList();
+			on("POST", `/api/forms/${B.id}/delete`, { status: 204 });
+			const first = await openDelete("Ficha A");
+			fireEvent.change(within(first).getByRole("textbox"), {
+				target: { value: "Fic" },
+			});
+			fireEvent.click(button(tCommon("cancel"), first));
+
+			// opened again at once, while the first one may still be leaving
+			const second = await openDelete("Ficha B");
+
+			const field = within(second).getByRole("textbox") as HTMLInputElement;
+			expect(field.value).toBe("");
+			// it is B's: typing B's name enables Excluir, typing A's does not
+			fireEvent.change(field, { target: { value: "Ficha A" } });
+			expect(
+				(button(t("actions.delete"), second) as HTMLButtonElement).disabled,
+			).toBe(true);
+			fireEvent.change(field, { target: { value: "Ficha B" } });
+			fireEvent.click(button(t("actions.delete"), second));
+			await waitFor(() =>
+				expect(callsTo("POST", `/api/forms/${B.id}/delete`)).toHaveLength(1),
+			);
+			expect(callsTo("POST", `/api/forms/${A.id}/delete`)).toHaveLength(0);
+		});
 	});
 });
