@@ -4,7 +4,7 @@ import { EMAIL_CODE_LENGTH, VerifyEmailStepSchema } from "@planici/schemas";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { OtpInput } from "@/components/primitives/otp/input-otp";
-import type { FieldStatus } from "@/components/ui/inputs/input";
+import type { FieldStatus } from "@/components/ui/inputs/input-variants";
 import { useResendCooldown } from "@/hooks/use-resend-cooldown";
 import { verifyEmailCode } from "@/lib/api/email-verification";
 import { useFieldError } from "@/lib/form";

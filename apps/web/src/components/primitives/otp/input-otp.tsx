@@ -1,7 +1,7 @@
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Fragment, useId } from "react";
 import { tv } from "tailwind-variants";
-import type { FieldStatus } from "../../ui/inputs/input";
+import type { FieldStatus } from "../../ui/inputs/input-variants";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./otp-primitive";
 
 export const otpVariants = tv({

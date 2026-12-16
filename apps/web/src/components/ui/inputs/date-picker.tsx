@@ -29,7 +29,8 @@ import {
 import { flushSync } from "react-dom";
 import { type DateParts, dateOf, EMPTY_DATE, partsOf } from "@/lib/date-parts";
 import { DatePickerCalendar } from "./date-picker-calendar";
-import { inputVariants } from "./input";
+import { FieldHint } from "./field-hint";
+import { inputVariants } from "./input-variants";
 
 type FieldState = NonNullable<React.ContextType<typeof DateFieldStateContext>>;
 
@@ -68,7 +69,8 @@ export function DatePicker({
 		return date ? parseDate(date) : null;
 	});
 	const [calendar, setCalendar] = useState({ open: false, times: 0 });
-	const s = inputVariants({ status: error ? "error" : "default" });
+	const status = error ? "error" : "default";
+	const s = inputVariants({ status, disabled });
 
 	useImperativeHandle(ref, () => ({
 		focus() {
@@ -134,11 +136,7 @@ export function DatePicker({
 						className="min-w-0 flex-1"
 						onKeyDownCapture={onPartKey}
 					>
-						<DateInput
-							className={s.input({
-								class: "gap-0 data-disabled:text-text-disabled",
-							})}
-						>
+						<DateInput className={s.input()}>
 							{(segment) => (
 								<DateSegment
 									segment={segment}
@@ -166,19 +164,17 @@ export function DatePicker({
 								? closeCalendar(button.current)
 								: openCalendar(button.current)
 						}
-						className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-base hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused disabled:cursor-not-allowed disabled:text-icon-disabled disabled:hover:bg-transparent"
+						className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-subtle hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused disabled:cursor-not-allowed disabled:text-icon-disabled disabled:hover:bg-transparent"
 					>
-						<CalendarIcon aria-hidden="true" className="size-5" />
+						<CalendarIcon aria-hidden="true" className="size-4" />
 					</button>
 				</div>
-				<p
+				<FieldHint
 					id={hintId}
-					className={s.hint()}
-					role={error ? "alert" : undefined}
-					aria-live="polite"
-				>
-					{error}
-				</p>
+					status={status}
+					disabled={disabled}
+					text={error}
+				/>
 			</DateField>
 			<DatePickerCalendar
 				key={calendar.times}

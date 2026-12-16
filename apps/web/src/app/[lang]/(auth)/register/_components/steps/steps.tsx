@@ -23,7 +23,8 @@ import { applyGoogleProfile } from "@/app/[lang]/(auth)/register/_lib/register-f
 import { Button } from "@/components/ui/actions/button";
 import { Alert } from "@/components/ui/feedback/alert";
 import { Checkbox } from "@/components/ui/inputs/checkbox";
-import { type FieldStatus, Input } from "@/components/ui/inputs/input";
+import { Input } from "@/components/ui/inputs/input";
+import type { FieldStatus } from "@/components/ui/inputs/input-variants";
 import { Link } from "@/i18n/navigation";
 import { GOOGLE_CLIENT_ID, type GoogleIdTokenResult } from "@/lib/api/google";
 import { checkAvailability } from "@/lib/api/register";

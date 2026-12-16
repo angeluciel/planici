@@ -1,65 +1,17 @@
 import type { LucideIcon } from "lucide-react";
 import React from "react";
-import { tv, type VariantProps } from "tailwind-variants";
-
-export const inputVariants = tv({
-	slots: {
-		root: "group flex w-full flex-col min-w-80",
-		label:
-			"pb-1 flex w-full justify-between items-center font-body-sm text-text-primary",
-		textfield: [
-			"group/field flex items-center justify-start w-full gap-2 px-2 rounded-md",
-			"border-1 border-border-input cursor-text transition-all duration-150 ease-out",
-			"focus-within:border-border-brand",
-		],
-		leading:
-			"size-sm shrink-0 text-icon-base transition-colors group-focus-within/field:text-icon-selected",
-		input:
-			"w-full gap-2 pr-2 py-2 items-center flex justify-start font-body-sm placeholder:text-text-disabled text-text-bold focus:outline-none bg-transparent flex-1 min-w-0",
-		trailing:
-			"size-sm shrink-0 text-icon-base transition-colors group-focus-within/field:text-icon-selected cursor-pointer",
-		hint: "flex w-full items-center justify-between text-text-secondary font-body-sm font-medium min-h-5",
-	},
-	variants: {
-		status: {
-			default: {
-				label: "",
-				textfield: "",
-				leading: "",
-				trailing: "",
-				hint: "",
-			},
-			error: {
-				label: "text-text-status-danger",
-				textfield:
-					"border-border-danger focus-within:border-border-danger-subtle group/field",
-				leading: "text-icon-danger group-focus-within/field:text-icon-danger",
-				trailing: "text-icon-danger group-focus-within/field:text-icon-danger",
-				hint: "text-text-status-danger",
-			},
-			success: {
-				label: "text-text-status-success",
-				textfield:
-					"border-border-success focus-within:border-border-success-subtle group/field",
-				leading:
-					"text-icon-success group-focus-within/fielkd:text-icon-success",
-				trailing:
-					"text-icon-success group-focus-within/field:text-icon-success",
-				hint: "text-text-status-success",
-			},
-		},
-	},
-	defaultVariants: { status: "default" },
-});
-
-export type FieldStatus = NonNullable<
-	VariantProps<typeof inputVariants>["status"]
->;
+import { FieldHint } from "./field-hint";
+import {
+	type FieldStatus,
+	type FieldVariant,
+	inputVariants,
+} from "./input-variants";
 
 interface InputProps
 	extends Omit<React.ComponentPropsWithoutRef<"input">, "size"> {
 	label?: string;
 	help?: string; // Subtitle below the input
+	variant?: FieldVariant;
 	status?: FieldStatus;
 	leadingIcon?: LucideIcon;
 	trailingIcon?: LucideIcon;
@@ -70,7 +22,9 @@ interface InputProps
 export function Input({
 	label,
 	help,
+	variant = "primary",
 	status = "default",
+	disabled = false,
 	leadingIcon: LeadingIcon,
 	trailingIcon: TrailingIcon,
 	onTrailingIconClick,
@@ -83,7 +37,7 @@ export function Input({
 	const inputId = id ?? autoId;
 	const hintId = `${inputId}-hint`;
 
-	const s = inputVariants({ status });
+	const s = inputVariants({ variant, status, disabled });
 	const isInteractive = Boolean(onTrailingIconClick);
 
 	return (
@@ -102,6 +56,7 @@ export function Input({
 
 				<input
 					{...props}
+					disabled={disabled}
 					id={inputId}
 					className={s.input()}
 					aria-invalid={status === "error" || undefined}
@@ -114,8 +69,8 @@ export function Input({
 							type="button"
 							onClick={onTrailingIconClick}
 							aria-label={trailingIconLabel}
-							disabled={props.disabled}
-							className={s.trailing()}
+							disabled={disabled}
+							className={s.trailing({ class: s.trailingButton() })}
 						>
 							<TrailingIcon />
 						</button>
@@ -126,14 +81,7 @@ export function Input({
 					))}
 			</div>
 
-			<p
-				id={hintId}
-				className={s.hint()}
-				role={status === "error" ? "alert" : undefined}
-				aria-live="polite"
-			>
-				{help}
-			</p>
+			<FieldHint id={hintId} status={status} disabled={disabled} text={help} />
 		</div>
 	);
 }

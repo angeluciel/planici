@@ -4,15 +4,12 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import React from "react";
 import { tv } from "tailwind-variants";
-import { type FieldStatus, inputVariants } from "./input";
+import { FieldHint } from "./field-hint";
+import { type FieldStatus, inputVariants } from "./input-variants";
 
 const comboboxVariants = tv({
 	slots: {
-		trigger: [
-			"size-sm shrink-0 text-icon-base transition-[color,transform] cursor-pointer",
-			"group-focus-within/field:text-icon-selected",
-			"data-[popup-open]:rotate-180",
-		],
+		trigger: "transition-transform data-[popup-open]:rotate-180",
 		positioner: "z-[999] outline-none absolute!",
 		popup: [
 			"w-[var(--anchor-width)] max-h-[min(var(--available-height),20rem)]",
@@ -79,7 +76,7 @@ export function Combobox({
 
 	const fieldRef = React.useRef<HTMLDivElement>(null);
 
-	const s = inputVariants({ status });
+	const s = inputVariants({ status, disabled });
 	const c = comboboxVariants();
 
 	return (
@@ -118,20 +115,18 @@ export function Combobox({
 					/>
 					<BaseCombobox.Trigger
 						aria-label="Show options"
-						className={s.trailing({ class: c.trigger() })}
+						className={s.trailing({ class: [s.trailingButton(), c.trigger()] })}
 					>
 						<ChevronDown />
 					</BaseCombobox.Trigger>
 				</div>
 
-				<p
+				<FieldHint
 					id={hintId}
-					className={s.hint()}
-					role={status === "error" ? "alert" : undefined}
-					aria-live="polite"
-				>
-					{help}
-				</p>
+					status={status}
+					disabled={disabled}
+					text={help}
+				/>
 			</div>
 
 			<BaseCombobox.Portal>
