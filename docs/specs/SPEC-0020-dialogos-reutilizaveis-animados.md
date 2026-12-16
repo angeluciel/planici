@@ -3,7 +3,7 @@ id: SPEC-0020
 title: Diálogos reutilizáveis com transição
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.5
+version: 1.6
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0014, SPEC-0017, SPEC-0018]
@@ -53,7 +53,7 @@ Dialogs across Planici currently use several frames and dismissal mechanisms, an
 - **R4.** While an operation that blocks dismissal runs, the close control is not shown, and Escape and a press on the backdrop do nothing.
 - **R5.** The appointment dialog is nonmodal: the agenda behind it stays available to assistive technology. A press outside the dialog does not close it. This is today's behavior; SPEC-0014 §4.2 does not state it (§9 Q6).
 - **R6.** Removed in 0.4: sidebar preferences are out of scope (§2).
-- **R7.** Cookie preferences close with the close control, the save button and Escape. A press on the backdrop does not close them. This is today's behavior.
+- **R7.** Cookie preferences close with the close control, the save button and Escape. A press on the backdrop does not close them. This is today's behavior. _(amended by SPEC-0022, 2026-12-16: "Aceitar todos" also saves and closes them)_
 - **R8.** The caller chooses the style of each action button. It does not follow from the dialog.
 - **R9.** On screens 1024 px wide or more, the close control shows "Fechar" followed by the key hint "Esc" (Figma `1424:12892`), instead of the ×. On narrower screens it shows the ×. Pressing it closes the dialog on both. This replaces the × named in the feature specs (such as SPEC-0014 §4.2 step 15) and drawn in Figma, by owner decision (§9 Q8).
 - **R10.** Every button inside a dialog, the close control included, uses the app's standard button and its styles. The close control uses its subtle style.
@@ -617,3 +617,4 @@ None. `motion` and `@base-ui/react` are already used.
 | 1.3 | 2026-12-15 | Implementation plan approved by Joao Izidoro, 2026-12-15. |
 | 1.4 | 2026-12-16 | Implemented per §11; status stays Approved until the owner accepts it on a running system. AC-03: the 100 ms were measured in a browser and have no automated test (waived by Joao Izidoro, 2026-12-16). The appointment dialog has Data on its own row, not three fields sharing 336 px (owner, 2026-12-16; SPEC-0014 §4.2 step 4) |
 | 1.5 | 2026-12-16 | Status Implemented: Joao Izidoro accepted the dialogs, 2026-12-16 |
+| 1.6 | 2026-12-16 | R7 amended by SPEC-0022: "Aceitar todos" also closes the cookie preferences. |
