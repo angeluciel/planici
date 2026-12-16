@@ -1,5 +1,6 @@
 import React from "react";
-import { type FieldStatus, inputVariants } from "./input";
+import { FieldHint } from "./field-hint";
+import { type FieldStatus, inputVariants } from "./input-variants";
 
 interface TextareaProps
 	extends Omit<React.ComponentPropsWithoutRef<"textarea">, "children"> {
@@ -16,13 +17,14 @@ export function Textarea({
 	className,
 	id,
 	rows = 4,
+	disabled = false,
 	...props
 }: Readonly<TextareaProps>) {
 	const autoId = React.useId();
 	const textareaId = id ?? autoId;
 	const hintId = `${textareaId}-hint`;
 
-	const s = inputVariants({ status });
+	const s = inputVariants({ status, disabled });
 
 	return (
 		<div className={s.root({ class: className })}>
@@ -36,20 +38,14 @@ export function Textarea({
 					{...props}
 					id={textareaId}
 					rows={rows}
+					disabled={disabled}
 					className={s.input({ class: "resize-y" })}
 					aria-invalid={status === "error" || undefined}
 					aria-describedby={help ? hintId : undefined}
 				/>
 			</div>
 
-			<p
-				id={hintId}
-				className={s.hint()}
-				role={status === "error" ? "alert" : undefined}
-				aria-live="polite"
-			>
-				{help}
-			</p>
+			<FieldHint id={hintId} status={status} disabled={disabled} text={help} />
 		</div>
 	);
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { type ComponentPropsWithoutRef, type ReactNode, useId } from "react";
-import { inputVariants } from "@/components/ui/inputs/input";
+import { FieldHint } from "@/components/ui/inputs/field-hint";
+import { inputVariants } from "@/components/ui/inputs/input-variants";
 
 type TextFieldProps = Omit<ComponentPropsWithoutRef<"input">, "size"> & {
 	label: string;
@@ -25,13 +26,14 @@ export function TextField({
 	describedBy,
 	id,
 	className,
+	disabled = false,
 	...props
 }: Readonly<TextFieldProps>) {
 	const autoId = useId();
 	const inputId = id ?? autoId;
 	const hintId = `${inputId}-hint`;
 	const failing = Boolean(error) || invalid === true;
-	const s = inputVariants({ status: failing ? "error" : "default" });
+	const s = inputVariants({ status: failing ? "error" : "default", disabled });
 
 	return (
 		<div className={s.root({ class: ["min-w-0", className] })}>
@@ -46,6 +48,7 @@ export function TextField({
 			<div className={s.textfield()}>
 				<input
 					{...props}
+					disabled={disabled}
 					id={inputId}
 					className={s.input()}
 					aria-invalid={failing || undefined}
@@ -55,14 +58,12 @@ export function TextField({
 					}
 				/>
 			</div>
-			<p
+			<FieldHint
 				id={hintId}
-				className={s.hint()}
-				role={error ? "alert" : undefined}
-				aria-live="polite"
-			>
-				{error}
-			</p>
+				status={error ? "error" : "default"}
+				disabled={disabled}
+				text={error}
+			/>
 		</div>
 	);
 }

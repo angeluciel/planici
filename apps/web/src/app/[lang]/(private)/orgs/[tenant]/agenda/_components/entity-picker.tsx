@@ -10,7 +10,8 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/actions/button";
-import { inputVariants } from "@/components/ui/inputs/input";
+import { FieldHint } from "@/components/ui/inputs/field-hint";
+import { inputVariants } from "@/components/ui/inputs/input-variants";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useReachEnd } from "../../_components/list/use-reach-end";
@@ -110,7 +111,8 @@ export function EntityPicker<T extends { id: string }>({
 		}
 	}
 
-	const s = inputVariants({ status: error ? "error" : "default" });
+	const status = error ? "error" : "default";
+	const s = inputVariants({ status });
 	const showList = open && !tooShort && source.items.length > 0;
 	const listBusy = open && !tooShort && source.pending;
 
@@ -213,19 +215,12 @@ export function EntityPicker<T extends { id: string }>({
 				<ChevronDownIcon
 					aria-hidden="true"
 					className={cn(
-						"size-5 shrink-0 text-icon-subtle transition-transform",
+						"size-4 shrink-0 text-icon-subtle transition-transform",
 						open && "rotate-180",
 					)}
 				/>
 			</div>
-			<p
-				id={hintId}
-				className={s.hint()}
-				role={error ? "alert" : undefined}
-				aria-live="polite"
-			>
-				{error}
-			</p>
+			<FieldHint id={hintId} status={status} text={error} />
 			{open && (
 				<div className="absolute top-full left-0 z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border-2 border-border-input bg-surface-overlay p-1 shadow-overlay">
 					<div id={listId} role="listbox" aria-label={copy.label}>
