@@ -3,7 +3,7 @@ id: SPEC-0021
 title: Menu de controle da barra lateral
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.6
+version: 1.7
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0008]
@@ -32,7 +32,7 @@ Choosing how the sidebar behaves takes a full dialog today, for a choice among t
 ## 3. Domain rules
 
 - **R1.** There are exactly three options and one is always chosen. A person who never chose has "Abrir ao passar o mouse", as today.
-- **R2.** The choice applies at once, without a confirmation, and is remembered in that browser, as today. A choice made before this change is kept.
+- **R2.** The choice applies at once, without a confirmation, and is remembered in that browser, as today. A choice made before this change is kept. _(amended by SPEC-0022, 2026-12-16: remembered only with "preferências" cookies allowed; otherwise a stored choice is erased and the mode lasts until the page reloads)_
 - **R3.** The choice exists only where the sidebar does: screens 48rem wide or more (SPEC-0008).
 
 ## 4. Behavior
@@ -141,14 +141,14 @@ Then  the menu closes, and the sidebar shows names only while the pointer or the
 
 ```gherkin
 AC-0021-08
-Given the user chose "Sempre aberta"
+Given "preferências" cookies are allowed (SPEC-0022) and the user chose "Sempre aberta"
 When  the page is reloaded and the menu is opened
 Then  the sidebar shows icons and names, and "Sempre aberta" is checked
 ```
 
 ```gherkin
 AC-0021-09
-Given a browser that remembered "Manter recolhido" before this change
+Given "preferências" cookies are allowed (SPEC-0022) and a browser that remembered "Manter recolhido" before this change
 When  the user opens the app and the menu
 Then  the sidebar shows only icons, and "Sempre fechada" is checked
 ```
@@ -377,3 +377,4 @@ None.
 | 1.4 | 2026-12-15 | Owner instruction during implementation: animation timings come from `utils/motion.ts`, adjusted to the motion guidelines. Then the shared dropdown takes its timing from there too. Both files added to the scope; plan items 6 and 7. |
 | 1.5 | 2026-12-15 | Implemented and reviewed: AC-0021-01 to -23 pass in unit tests and stories, and the manual check of §11 was done in the running app with made-up API answers. `status` stays Approved until the owner accepts the behavior on a running system. |
 | 1.6 | 2026-12-15 | Behavior accepted by Joao Izidoro, 2026-12-15. Status: Implemented. No deferred criteria. |
+| 1.7 | 2026-12-16 | R2, AC-08 and AC-09 amended by SPEC-0022: the choice is remembered only with "preferências" cookies allowed. |
