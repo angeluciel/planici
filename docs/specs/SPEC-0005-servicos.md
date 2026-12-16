@@ -3,7 +3,7 @@ id: SPEC-0005
 title: Cadastro de serviços
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.10
+version: 1.11
 owner: Joao Izidoro
 satisfies: [RF-11, RF-12, RF-13, RN-02, RN-06, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006]
@@ -182,7 +182,8 @@ described by the hint)_
    row snaps closed and the toast "Serviços já utilizados não podem ser excluídos." offers "Arquivar" (no action
    on an archived row, R15). If a delete
    returns 409 `service.has-history`, the dialog closes and the same toast appears; a narrow row snaps closed, and
-   the view page reloads offering only "Arquivar".
+   the view page reloads offering only "Arquivar". _(amended by SPEC-0020 §4 step 7: a 404 `service.not-found` also
+   closes the dialog, with an error toast, and the page or list reloads)_
 4. A successful delete removes the narrow row, or returns from the view page to `/services`, with the toast
    "Serviço excluído".
 
@@ -1661,3 +1662,4 @@ fixes the reference of G-7.
 | 1.8 | 2026-11-25 | Status Implemented: Joao Izidoro accepts the behavior on a running system and reports the manual swipe check of G-8 (iOS Safari, Android Chrome) as done, 2026-11-25, so AC-0005-91 to -95 are verified (snap rule and group logic in jsdom, the gesture by hand). Still deferred to the first scheduling spec: AC-0005-15, -55, -58, -84, -99, -101, -111 and -114 (fake `ServiceHistoryReader`). SPEC-0007, which `depends_on` this spec, can start `/implement`. |
 | 1.9 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): on wide screens the list is a table sorted "Por modelo" by default (R9, R11, §4.1, §4.4, §7, §8); on wide screens AC-0005-12 and -18 are superseded by AC-0016-02 and -32, and AC-0005-57 by AC-0016-01 and -05. Amended by SPEC-0017 (approved the same day): the view page of a service with history shows "Excluir" disabled (R7, §4.4, §8, AC-0005-55, AC-0005-84) |
 | 1.10 | 2026-12-14 | AC-0005-15, AC-0005-55, AC-0005-58, AC-0005-84, AC-0005-99, AC-0005-101, AC-0005-111, AC-0005-114 verified with SPEC-0014, 2026-12-14 (as AC-0014-41, -125 to -131, with appointments created through SPEC-0014) |
+| 1.11 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.4 step 3 names 404 `service.not-found` as an error that closes the delete dialog. This was already the behavior |

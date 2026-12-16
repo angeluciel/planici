@@ -1,9 +1,9 @@
 ---
 id: SPEC-0020
 title: Diálogos reutilizáveis com transição
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.5
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15; supports RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0005, SPEC-0014, SPEC-0017, SPEC-0018]
@@ -615,3 +615,5 @@ None. `motion` and `@base-ui/react` are already used.
 | 1.1 | 2026-12-15 | Implementation plan added (§11), waiting for the owner's approval. No behavior changed. |
 | 1.2 | 2026-12-15 | Plan revised after its review: heading lookup on pages without a main region, a fresh appointment form at each opening, an inert settings panel after a removal, a guard on saving cookie preferences, forms list tests, the CI gap and which commit carries each test. No behavior changed. |
 | 1.3 | 2026-12-15 | Implementation plan approved by Joao Izidoro, 2026-12-15. |
+| 1.4 | 2026-12-16 | Implemented per §11; status stays Approved until the owner accepts it on a running system. AC-03: the 100 ms were measured in a browser and have no automated test (waived by Joao Izidoro, 2026-12-16). The appointment dialog has Data on its own row, not three fields sharing 336 px (owner, 2026-12-16; SPEC-0014 §4.2 step 4) |
+| 1.5 | 2026-12-16 | Status Implemented: Joao Izidoro accepted the dialogs, 2026-12-16 |
