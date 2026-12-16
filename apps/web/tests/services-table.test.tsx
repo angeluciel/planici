@@ -791,7 +791,7 @@ describe("Actions", () => {
 		await waitFor(() => expect(screen.queryByText("Peeling")).toBeNull());
 		expect(post(id, "delete")).toHaveLength(1);
 		expect(post(id, "delete")[0]?.body).toEqual({ confirmName: "Peeling" });
-		expect(screen.queryByRole("dialog")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(navigatedTo()).toEqual([]);
 		expect(listing()).toContain("Retorno");
 	});
@@ -894,5 +894,112 @@ describe("States", () => {
 		expect(dataRows()).toHaveLength(50);
 		expect(selected()).toEqual(["Peeling"]);
 		expect(card("Peeling")).toBeTruthy();
+	});
+});
+
+// SPEC-0020: focus, the next opening and a service that is gone, for the delete
+// dialog opened from a row's menu.
+describe("SPEC-0020 the delete dialog opened from a row's menu", () => {
+	/** A main region and a heading around the list, as the page has them. */
+	async function openOnAPage(b: Backend) {
+		serveBackend(b);
+		serveServiceTemplates(
+			b.templates.map((t) =>
+				serviceTemplateSummary(t.name, { id: t.id, status: t.status }),
+			),
+		);
+		renderServices(
+			<main>
+				<h1>Serviços</h1>
+				<ServicesList />
+			</main>,
+		);
+		await screen.findByText("Peeling");
+	}
+
+	/** A mouse press: focuses what it lands on, as a browser does. */
+	function mousePress(target: HTMLElement) {
+		fireEvent.pointerDown(target, { pointerType: "mouse", button: 0 });
+		fireEvent.mouseDown(target, { button: 0 });
+		target.focus();
+		fireEvent.click(target, { detail: 1, button: 0 });
+	}
+
+	async function openDeleteFor(name: string) {
+		mousePress(
+			within(rowOf(name)).getByRole("button", { name: ts("actions.menu") }),
+		);
+		const menu = await screen.findByRole("menu");
+		mousePress(await within(menu).findByRole("menuitem", { name: "Excluir" }));
+		return screen.findByRole("dialog");
+	}
+
+	const dialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	async function typeAndConfirm(dialog: HTMLElement, name: string) {
+		fireEvent.change(within(dialog).getByLabelText(ts("delete.confirmLabel")), {
+			target: { value: name },
+		});
+		press(within(dialog).getByRole("button", { name: "Excluir" }));
+	}
+
+	it("AC-0020-17 after a delete, focus is on the page heading once the row has left", async () => {
+		await openOnAPage(studio());
+		const dialog = await openDeleteFor("Peeling");
+
+		await typeAndConfirm(dialog, "Peeling");
+
+		await waitFor(() => expect(screen.queryByText("Peeling")).toBeNull());
+		await dialogGone();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("heading", { level: 1, name: "Serviços" }),
+			),
+		);
+	});
+
+	it("AC-0020-40 opened for another service, it acts on that service and the field is empty", async () => {
+		const b = studio();
+		const [peelingId, retornoId] = [idOf(b, "Peeling"), idOf(b, "Retorno")];
+		await openOnAPage(b);
+		const first = await openDeleteFor("Peeling");
+		fireEvent.change(within(first).getByLabelText(ts("delete.confirmLabel")), {
+			target: { value: "Pe" },
+		});
+		press(within(first).getByRole("button", { name: "Cancelar" }));
+
+		// opened again at once, while the first one may still be leaving
+		const second = await openDeleteFor("Retorno");
+
+		expect(
+			within(second).getByText(ts("delete.confirm", { name: "Retorno" })),
+		).toBeTruthy();
+		const typed = within(second).getByLabelText(
+			ts("delete.confirmLabel"),
+		) as HTMLInputElement;
+		expect(typed.value).toBe("");
+		await typeAndConfirm(second, "Retorno");
+		await waitFor(() => expect(post(retornoId, "delete")).toHaveLength(1));
+		expect(post(peelingId, "delete")).toHaveLength(0);
+	});
+
+	it("AC-0020-43 404 service.not-found closes the dialog and reloads the list", async () => {
+		const b = studio();
+		await openOnAPage(b);
+		on("POST", `${servicePath(idOf(b, "Peeling"))}/delete`, {
+			status: 404,
+			body: { error: "service.not-found" },
+		});
+		const before = listCalls().length;
+		const dialog = await openDeleteFor("Peeling");
+
+		await typeAndConfirm(dialog, "Peeling");
+
+		await dialogGone();
+		await waitFor(() => expect(listCalls().length).toBeGreaterThan(before));
+		expect(await screen.findByText(ts("delete.error"))).toBeTruthy();
 	});
 });

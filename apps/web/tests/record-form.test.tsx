@@ -7,6 +7,7 @@
 // Network: template and version reads go through forms-harness; the record
 // calls go through the fake RecordAdapter of record-harness.
 import {
+	act,
 	cleanup,
 	fireEvent,
 	screen,
@@ -1147,5 +1148,77 @@ describe.each(ENTITIES)("W-form header and rows (%s)", (entity) => {
 		expect(back().getAttribute("href")).toBe(h.adapter.listHref);
 		expect(screen.queryByText("Ficha")).toBeNull();
 		expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+	});
+});
+
+// SPEC-0020: the leave dialog on the shared frame (SPEC-0003 AC-0003-49).
+describe.each(ENTITIES)("SPEC-0020 the leave dialog (%s)", (entity) => {
+	const tr = ENTITY[entity].tr;
+	const sysLabels = ENTITY[entity].systemLabels;
+	let h: FakeAdapter;
+	beforeEach(() => {
+		h = fakeAdapter(entity);
+	});
+
+	const leaveDialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	async function openLeaveDialog() {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+		typeInto(sysLabels[0] as string, "Ana");
+		fireEvent.click(screen.getByRole("button", { name: tr("form.cancel") }));
+		return screen.findByRole("dialog");
+	}
+
+	it("AC-0020-10 uses the shared frame at its width", async () => {
+		const dialog = await openLeaveDialog();
+
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		expect(
+			within(dialog).getByRole("button", { name: "Fechar Esc" }),
+		).toBeTruthy();
+	});
+
+	it("AC-0020-29 Escape closes it and keeps the page", async () => {
+		await openLeaveDialog();
+
+		fireEvent.keyDown(document.activeElement ?? document.body, {
+			key: "Escape",
+			code: "Escape",
+		});
+
+		await leaveDialogGone();
+		expect(navigatedTo()).toHaveLength(0);
+		expect(input(sysLabels[0] as string).value).toBe("Ana");
+	});
+
+	it("AC-0020-30 a backdrop press closes it and keeps the page", async () => {
+		await openLeaveDialog();
+		const backdrop = document.querySelector<HTMLElement>(".bg-blanket");
+		if (!backdrop) throw new Error("no backdrop in the page");
+
+		press(backdrop);
+
+		await leaveDialogGone();
+		expect(navigatedTo()).toHaveLength(0);
+	});
+
+	it("AC-0020-35 Back, then Cancelar: focus is on the field that had it", async () => {
+		serveTemplateOf(entityTemplate(entity, []));
+		await openNew(entity, h);
+		typeInto(sysLabels[0] as string, "Ana");
+		const typing = input(sysLabels[0] as string);
+		act(() => typing.focus());
+
+		// the browser's Back button: no control of the page opens the dialog
+		act(() => window.history.back());
+		const dialog = await screen.findByRole("dialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+		await leaveDialogGone();
+		await waitFor(() => expect(document.activeElement).toBe(typing));
 	});
 });

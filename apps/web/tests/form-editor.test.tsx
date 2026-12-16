@@ -704,3 +704,61 @@ describe("Toast labels", () => {
 		).toBeTruthy();
 	});
 });
+
+// SPEC-0020 §4 step 7: errors of publish and apply that close the dialog; the
+// editor behind it shows them (SPEC-0001 §4.4).
+describe.each([
+	{ kind: "publish", over: {}, body: { nextVersion: 2 } },
+	{ kind: "apply", over: { recordCount: 3 }, body: { recordCount: 3 } },
+] as const)("SPEC-0020 a failed $kind", ({ kind, over, body }) => {
+	const dialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	async function confirmWith(reply: { error: string; field?: string }) {
+		const tpl = await openExisting(over);
+		on("POST", `/api/forms/${tpl.id}/preview`, {
+			status: 200,
+			body: preview({ schemaChanged: true, ...body }),
+		});
+		on("PATCH", `/api/forms/${tpl.id}`, { status: 409, body: reply });
+		rename("Ficha v2");
+		fireEvent.click(save());
+		const dialog = await screen.findByRole("dialog");
+		if (kind === "apply") {
+			fireEvent.click(within(dialog).getByLabelText(t("apply.keep")));
+			fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
+		} else {
+			fireEvent.click(
+				within(dialog).getByRole("button", { name: t("actions.publish") }),
+			);
+		}
+		return tpl;
+	}
+
+	it("AC-0020-41 409 form.revision-conflict closes the dialog and shows the message", async () => {
+		const tpl = await confirmWith({
+			error: "form.revision-conflict",
+			field: "revision",
+		});
+
+		await dialogGone();
+		expect(await screen.findByText(t("editor.conflict"))).toBeTruthy();
+		expect(callsTo("PATCH", `/api/forms/${tpl.id}`)).toHaveLength(1);
+		// the draft is kept
+		expect((nameInput() as HTMLInputElement).value).toBe("Ficha v2");
+	});
+
+	it("AC-0020-42 409 formName.taken closes the dialog and focuses Name", async () => {
+		await confirmWith({ error: "formName.taken", field: "name" });
+
+		await dialogGone();
+		expect(await screen.findByText(tValidation("formName.taken"))).toBeTruthy();
+		await waitFor(() => expect(document.activeElement).toBe(nameInput()));
+		// focus stays on Name once the dialog's own exit has ended
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(document.activeElement).toBe(nameInput());
+		expect((nameInput() as HTMLInputElement).value).toBe("Ficha v2");
+	});
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/actions/button";
@@ -80,17 +81,19 @@ export function useClientActions(
 				? await inactivateClient(target.id)
 				: await reactivateClient(target.id);
 		stop();
-		close();
 
 		if (result.ok) {
+			close();
 			toast.show(
 				t(action === "inactivate" ? "toast.inactivated" : "toast.reactivated"),
 			);
 			settle("status", target);
 		} else if (result.error === "client.status-unchanged") {
+			close();
 			toast.show(t("status.unchanged"));
 			settle("stale", target);
 		} else {
+			// the confirmation stays open, to try again or cancel (SPEC-0020 R11)
 			toast.show(t(`${action}.error`), "danger");
 		}
 	}
@@ -124,7 +127,7 @@ export function useClientActions(
 		setOpen({ kind: "delete", target });
 	};
 
-	let dialog: ReactNode = null;
+	let openDialog: ReactNode = null;
 	if (open) {
 		const { kind, target } = open;
 		const name = target.name;
@@ -138,9 +141,10 @@ export function useClientActions(
 				onPress={close}
 			/>
 		);
-		dialog =
+		openDialog =
 			kind === "inactivate" ? (
 				<Dialog
+					key={`${kind}:${target.id}`}
 					open
 					dismissible={!working}
 					onClose={close}
@@ -169,6 +173,7 @@ export function useClientActions(
 				/>
 			) : (
 				<Dialog
+					key={`${kind}:${target.id}`}
 					open
 					dismissible={!working}
 					onClose={close}
@@ -205,6 +210,9 @@ export function useClientActions(
 				</Dialog>
 			);
 	}
+
+	// keeps a closed dialog on the page until its exit ends
+	const dialog = <AnimatePresence>{openDialog}</AnimatePresence>;
 
 	return { busy, requestInactivate, reactivate, requestDelete, dialog };
 }

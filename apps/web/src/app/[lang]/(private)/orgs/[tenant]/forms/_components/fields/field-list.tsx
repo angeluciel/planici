@@ -25,7 +25,7 @@ import {
 import type { FieldErrorSlot } from "./field-error-target";
 import { type DraftField, MAX_FIELDS, newField } from "./field-model";
 import { FieldReorder } from "./field-reorder";
-import { FieldSettings } from "./field-settings";
+import { FieldSettings, type PanelContent } from "./field-settings";
 
 export type FieldReveal = {
 	index: number;
@@ -99,6 +99,12 @@ export function FieldList({
 	const pendingFocus = useRef<CardFocus | null>(null);
 
 	const [open, setOpen] = useState<string | null>(null);
+	// what the panel last showed of a field that left the list: the panel closes
+	// after the dialog that confirmed the removal, so the dialog can play its exit
+	const [removed, setRemoved] = useState<PanelContent | null>(null);
+	const [removedAnchor, setRemovedAnchor] = useState<{
+		current: Element | null;
+	}>({ current: null });
 	const [addedNew, setAddedNew] = useState(false);
 	const [selectKey, setSelectKey] = useState<string | null>(null);
 
@@ -107,7 +113,8 @@ export function FieldList({
 	const onlySystem = count > 0 && values.every((row) => row.systemKey);
 	const openIndex = rows.findIndex((row) => row.rowKey === open);
 	const openField = openIndex >= 0 ? values[openIndex] : undefined;
-	const showPanel = open !== null && openField !== undefined;
+	const showPanel =
+		open !== null && (openField !== undefined || removed !== null);
 
 	function cardRefOf(key: string) {
 		let ref = cardRefs.current.get(key);
@@ -134,7 +141,8 @@ export function FieldList({
 	}
 
 	function closePanel() {
-		setOpen(null);
+		// after a removal it closes by itself
+		if (!removed) setOpen(null);
 	}
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when a row is appended
@@ -185,6 +193,10 @@ export function FieldList({
 		element.focus();
 	});
 
+	function panelAnchor(): Element | null {
+		return (open && cardEls.current.get(open)) || null;
+	}
+
 	function focusInPanel(): HTMLElement | boolean {
 		return (
 			panelRef.current?.querySelector<HTMLElement>(
@@ -230,7 +242,15 @@ export function FieldList({
 
 	function removeRow(index: number) {
 		closeFocus.current = { kind: "removed", index };
+		// the next card takes the removed one's place, so the panel stays beside it
+		const cards = listRef.current?.children;
+		setRemovedAnchor({ current: cards?.[index + 1] ?? addRef.current });
+		setRemoved(contentOf(index));
 		remove(index);
+	}
+
+	function closeRemoved() {
+		setRemoved(null);
 		setOpen(null);
 	}
 
@@ -257,20 +277,35 @@ export function FieldList({
 	const listError = text(get(errors, "root.message") as string | undefined);
 	const rowId = (key: string) => `${listId}-${key}`;
 
-	const settings = openField && open && (
-		<div ref={panelRef}>
+	function contentOf(index: number): PanelContent | null {
+		const field = values[index];
+		if (!field) return null;
+		return {
+			field,
+			published: publishedOf(field),
+			errors: errorsOf(index),
+			index,
+			count,
+			answers: answersOf(field),
+		};
+	}
+
+	const content = removed ?? contentOf(openIndex);
+	// the removed field's position now belongs to the next one: nothing in the
+	// panel may act on it
+	const act = (action: () => void) => {
+		if (!removed) action();
+	};
+	const settings = content && open && (
+		<div ref={panelRef} inert={removed !== null}>
 			<FieldSettings
 				key={open}
-				field={openField}
-				published={publishedOf(openField)}
-				errors={errorsOf(openIndex)}
+				{...content}
 				baseId={rowId(open)}
-				index={openIndex}
-				count={count}
-				answers={answersOf(openField)}
-				onChange={(next) => setRow(openIndex, next)}
-				onMove={(to) => moveTo(openIndex, to)}
-				onRemove={() => removeRow(openIndex)}
+				onChange={(next) => act(() => setRow(openIndex, next))}
+				onMove={(to) => act(() => moveTo(openIndex, to))}
+				onRemove={() => act(() => removeRow(openIndex))}
+				onRemoved={closeRemoved}
 				showTextInputs={!wide}
 				selectOnFocus={open === selectKey}
 				onSelected={() => setSelectKey(null)}
@@ -347,7 +382,8 @@ export function FieldList({
 				<Popover
 					open={showPanel}
 					onClose={closePanel}
-					anchor={() => (open ? cardEls.current.get(open) : null) ?? null}
+					// a function is read only when the panel opens, a new ref when it changes
+					anchor={removed ? removedAnchor : panelAnchor}
 					title={t("panelTitle")}
 					closeLabel={t("close")}
 					id={panelId}

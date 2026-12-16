@@ -7,8 +7,9 @@ import {
 	type LucideIcon,
 	TextAlignStartIcon,
 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Switch } from "@/components/ui/inputs/switch";
 import {
 	DropdownMenu,
@@ -28,6 +29,11 @@ import { requiredLocked, sensitiveLockOf } from "./field-protection";
 import { FieldTypeSelect } from "./field-type-select";
 import { RemoveFieldDialog } from "./remove-field-dialog";
 
+export type PanelContent = Pick<
+	Props,
+	"field" | "published" | "errors" | "index" | "count" | "answers"
+>;
+
 type Props = {
 	field: DraftField;
 	// the published field this card was loaded from, or the one it replaced
@@ -41,6 +47,8 @@ type Props = {
 	onChange: (next: DraftField) => void;
 	onMove: (to: number) => void;
 	onRemove: () => void;
+	// after `onRemove`, once the dialog that confirmed it, if any, has left
+	onRemoved: () => void;
 	// the label and description inputs, on narrow screens only (§4.6 step 4)
 	showTextInputs?: boolean;
 	// a new field's label selects its text on its first focus (§4.1 step 2)
@@ -109,6 +117,7 @@ export function FieldSettings({
 	onChange,
 	onMove,
 	onRemove,
+	onRemoved,
 	showTextInputs = true,
 	selectOnFocus,
 	onSelected,
@@ -120,6 +129,7 @@ export function FieldSettings({
 	const helpOn = field.helpText !== null && field.helpText !== undefined;
 	const sensitiveOn = lock !== null || field.sensitive === true;
 	const [confirming, setConfirming] = useState(false);
+	const removed = useRef(false);
 
 	const ids = {
 		required: `${baseId}-required`,
@@ -312,7 +322,10 @@ export function FieldSettings({
 					type="button"
 					onClick={() => {
 						if (answers > 0) setConfirming(true);
-						else onRemove();
+						else {
+							onRemove();
+							onRemoved();
+						}
 					}}
 					className="flex min-h-9 w-full cursor-pointer items-center rounded-md px-1 text-left font-body-sm text-text-status-danger hover:bg-surface-overlay-hovered focus-visible:outline-2 focus-visible:outline-border-focused"
 				>
@@ -322,16 +335,24 @@ export function FieldSettings({
 
 			{/* inside the panel's tree, so it opens as a nested popup of the
 			    modal panel; Cancel and Escape return focus to "Remover" */}
-			{confirming && (
-				<RemoveFieldDialog
-					count={answers}
-					onCancel={() => setConfirming(false)}
-					onConfirm={() => {
-						setConfirming(false);
-						onRemove();
-					}}
-				/>
-			)}
+			<AnimatePresence
+				onExitComplete={() => {
+					if (removed.current) onRemoved();
+				}}
+			>
+				{confirming && (
+					<RemoveFieldDialog
+						key="remove"
+						count={answers}
+						onCancel={() => setConfirming(false)}
+						onConfirm={() => {
+							removed.current = true;
+							setConfirming(false);
+							onRemove();
+						}}
+					/>
+				)}
+			</AnimatePresence>
 		</div>
 	);
 }

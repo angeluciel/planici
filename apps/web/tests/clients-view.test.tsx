@@ -422,3 +422,157 @@ describe("Way back", () => {
 		expect(screen.queryAllByRole("navigation")).toHaveLength(0);
 	});
 });
+
+// SPEC-0020: the client dialogs on the shared frame (SPEC-0004 §4.4, §4.5).
+describe("SPEC-0020 the client dialogs", () => {
+	const dialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+	const pressEscape = () =>
+		fireEvent.keyDown(document.activeElement ?? document.body, {
+			key: "Escape",
+			code: "Escape",
+		});
+	function pressBackdrop() {
+		const backdrop = document.querySelector<HTMLElement>(".bg-blanket");
+		if (!backdrop) throw new Error("no backdrop in the page");
+		press(backdrop);
+	}
+
+	/** The "Inativar" dialog, opened and not yet confirmed. */
+	async function openInactivate() {
+		press(screen.getByRole("button", { name: tc("inactivate.action") }));
+		return screen.findByRole("dialog");
+	}
+
+	const OPENERS = {
+		delete: async () => {
+			await openView({ current: client() });
+			return (await openDeleteDialog()).dialog;
+		},
+		inactivate: async () => {
+			await openView({ current: client() });
+			return openInactivate();
+		},
+	} as const;
+	const KINDS = Object.keys(OPENERS) as (keyof typeof OPENERS)[];
+
+	it.each(
+		KINDS,
+	)("AC-0020-10 the %s dialog uses the shared frame at its width", async (kind) => {
+		const dialog = await OPENERS[kind]();
+
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		expect(
+			within(dialog).getByRole("button", { name: "Fechar Esc" }),
+		).toBeTruthy();
+	});
+
+	it.each(KINDS)("AC-0020-29 Escape closes the %s dialog", async (kind) => {
+		await OPENERS[kind]();
+
+		pressEscape();
+
+		await dialogGone();
+	});
+
+	it.each(
+		KINDS,
+	)("AC-0020-30 a backdrop press closes the %s dialog", async (kind) => {
+		await OPENERS[kind]();
+
+		pressBackdrop();
+
+		await dialogGone();
+	});
+
+	it("AC-0020-36 after a delete the list opens without waiting for the exit", async () => {
+		await openView({ current: client() });
+		on("POST", `${clientPath()}/delete`, { status: 204 });
+		const { typed, confirm } = await openDeleteDialog();
+		fireEvent.change(typed, { target: { value: "Ana Souza" } });
+
+		press(confirm());
+
+		// at the moment the list is asked for, the dialog is still leaving
+		let dialogStillThere = false;
+		await waitFor(() => {
+			expect(navigatedTo().join(" ")).toMatch(/\/clients(\s|$|")/);
+			dialogStillThere =
+				screen.queryByRole("dialog", { hidden: true }) !== null;
+		});
+		expect(dialogStillThere).toBe(true);
+		await dialogGone();
+	});
+
+	it("AC-0020-38 409 client.has-history closes the delete dialog", async () => {
+		const box = { current: client({ hasHistory: false }) };
+		await openView(box);
+		on("POST", `${clientPath()}/delete`, {
+			status: 409,
+			body: { error: "client.has-history" },
+		});
+		const { typed, confirm } = await openDeleteDialog();
+		fireEvent.change(typed, { target: { value: "Ana Souza" } });
+		box.current = client({ hasHistory: true });
+
+		press(confirm());
+
+		await dialogGone();
+	});
+
+	it("AC-0020-39 a failed Inativar keeps the dialog open, with the toast, and it can be dismissed", async () => {
+		await openView({ current: client() });
+		on("POST", `${clientPath()}/inactivate`, {
+			status: 500,
+			body: { error: "unexpected" },
+		});
+		const dialog = await openInactivate();
+
+		press(
+			within(dialog).getByRole("button", {
+				name: tc("inactivate.confirmButton"),
+			}),
+		);
+
+		expect(
+			await screen.findByText("Não foi possível inativar o cliente."),
+		).toBeTruthy();
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(screen.getByRole("dialog")).toBe(dialog);
+		// the person can try again: the confirm button works again
+		expect(
+			isDisabled(
+				within(dialog).getByRole("button", {
+					name: tc("inactivate.confirmButton"),
+				}),
+			),
+		).toBe(false);
+
+		pressEscape();
+
+		await dialogGone();
+		expect(post("inactivate")).toHaveLength(1);
+	});
+
+	it("AC-0020-39 (R11) 409 client.status-unchanged still closes the Inativar dialog and reloads", async () => {
+		const box = { current: client() };
+		await openView(box);
+		on("POST", `${clientPath()}/inactivate`, {
+			status: 409,
+			body: { error: "client.status-unchanged" },
+		});
+		box.current = client({ status: "inactive" });
+		const dialog = await openInactivate();
+
+		press(
+			within(dialog).getByRole("button", {
+				name: tc("inactivate.confirmButton"),
+			}),
+		);
+
+		await dialogGone();
+		await waitFor(() => expect(INACTIVE_BADGE()).not.toBeNull());
+	});
+});
