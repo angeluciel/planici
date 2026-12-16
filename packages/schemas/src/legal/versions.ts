@@ -8,5 +8,5 @@ export type LegalVersions = Readonly<Record<LegalDocument, string>>;
 // Any change of a published text needs a new version (R13).
 export const LEGAL_VERSIONS: LegalVersions = {
 	terms: "2026-11-30",
-	privacy: "2026-11-30",
+	privacy: "2026-12-16",
 };

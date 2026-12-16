@@ -25,5 +25,9 @@ export const LEGAL_TEXTS: Record<
 			"pt-BR": () => import("./privacy/2026-11-30.pt-BR.mdx"),
 			"en-US": () => import("./privacy/2026-11-30.en-US.mdx"),
 		},
+		"2026-12-16": {
+			"pt-BR": () => import("./privacy/2026-12-16.pt-BR.mdx"),
+			"en-US": () => import("./privacy/2026-12-16.en-US.mdx"),
+		},
 	},
 };
