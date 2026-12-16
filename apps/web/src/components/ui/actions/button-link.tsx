@@ -3,8 +3,8 @@ import { type ButtonProps, buttonVariants } from "./button";
 
 type ButtonLinkProps = Pick<
 	ButtonProps,
-	"text" | "variant" | "size" | "leadingIcon" | "trailingIcon" | "className"
-> & { href: string };
+	"variant" | "size" | "leadingIcon" | "trailingIcon" | "className"
+> & { href: string; text: string };
 
 // A link to another page that looks like a Button, as wide as its text.
 export function ButtonLink({
