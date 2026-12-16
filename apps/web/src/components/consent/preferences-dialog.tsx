@@ -1,8 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
 	COOKIE_INVENTORY,
 	type ConsentCategory,
@@ -10,6 +9,7 @@ import {
 	OPTIONAL_CATEGORIES,
 } from "@/lib/consent";
 import { Button } from "../ui/actions/button";
+import { Dialog } from "../ui/overlays/dialog";
 import { useConsent } from "./consent-provider";
 
 function CookieTable({ category }: Readonly<{ category: ConsentCategory }>) {
@@ -113,73 +113,56 @@ export function PreferencesDialog() {
 	const t = useTranslations("consent");
 	const tCommon = useTranslations("common");
 	const { grants, preferencesOpen, closePreferences, save } = useConsent();
-	const dialogRef = useRef<HTMLDialogElement>(null);
 
+	// every opening starts from the saved choices
 	const [draft, setDraft] = useState<ConsentChoices>(grants);
-
-	useEffect(() => {
+	const [wasOpen, setWasOpen] = useState(preferencesOpen);
+	if (wasOpen !== preferencesOpen) {
+		setWasOpen(preferencesOpen);
 		if (preferencesOpen) setDraft(grants);
-	}, [preferencesOpen, grants]);
+	}
 
-	useEffect(() => {
-		const dialog = dialogRef.current;
-		if (!dialog) return;
-
-		if (preferencesOpen && !dialog.open) {
-			dialog.showModal();
-		} else if (!preferencesOpen && dialog.open) {
-			dialog.close();
+	const saving = useRef(false);
+	async function savePreferences() {
+		if (saving.current) return;
+		saving.current = true;
+		try {
+			await save(draft);
+		} finally {
+			saving.current = false;
 		}
-	}, [preferencesOpen]);
+	}
 
 	return (
-		<dialog
-			ref={dialogRef}
+		<Dialog
+			open={preferencesOpen}
 			onClose={closePreferences}
-			aria-labelledby="consent-dialog-title"
-			className="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-md bg-surface-overlay p-0 text-text-primary shadow-overlay backdrop:bg-black/50"
+			width="lg"
+			dismissOnBackdrop={false}
+			title={t("dialog.title")}
+			description={t("dialog.description")}
+			closeLabel={tCommon("close")}
+			footer={
+				<Button
+					text={t("dialog.save")}
+					variant="primary"
+					onPress={() => void savePreferences()}
+					className="w-auto px-4"
+				/>
+			}
 		>
-			<div className="flex max-h-[80dvh] flex-col gap-4 overflow-y-auto p-6">
-				<div className="flex items-start justify-between gap-4">
-					<h2 id="consent-dialog-title" className="font-heading-md">
-						{t("dialog.title")}
-					</h2>
-					<button
-						type="button"
-						onClick={closePreferences}
-						aria-label={tCommon("close")}
-						className="rounded-sm p-1 text-icon-subtle hover:bg-surface-hovered"
-					>
-						<X aria-hidden className="size-5" />
-					</button>
-				</div>
+			<CategorySection category="necessary" checked locked />
 
-				<p className="font-body-sm text-text-secondary">
-					{t("dialog.description")}
-				</p>
-
-				<CategorySection category="necessary" checked locked />
-
-				{OPTIONAL_CATEGORIES.map((category) => (
-					<CategorySection
-						key={category}
-						category={category}
-						checked={draft[category]}
-						onToggle={(next) =>
-							setDraft((current) => ({ ...current, [category]: next }))
-						}
-					/>
-				))}
-
-				<div className="flex justify-end pt-2">
-					<Button
-						text={t("dialog.save")}
-						variant="primary"
-						onPress={() => save(draft)}
-						className="w-auto px-4"
-					/>
-				</div>
-			</div>
-		</dialog>
+			{OPTIONAL_CATEGORIES.map((category) => (
+				<CategorySection
+					key={category}
+					category={category}
+					checked={draft[category]}
+					onToggle={(next) =>
+						setDraft((current) => ({ ...current, [category]: next }))
+					}
+				/>
+			))}
+		</Dialog>
 	);
 }
