@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { type HTMLMotionProps, motion } from "motion/react";
 import { tv, type VariantProps } from "tailwind-variants";
+import { Kbd } from "../display/kbd";
 
 export const buttonVariants = tv({
 	slots: {
@@ -71,7 +72,28 @@ export const buttonVariants = tv({
 					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 			},
 		},
+		iconOnly: {
+			true: {
+				root: "shrink-0 justify-center gap-0 p-0",
+			},
+		},
 	},
+	compoundVariants: [
+		{
+			iconOnly: true,
+			size: "md",
+			class: {
+				root: "size-9",
+			},
+		},
+		{
+			iconOnly: true,
+			size: "lg",
+			class: {
+				root: "size-12",
+			},
+		},
+	],
 });
 
 type ButtonVariant = NonNullable<
@@ -79,19 +101,35 @@ type ButtonVariant = NonNullable<
 >;
 type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
-export interface ButtonProps extends HTMLMotionProps<"button"> {
-	leadingIcon?: LucideIcon;
-	trailingIcon?: LucideIcon;
-	text: string;
+export interface BaseButtonProps extends HTMLMotionProps<"button"> {
 	variant: ButtonVariant;
 	size?: ButtonSize;
 	onPress?: () => void;
 }
 
+type TextButtonProps = {
+	text: string;
+	leadingIcon?: LucideIcon;
+	trailingIcon?: LucideIcon;
+	// the key that does the same, shown after the text: "Fechar Esc"
+	shortcut?: string;
+};
+
+type IconButtonProps = {
+	text?: never;
+	leadingIcon: LucideIcon;
+	trailingIcon?: never;
+	shortcut?: never;
+	"aria-label": string;
+};
+
+export type ButtonProps = BaseButtonProps & (TextButtonProps | IconButtonProps);
+
 export function Button({
 	leadingIcon: LeadingIcon,
 	trailingIcon: TrailingIcon,
 	text,
+	shortcut,
 	type = "button",
 	variant,
 	size = "md",
@@ -99,7 +137,8 @@ export function Button({
 	className,
 	...props
 }: Readonly<ButtonProps>) {
-	const s = buttonVariants({ variant, size });
+	const iconOnly = text === undefined;
+	const s = buttonVariants({ variant, size, iconOnly });
 	return (
 		<motion.button
 			whileHover={{ scale: 1.02 }}
@@ -115,8 +154,18 @@ export function Button({
 			className={s.root({ class: className })}
 			{...props}
 		>
-			{LeadingIcon && <LeadingIcon className={s.leading()} />}
-			<span className={s.label()}>{text}</span>
+			{LeadingIcon && (
+				<LeadingIcon className={s.leading()} aria-hidden="true" />
+			)}
+
+			{text !== undefined && <span className={s.label()}>{text}</span>}
+			{shortcut && (
+				<>
+					{/* keeps the two words apart in the accessible name */}{" "}
+					<Kbd>{shortcut}</Kbd>
+				</>
+			)}
+
 			{TrailingIcon && <TrailingIcon className={s.trailing()} />}
 		</motion.button>
 	);
