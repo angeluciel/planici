@@ -516,23 +516,26 @@
 	"consent": {
 		"banner": {
 			"title": "Sua privacidade",
-			"description": "Usamos cookies necessários para manter o Planici funcionando. Com sua permissão, também usamos cookies de preferências e de análise para melhorar o produto.",
+			"description": "Usamos cookies necessários para manter o Planici funcionando. Com sua permissão, também usamos cookies de preferências e poderemos usar cookies de análise e de marketing.",
 			"accept-all": "Aceitar todos",
 			"reject-all": "Rejeitar todos",
 			"customize": "Personalizar",
 			"policy-link": "Política de Privacidade"
 		},
 		"dialog": {
-			"title": "Preferências de cookies",
-			"description": "Escolha quais categorias você permite. Cookies necessários não podem ser desativados porque sem eles o Planici não funciona.",
-			"save": "Salvar preferências",
+			"title": "Escolha como podemos usar as suas informações",
+			"description": "Aqui você decide quais cookies o Planici pode usar. Os necessários ficam sempre ativos, porque sem eles o Planici não funciona. Saiba mais na nossa <policy>Política de Privacidade</policy>.",
+			"save": "Confirmar",
 			"always-on": "Sempre ativo",
 			"cookie-table": {
 				"name": "Cookie",
 				"purpose": "Finalidade",
 				"duration": "Duração",
 				"none": "Nenhum cookie desta categoria está em uso no momento."
-			}
+			},
+			"subtitle": "Privacidade e cookies",
+			"categories": "Categorias",
+			"save-error": "Não foi possível salvar suas preferências. Tente novamente."
 		},
 		"settings-link": "Preferências de cookies",
 		"categories": {
@@ -546,7 +549,11 @@
 			},
 			"analytics": {
 				"name": "Análise",
-				"description": "Ajudam a entender erros e uso do produto para melhorá-lo. Não usamos cookies de publicidade nem rastreamento entre sites."
+				"description": "Ajudam a entender erros e uso do produto para melhorá-lo."
+			},
+			"marketing": {
+				"name": "Marketing",
+				"description": "Ajudam a divulgar o Planici e a medir o resultado de campanhas."
 			}
 		},
 		"cookies": {
@@ -554,16 +561,44 @@
 				"purpose": "Mantém você autenticado na sua conta.",
 				"duration": "Até a sessão expirar"
 			},
+			"refresh": {
+				"purpose": "Renova sua sessão sem pedir a senha de novo.",
+				"duration": "Até você sair ou fechar o navegador; 30 dias se escolher continuar conectado"
+			},
+			"remember": {
+				"purpose": "Guarda se você escolheu continuar conectado.",
+				"duration": "Até você sair ou fechar o navegador; 30 dias se escolher continuar conectado"
+			},
+			"tenant": {
+				"purpose": "Guarda a organização em que você está trabalhando.",
+				"duration": "Até você sair ou fechar o navegador; 1 ano se escolher continuar conectado"
+			},
+			"register-draft": {
+				"purpose": "Guarda o e-mail e os dados de perfil enquanto você faz o cadastro (armazenamento da aba do navegador).",
+				"duration": "Até você concluir o cadastro ou fechar a aba"
+			},
 			"locale": {
 				"purpose": "Guarda o idioma escolhido.",
-				"duration": "1 ano"
+				"duration": "Até você fechar o navegador"
 			},
 			"consent": {
 				"purpose": "Registra sua escolha de cookies.",
 				"duration": "12 meses"
 			},
+			"google": {
+				"purpose": "Guarda que você fechou a janela de login do Google.",
+				"duration": "6 meses"
+			},
+			"cloudflare": {
+				"purpose": "Registra que você passou pela verificação de segurança do site, feita pela Cloudflare.",
+				"duration": "1 ano"
+			},
 			"theme": {
 				"purpose": "Guarda a preferência de tema claro ou escuro (armazenamento local do navegador).",
+				"duration": "Até você limpar os dados do site"
+			},
+			"sidebar": {
+				"purpose": "Guarda como a barra lateral se comporta (armazenamento local do navegador).",
 				"duration": "Até você limpar os dados do site"
 			}
 		}
