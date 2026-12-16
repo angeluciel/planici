@@ -8,6 +8,16 @@
 		"notifications": "Notificações",
 		"footer": "{year} PLANICI, Todos os Direitos Reservados",
 		"new-tab": "(abre em nova aba)",
+		"date-picker": {
+			"open": "Escolher data no calendário",
+			"previous-month": "Mês anterior",
+			"next-month": "Próximo mês",
+			"placeholder": {
+				"day": "dd",
+				"month": "mm",
+				"year": "aaaa"
+			}
+		},
 		"inputs": {
 			"email": {
 				"label": "Seu e-mail",
@@ -1186,6 +1196,7 @@
 			"end": "Fim",
 			"notes": "Observações",
 			"notesPlaceholder": "Opcional",
+			"timePlaceholder": "HH:mm",
 			"endNextDay": "(dia seguinte)",
 			"submit": "Agendar",
 			"saving": "Agendando…",

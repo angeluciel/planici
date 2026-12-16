@@ -8,6 +8,16 @@
 		"notifications": "Notifications",
 		"footer": "{year} PLANICI, All Rights Reserved",
 		"new-tab": "(opens in a new tab)",
+		"date-picker": {
+			"open": "Choose date from calendar",
+			"previous-month": "Previous month",
+			"next-month": "Next month",
+			"placeholder": {
+				"day": "dd",
+				"month": "mm",
+				"year": "yyyy"
+			}
+		},
 		"inputs": {
 			"email": {
 				"label": "Your e-mail",
@@ -1186,6 +1196,7 @@
 			"end": "End",
 			"notes": "Notes",
 			"notesPlaceholder": "Optional",
+			"timePlaceholder": "HH:mm",
 			"endNextDay": "(next day)",
 			"submit": "Book",
 			"saving": "Booking…",
