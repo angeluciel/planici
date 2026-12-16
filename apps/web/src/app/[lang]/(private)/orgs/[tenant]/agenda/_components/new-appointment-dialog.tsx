@@ -19,18 +19,19 @@ import {
 } from "react-hook-form";
 import { Button } from "@/components/ui/actions/button";
 import { useToast } from "@/components/ui/feedback/toast";
+import { DatePicker } from "@/components/ui/inputs/date-picker";
 import { Textarea } from "@/components/ui/inputs/textarea";
 import { Dialog } from "@/components/ui/overlays/dialog";
 import {
-	formatDateInput,
 	formatTimeInput,
+	formatTypedTime,
 	formInstants,
-	parseDateInput,
 	parseTimeInput,
 	suggestEnd,
 } from "@/lib/agenda/instants";
 import { useTimeFormat } from "@/lib/agenda/time-format";
 import { createAppointment } from "@/lib/api/appointments";
+import { type DateParts, dateOf, isEmptyDate, partsOf } from "@/lib/date-parts";
 import { ClientPicker } from "./client-picker";
 import type { Preview } from "./day-column";
 import { ServicePicker } from "./service-picker";
@@ -43,7 +44,7 @@ export type NewAppointmentStart = { date: string; startMinutes?: number };
 type Values = {
 	client: ClientSummary | null;
 	service: ServiceSummary | null;
-	date: string;
+	date: DateParts;
 	start: string;
 	end: string;
 	notes: string;
@@ -61,8 +62,9 @@ const resolver: Resolver<Values> = (values) => {
 	if (!values.client) errors.client = failure("appointmentClient.required");
 	if (!values.service) errors.service = failure("appointmentService.required");
 
-	const date = parseDateInput(values.date);
-	if (!values.date.trim()) errors.date = failure("appointmentDate.required");
+	const date = dateOf(values.date);
+	if (isEmptyDate(values.date))
+		errors.date = failure("appointmentDate.required");
 	else if (!date) errors.date = failure("appointmentStart.invalid");
 
 	const start = parseTimeInput(values.start);
@@ -103,6 +105,21 @@ const resolver: Resolver<Values> = (values) => {
 	return { values, errors: {} };
 };
 
+// Places the colon of Início and Fim as digits are typed or erased (4.2 step 4),
+// keeping the cursor after the same digit.
+function formatTimeField(input: HTMLInputElement) {
+	const text = formatTypedTime(input.value);
+	if (text === input.value) return;
+	const before = input.value.slice(0, input.selectionStart ?? undefined);
+	const digits = before.replace(/\D/g, "").length;
+	input.value = text;
+	let cursor = 0;
+	for (let left = digits; left > 0 && cursor < text.length; cursor++) {
+		if (text[cursor] !== ":") left--;
+	}
+	input.setSelectionRange(cursor, cursor);
+}
+
 // The new appointment dialog over /agenda (SPEC-0014 4.2).
 export function NewAppointmentDialog({
 	initial,
@@ -130,7 +147,7 @@ export function NewAppointmentDialog({
 		defaultValues: {
 			client: null,
 			service: null,
-			date: formatDateInput(initial.date),
+			date: partsOf(initial.date),
 			start:
 				initial.startMinutes === undefined
 					? ""
@@ -151,7 +168,7 @@ export function NewAppointmentDialog({
 	const [pickerResets, setPickerResets] = useState({ client: 0, service: 0 });
 	const endEdited = useRef(false);
 
-	const date = parseDateInput(values.date);
+	const date = dateOf(values.date);
 	const startMinutes = parseTimeInput(values.start);
 	const endMinutes = parseTimeInput(values.end);
 	const instants = useMemo(
@@ -211,7 +228,7 @@ export function NewAppointmentDialog({
 	}
 
 	const submit = form.handleSubmit(async (data) => {
-		const day = parseDateInput(data.date);
+		const day = dateOf(data.date);
 		const start = parseTimeInput(data.start);
 		const end = parseTimeInput(data.end);
 		const times =
@@ -255,6 +272,8 @@ export function NewAppointmentDialog({
 		}
 	});
 
+	const start = register("start");
+	const end = register("end");
 	const endNextDay =
 		startMinutes !== null && endMinutes !== null && endMinutes < startMinutes;
 
@@ -326,12 +345,24 @@ export function NewAppointmentDialog({
 						/>
 					)}
 				/>
-				<TextField
-					label={`${t("form.date")} *`}
-					inputMode="numeric"
-					autoComplete="off"
-					error={message("date")}
-					{...register("date")}
+				<Controller
+					control={control}
+					name="date"
+					render={({ field }) => (
+						<DatePicker
+							ref={field.ref}
+							label={`${t("form.date")} *`}
+							defaultValue={field.value}
+							error={message("date")}
+							disabled={sending}
+							onChange={(next) => {
+								// not field.onChange: it would validate again, and swap one
+								// message for another while the date is typed (SPEC-0023 §4 step 10)
+								setValue("date", next, { shouldDirty: true });
+								clearErrors("date");
+							}}
+						/>
+					)}
 				/>
 				<div className="grid grid-cols-2 gap-x-3">
 					<TextField
@@ -341,7 +372,12 @@ export function NewAppointmentDialog({
 						error={message("start")}
 						invalid={taken}
 						describedBy={taken ? conflictId : undefined}
-						{...register("start")}
+						placeholder={t("form.timePlaceholder")}
+						{...start}
+						onChange={(event) => {
+							formatTimeField(event.target);
+							return start.onChange(event);
+						}}
 					/>
 					<TextField
 						label={`${t("form.end")} *`}
@@ -351,11 +387,13 @@ export function NewAppointmentDialog({
 						error={message("end")}
 						invalid={taken}
 						describedBy={taken ? conflictId : undefined}
-						{...register("end", {
-							onChange: () => {
-								endEdited.current = true;
-							},
-						})}
+						placeholder={t("form.timePlaceholder")}
+						{...end}
+						onChange={(event) => {
+							endEdited.current = true;
+							formatTimeField(event.target);
+							return end.onChange(event);
+						}}
 					/>
 				</div>
 				{conflict.overlap && (
