@@ -2,13 +2,20 @@
 // -101, -111 to -121, -135, -152 to -163, -172, -173 and -176. The page runs with
 // the real appointments client, the real pickers over the existing client and
 // service lists, and the real pt-BR messages; the BFF is faked by agenda-harness
-// (whose header states the DOM contract: role names, "Data" typed as dd/mm/aaaa,
-// times as HH:mm).
+// (whose header states the DOM contract: role names, Data as a date picker typed
+// by parts (SPEC-0023), times as HH:mm). The describe at the end is SPEC-0023 D:
+// AC-0023-03, -14 to -20, -24 to -28, -37 and -39.
 //
 // Approximation (jsdom does not truncate): AC-0014-162 "Observações holds the
 // first 2000 characters" is checked as the textarea's maxLength of 2000, which a
 // browser enforces while typing, and by a 2000-character text being kept whole.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	ANA_PRADO,
@@ -18,11 +25,16 @@ import {
 	BIA,
 	backend,
 	blockNamed,
+	calendarButton,
 	callsTo,
 	choose,
+	chooseDay,
+	clearDate,
 	column,
 	createCalls,
 	DAVI,
+	dateParts,
+	dateText,
 	disabled,
 	field,
 	fillDialog,
@@ -31,6 +43,7 @@ import {
 	never,
 	newButton,
 	newDialog,
+	openCalendar,
 	openNewDialog,
 	openPicker,
 	openPickerWithOptions,
@@ -56,6 +69,8 @@ import {
 	settle,
 	stubFetch,
 	submitButton,
+	typeDate,
+	typeDigits,
 	typeInto,
 } from "./agenda-harness";
 
@@ -121,7 +136,7 @@ const FILLED = {
 const fieldValues = (dialog: HTMLElement) => ({
 	client: picker(dialog, "Cliente").value,
 	service: picker(dialog, "Serviço").value,
-	date: field(dialog, "Data").value,
+	date: dateText(dialog),
 	start: field(dialog, "Início").value,
 	end: field(dialog, "Fim").value,
 	notes: field(dialog, "Observações").value,
@@ -131,12 +146,65 @@ const toast = (text: string) => screen.findByText(text);
 const bodyOf = (n = 0) =>
 	createCalls()[n]?.body as Record<string, unknown> | undefined;
 
+describe("typing Início and Fim (4.2 step 4)", () => {
+	it.each([
+		["pt-BR", "Novo agendamento", /^Início\b/, /^Fim\b/],
+		["en-US", "New appointment", /^Start\b/, /^End\b/],
+	] as const)("AC-0014-180 in %s both show HH:mm while empty", async (locale, name, start, end) => {
+		const { b } = tenant();
+		serveAgenda(b);
+		renderAgenda({ locale, search: DAY });
+		press(await screen.findByRole("button", { name }));
+		const dialog = await screen.findByRole("dialog", { name });
+
+		for (const label of [start, end]) {
+			const input = within(dialog).getByLabelText(label) as HTMLInputElement;
+			expect(input.value).toBe("");
+			expect(input.placeholder).toBe("HH:mm");
+		}
+	});
+
+	it.each([
+		"Início",
+		"Fim",
+	])("AC-0014-181, -182 %s places the colon as digits are typed and erased", async (label) => {
+		const { b } = tenant();
+		const input = field(await openDialog(b), label);
+
+		const shown = ["1", "4", "0", "0", "5", "h"].map((key) => {
+			typeInto(input, input.value + key);
+			return input.value;
+		});
+		expect(shown).toEqual(["1", "14", "1:40", "14:00", "14:00", "14:00"]);
+
+		typeInto(input, input.value.slice(0, -1));
+		expect(input.value).toBe("1:40");
+		typeInto(input, input.value.slice(0, -1));
+		expect(input.value).toBe("14");
+	});
+
+	it("AC-0014-181 a digit typed in the middle keeps the cursor after it", async () => {
+		const { b } = tenant();
+		const input = field(await openDialog(b), "Início");
+		typeInto(input, "130");
+		expect(input.value).toBe("1:30");
+
+		// 4 typed between 3 and 0: "1:340" becomes "13:40", cursor still after the 4
+		fireEvent.change(input, {
+			target: { value: "1:340", selectionStart: 4, selectionEnd: 4 },
+		});
+
+		expect(input.value).toBe("13:40");
+		expect(input.selectionStart).toBe(4);
+	});
+});
+
 describe("opening the dialog (4.2 step 1)", () => {
 	it("AC-0014-61 'Novo agendamento' opens the dialog with Data of the shown day, Início and Fim empty, and the address unchanged", async () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b);
 
-		expect(field(dialog, "Data").value).toBe("01/12/2026");
+		expect(dateText(dialog)).toBe("01/12/2026");
 		expect(field(dialog, "Início").value).toBe("");
 		expect(field(dialog, "Fim").value).toBe("");
 		expect(address().get("view")).toBe("day");
@@ -162,7 +230,7 @@ describe("opening the dialog (4.2 step 1)", () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b, "view=week&date=2026-12-10");
 
-		expect(field(dialog, "Data").value).toBe("06/12/2026");
+		expect(dateText(dialog)).toBe("06/12/2026");
 	});
 
 	it("AC-0014-176 in the week view of the week that holds today (a Tuesday), Data is today", async () => {
@@ -170,7 +238,7 @@ describe("opening the dialog (4.2 step 1)", () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b, WEEK);
 
-		expect(field(dialog, "Data").value).toBe("01/12/2026");
+		expect(dateText(dialog)).toBe("01/12/2026");
 	});
 
 	it("AC-0014-101 selecting the empty half-hour at 14:30 opens the dialog with Data 01/12/2026 and Início 14:30", async () => {
@@ -183,7 +251,7 @@ describe("opening the dialog (4.2 step 1)", () => {
 		);
 
 		const dialog = await newDialog();
-		expect(field(dialog, "Data").value).toBe("01/12/2026");
+		expect(dateText(dialog)).toBe("01/12/2026");
 		expect(field(dialog, "Início").value).toBe("14:30");
 		expect(address().get("date")).toBe("2026-12-01");
 	});
@@ -569,7 +637,7 @@ describe("validation before sending (4.2 step 10)", () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b);
 		await fillDialog(dialog, FILLED);
-		typeInto(field(dialog, "Data"), "");
+		clearDate(dialog);
 
 		press(submitButton(dialog));
 
@@ -594,7 +662,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		const dialog = await openDialog(b, WEEK);
 		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
 
-		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeDate(dialog, "01/12/2026");
 		typeInto(field(dialog, "Início"), "14:00");
 		typeInto(field(dialog, "Fim"), "15:00");
 
@@ -621,7 +689,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		const dialog = await openDialog(b, WEEK);
 		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
 
-		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeDate(dialog, "01/12/2026");
 		typeInto(field(dialog, "Início"), "14:00");
 		typeInto(field(dialog, "Fim"), "16:00");
 
@@ -636,7 +704,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		const { b } = tenant({ appointments: [retorno()] });
 		const dialog = await openDialog(b, WEEK);
 		await blockNamed("14:30 – 15:00, Consulta de retorno, Bia Lima");
-		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeDate(dialog, "01/12/2026");
 		typeInto(field(dialog, "Início"), "14:00");
 		typeInto(field(dialog, "Fim"), "15:00");
 		await within(dialog).findAllByText(
@@ -660,7 +728,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		});
 		const dialog = await openDialog(b, WEEK);
 
-		typeInto(field(dialog, "Data"), "20/12/2026");
+		typeDate(dialog, "20/12/2026");
 		typeInto(field(dialog, "Início"), "09:30");
 		typeInto(field(dialog, "Fim"), "10:30");
 
@@ -685,7 +753,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		});
 		const dialog = await openDialog(b, DAY);
 
-		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeDate(dialog, "01/12/2026");
 		typeInto(field(dialog, "Início"), "23:00");
 		typeInto(field(dialog, "Fim"), "01:00");
 
@@ -710,7 +778,7 @@ describe("the conflict check before sending (R18, 4.2 steps 7, 8)", () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b, DAY);
 
-		typeInto(field(dialog, "Data"), "01/12/2026");
+		typeDate(dialog, "01/12/2026");
 		typeInto(field(dialog, "Início"), "13:00");
 		typeInto(field(dialog, "Fim"), "14:00");
 
@@ -1206,5 +1274,299 @@ describe("SPEC-0020 the appointment dialog on the shared frame", () => {
 		await settle(500);
 		const preview = await screen.findByTestId("agenda-preview");
 		expect(plain(preview.textContent)).toContain("09:00 – 10:00");
+	});
+});
+
+// ------------------------------------------------------------------ SPEC-0023 D
+
+describe("SPEC-0023 the date picker in the dialog", () => {
+	// §10 preamble: today is 2026-12-16 (the file's default clock is 2026-11-27)
+	beforeEach(() => setClock("2026-12-16T12:00:00-03:00"));
+
+	const retorno = (over: Parameters<typeof appt>[0] = {}) =>
+		appt({
+			service: serviceRow("Consulta de retorno"),
+			client: BIA,
+			day: "2026-12-20",
+			from: "09:00",
+			to: "10:00",
+			...over,
+		});
+	const noPreview = () =>
+		expect(screen.queryByTestId("agenda-preview")).toBeNull();
+	const START_END = { start: "10:00", end: "11:00" };
+	const FULL = {
+		client: "Bia Lima",
+		service: "Sessão individual",
+		...START_END,
+	};
+
+	it("AC-0023-03 in en-US the date is typed month first: 12012026 reads 12/01/2026 and the preview is on 2026-12-01", async () => {
+		const { b } = tenant();
+		serveAgenda(b);
+		renderAgenda({ locale: "en-US", search: DAY });
+		press(await screen.findByRole("button", { name: "New appointment" }));
+		const dialog = await screen.findByRole("dialog", {
+			name: "New appointment",
+		});
+		clearDate(dialog);
+		expect(dateText(dialog)).toBe("mm/dd/yyyy");
+
+		typeDate(dialog, "12012026");
+		typeInto(within(dialog).getByLabelText(/^Start\b/), "13:00");
+		typeInto(within(dialog).getByLabelText(/^End\b/), "14:00");
+
+		expect(dateText(dialog)).toBe("12/01/2026");
+		const preview = await screen.findByTestId("agenda-preview");
+		expect(column("2026-12-01").contains(preview)).toBe(true);
+	});
+
+	it("AC-0023-14 a day chosen in the calendar shows the conflict of that day", async () => {
+		const { b } = tenant({ appointments: [retorno()] });
+		const dialog = await openDialog(b, WEEK);
+		typeInto(field(dialog, "Início"), "09:30");
+		typeInto(field(dialog, "Fim"), "10:30");
+
+		typeDate(dialog, "01122026");
+		await openCalendar(dialog);
+		chooseDay("domingo, 20 de dezembro de 2026");
+
+		expect(dateText(dialog)).toBe("20/12/2026");
+		expect(
+			await within(dialog).findAllByText(
+				"Horário ocupado: Consulta de retorno, 09:00 – 10:00.",
+			),
+		).not.toHaveLength(0);
+	});
+
+	it("AC-0023-15 with Data empty, Agendar shows 'Informe a data.' under Data and sends no request", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+
+		press(submitButton(dialog));
+
+		expect(await within(dialog).findByText("Informe a data.")).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0023-16 with only the day and the month, Agendar shows 'Data ou início inválido.' under Data and sends no request", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		typeDate(dialog, "0112");
+		expect(dateText(dialog)).toBe("01/12/aaaa");
+
+		press(submitButton(dialog));
+
+		expect(
+			await within(dialog).findByText("Data ou início inválido."),
+		).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0023-17 31/02/2026 becomes 28/02/2026 on leaving the field, and the preview is on 2026-02-28", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b, "view=week&date=2026-02-25");
+		await fillDialog(dialog, START_END);
+
+		typeDate(dialog, "31022026");
+
+		expect(dateText(dialog)).toBe("28/02/2026");
+		const preview = await screen.findByTestId("agenda-preview");
+		expect(column("2026-02-28").contains(preview)).toBe(true);
+	});
+
+	it("AC-0023-18 on a device in America/Manaus, 01/12/2026 chosen in the calendar from 10:00 to 11:00 is sent as 14:00Z", async () => {
+		setBrowserZone("America/Manaus");
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		await openCalendar(dialog);
+		chooseDay("terça-feira, 1 de dezembro de 2026");
+		expect(dateText(dialog)).toBe("01/12/2026");
+
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-12-01T14:00:00Z"),
+		);
+	});
+
+	it("AC-0023-19 a past date chosen in the calendar is created: the toast 'Agendamento criado' shows", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		await openCalendar(dialog);
+		chooseDay("terça-feira, 1 de dezembro de 2026");
+
+		press(submitButton(dialog));
+
+		expect(await toast("Agendamento criado")).toBeTruthy();
+	});
+
+	it("AC-0023-20 while the request runs, the parts of Data and its calendar button cannot be used", async () => {
+		const { b } = tenant({ onCreate: () => never() });
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+
+		press(submitButton(dialog));
+
+		await within(dialog).findByRole("button", { name: "Agendando…" });
+		expect(dateParts(dialog)).toHaveLength(3);
+		for (const part of dateParts(dialog)) expect(disabled(part)).toBe(true);
+		expect(disabled(calendarButton(dialog))).toBe(true);
+	});
+
+	it("AC-0023-24 choosing a date in the calendar removes 'Informe a data.'", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		press(submitButton(dialog));
+		await within(dialog).findByText("Informe a data.");
+
+		await openCalendar(dialog);
+		chooseDay("terça-feira, 1 de dezembro de 2026");
+
+		await waitFor(() =>
+			expect(within(dialog).queryByText("Informe a data.")).toBeNull(),
+		);
+	});
+
+	it("AC-0023-25 the first digit typed removes 'Informe a data.' and no other message shows under Data", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		press(submitButton(dialog));
+		await within(dialog).findByText("Informe a data.");
+
+		typeDate(dialog, "1", { leave: false });
+
+		await waitFor(() =>
+			expect(within(dialog).queryByText("Informe a data.")).toBeNull(),
+		);
+		expect(within(dialog).queryByText("Data ou início inválido.")).toBeNull();
+	});
+
+	it("AC-0023-26 typing the missing year removes 'Data ou início inválido.'", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		clearDate(dialog);
+		typeDate(dialog, "0112");
+		press(submitButton(dialog));
+		await within(dialog).findByText("Data ou início inválido.");
+
+		act(() => dateParts(dialog)[2]?.focus());
+		typeDigits("2026");
+
+		await waitFor(() =>
+			expect(within(dialog).queryByText("Data ou início inválido.")).toBeNull(),
+		);
+	});
+
+	it("AC-0023-27 with a three-digit year there is no preview and no conflict, and Agendar shows 'Data ou início inválido.' and sends nothing", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ day: "2026-12-01", from: "10:00", to: "11:00" }),
+			],
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { ...FULL, service: "Sessão individual" });
+		await within(dialog).findAllByText(/^Horário ocupado:/);
+		await screen.findByTestId("agenda-preview");
+
+		act(() => dateParts(dialog)[2]?.focus());
+		typeDigits("202");
+		expect(dateText(dialog)).toBe("01/12/202");
+
+		await waitFor(() => noPreview());
+		expect(within(dialog).queryByText(/^Horário ocupado:/)).toBeNull();
+		press(submitButton(dialog));
+		expect(
+			await within(dialog).findByText("Data ou início inválido."),
+		).toBeTruthy();
+		expect(createCalls()).toHaveLength(0);
+	});
+
+	it("AC-0023-28 erasing the day with Backspace shows 'dd' and removes the preview and the conflict message", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ day: "2026-12-01", from: "14:30", to: "15:00" }),
+			],
+		});
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { start: "14:00", end: "15:00" });
+		await within(dialog).findAllByText(/^Horário ocupado:/);
+		await screen.findByTestId("agenda-preview");
+
+		act(() => dateParts(dialog)[0]?.focus());
+		// a two-digit part takes two presses to empty
+		fireEvent.keyDown(document.activeElement as Element, { key: "Backspace" });
+		fireEvent.keyDown(document.activeElement as Element, { key: "Backspace" });
+
+		expect(dateText(dialog)).toBe("dd/12/2026");
+		await waitFor(() => noPreview());
+		expect(within(dialog).queryByText(/^Horário ocupado:/)).toBeNull();
+	});
+
+	it("AC-0023-37 Agendar with 31/02/2026 typed sends one request, for 2026-02-28", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		typeDate(dialog, "31022026", { leave: false });
+
+		// a browser moves focus to the button as it is pressed; press() does not
+		act(() => submitButton(dialog).focus());
+		press(submitButton(dialog));
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		await settle(100);
+		expect(createCalls()).toHaveLength(1);
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-02-28T13:00:00Z"),
+		);
+	});
+
+	it("AC-0023-37 Enter in Data with 31/02/2026 typed sends one request, for 2026-02-28", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, FULL);
+		typeDate(dialog, "31022026", { leave: false });
+
+		act(() => dateParts(dialog)[0]?.focus());
+		fireEvent.keyDown(document.activeElement as Element, { key: "Enter" });
+
+		await waitFor(() => expect(createCalls()).toHaveLength(1));
+		await settle(100);
+		expect(createCalls()).toHaveLength(1);
+		expect(Date.parse(String(bodyOf()?.startsAt))).toBe(
+			Date.parse("2026-02-28T13:00:00Z"),
+		);
+	});
+
+	it("AC-0023-39 with 31/02/2026 typed and the field not left, there is no preview and no conflict check", async () => {
+		const { b } = tenant({
+			appointments: [
+				retorno({ day: "2026-02-28", from: "10:00", to: "11:00" }),
+			],
+		});
+		const dialog = await openDialog(b, "view=week&date=2026-02-25");
+		await fillDialog(dialog, START_END);
+		await screen.findByTestId("agenda-preview");
+
+		typeDate(dialog, "31022026", { leave: false });
+
+		expect(dateText(dialog)).toBe("31/02/2026");
+		await waitFor(() => noPreview());
+		await settle(100);
+		expect(within(dialog).queryByText(/^Horário ocupado:/)).toBeNull();
 	});
 });
