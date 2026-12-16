@@ -3,6 +3,7 @@
 import type { AppointmentResponse } from "@planici/schemas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -53,7 +54,10 @@ export function AgendaPage() {
 	const period = useAgendaPeriod(narrow ? "week" : view, date);
 	const dates = useMemo(() => viewDates(view, date), [view, date]);
 
-	const [dialog, setDialog] = useState<NewAppointmentStart | null>(null);
+	const [dialog, setDialog] = useState<
+		(NewAppointmentStart & { opening: number }) | null
+	>(null);
+	const openings = useRef(0);
 	const [preview, setPreview] = useState<Preview | null>(null);
 	const anchorRef = useRef<Element | null>(null);
 
@@ -145,8 +149,13 @@ export function AgendaPage() {
 		return dates.includes(today) ? today : (dates[0] ?? date);
 	}, [view, date, dates, today]);
 
-	const openDialog = (start?: NewAppointmentStart) =>
-		setDialog(start ?? { date: dialogDate() });
+	const openDialog = (start?: NewAppointmentStart) => {
+		openings.current += 1;
+		setDialog({
+			...(start ?? { date: dialogDate() }),
+			opening: openings.current,
+		});
+	};
 
 	function onCreated(appointment: AppointmentResponse) {
 		setDialog(null);
@@ -225,14 +234,19 @@ export function AgendaPage() {
 					<PlusIcon aria-hidden="true" className="size-6" />
 				</button>
 			)}
-			{dialog && (
-				<NewAppointmentDialog
-					initial={dialog}
-					onClose={() => setDialog(null)}
-					onCreated={onCreated}
-					onPreview={setPreview}
-				/>
-			)}
+			{/* keeps a closed dialog on the page until its exit ends; each opening
+			    is a new form, also while the last one leaves */}
+			<AnimatePresence>
+				{dialog && (
+					<NewAppointmentDialog
+						key={dialog.opening}
+						initial={dialog}
+						onClose={() => setDialog(null)}
+						onCreated={onCreated}
+						onPreview={setPreview}
+					/>
+				)}
+			</AnimatePresence>
 			{appointmentId && (
 				<AppointmentPopover
 					id={appointmentId}

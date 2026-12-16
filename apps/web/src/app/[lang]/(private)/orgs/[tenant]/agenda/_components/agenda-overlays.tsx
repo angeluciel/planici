@@ -1,70 +1,14 @@
 "use client";
 
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { XIcon } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
-// The agenda's two overlays. They are the shared Dialog and Popover with one change:
-// they are not modal, so the agenda stays in the accessibility tree behind them (its
-// blocks, its heading, the preview of the new appointment, 4.2 step 7), where the
-// shared ones mark the whole page inert.
+// The shared Popover with one change: it is not modal, so the agenda stays in the
+// accessibility tree behind it, where the shared one marks the whole page inert.
 
 const CLOSE_BUTTON =
 	"flex shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-subtle hover:bg-surface-overlay-hovered focus-visible:outline-2 focus-visible:outline-border-focused";
-
-// The new appointment dialog's frame. Only Voltar, Fechar and Escape close it, never a
-// press on the agenda behind (4.2 step 15).
-export function AgendaDialog({
-	onClose,
-	dismissible,
-	title,
-	closeLabel,
-	children,
-	footer,
-}: Readonly<{
-	onClose: () => void;
-	// false while a request runs
-	dismissible: boolean;
-	title: ReactNode;
-	closeLabel: string;
-	children: ReactNode;
-	footer: ReactNode;
-}>) {
-	return (
-		<BaseDialog.Root
-			open
-			modal={false}
-			disablePointerDismissal
-			onOpenChange={(next) => {
-				if (!next && dismissible) onClose();
-			}}
-		>
-			<BaseDialog.Portal>
-				<BaseDialog.Backdrop className="fixed inset-0 z-50 bg-blanket" />
-				<BaseDialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg bg-surface-overlay p-6 text-text-primary shadow-overlay focus:outline-none">
-					<div className="flex items-start justify-between gap-4">
-						<BaseDialog.Title className="font-heading-xs text-text-bold">
-							{title}
-						</BaseDialog.Title>
-						{dismissible && (
-							<button
-								type="button"
-								aria-label={closeLabel}
-								onClick={onClose}
-								className={`${CLOSE_BUTTON} size-8`}
-							>
-								<XIcon aria-hidden="true" className="size-5" />
-							</button>
-						)}
-					</div>
-					{children}
-					<div className="flex flex-wrap justify-end gap-2">{footer}</div>
-				</BaseDialog.Popup>
-			</BaseDialog.Portal>
-		</BaseDialog.Root>
-	);
-}
 
 // The details popover's frame: next to its block, closed by Fechar, Escape or a
 // press outside it (4.3 step 4).
