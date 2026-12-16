@@ -454,3 +454,64 @@ describe("Way back", () => {
 		expect(screen.queryAllByRole("navigation")).toHaveLength(0);
 	});
 });
+
+// SPEC-0020: the service delete dialog on the shared frame (SPEC-0005 §4.4).
+describe("SPEC-0020 the service delete dialog", () => {
+	const dialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	it("AC-0020-10 uses the shared frame at its width", async () => {
+		await openView({ current: service() });
+
+		const { dialog } = await openDeleteDialog();
+
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		expect(
+			within(dialog).getByRole("button", { name: "Fechar Esc" }),
+		).toBeTruthy();
+	});
+
+	it("AC-0020-29 Escape closes it", async () => {
+		await openView({ current: service() });
+		await openDeleteDialog();
+
+		fireEvent.keyDown(document.activeElement ?? document.body, {
+			key: "Escape",
+			code: "Escape",
+		});
+
+		await dialogGone();
+	});
+
+	it("AC-0020-30 a backdrop press closes it", async () => {
+		await openView({ current: service() });
+		await openDeleteDialog();
+		const backdrop = document.querySelector<HTMLElement>(".bg-blanket");
+		if (!backdrop) throw new Error("no backdrop in the page");
+
+		press(backdrop);
+
+		await dialogGone();
+	});
+
+	it("AC-0020-43 404 service.not-found closes the dialog and reloads the page", async () => {
+		await openView({ current: service({ name: "Sessão individual" }) });
+		on("POST", `${servicePath()}/delete`, {
+			status: 404,
+			body: { error: "service.not-found" },
+		});
+		const { typed, confirm } = await openDeleteDialog();
+		fireEvent.change(typed, { target: { value: "Sessão individual" } });
+		const before = callsTo("GET", servicePath()).length;
+
+		press(confirm());
+
+		await dialogGone();
+		await waitFor(() =>
+			expect(callsTo("GET", servicePath()).length).toBeGreaterThan(before),
+		);
+		expect(await screen.findByText(ts("delete.error"))).toBeTruthy();
+	});
+});

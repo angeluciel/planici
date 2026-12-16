@@ -69,9 +69,11 @@ vi.mock("@/i18n/navigation", async () =>
 vi.mock("next/navigation", async () =>
 	(await import("./services-harness")).nextNavigationMock(),
 );
-vi.mock("motion/react", async () =>
-	(await import("./swipe-row-stub")).motionStub(),
-);
+vi.mock("motion/react", async (importOriginal) => ({
+	// the dialog needs the rest of it; with the stubbed elements it has no exit
+	...(await importOriginal<typeof import("motion/react")>()),
+	...(await import("./swipe-row-stub")).motionStub(),
+}));
 
 let scrollTo: ReturnType<typeof spyScrollTo>;
 

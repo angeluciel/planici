@@ -821,6 +821,13 @@ describe("Actions", () => {
 
 		await screen.findByText(tc("inactivate.error"));
 		expect(post(idOf(b, "Ana Souza"), "inactivate")).toHaveLength(1);
+		// the confirmation stays open over the list (SPEC-0020 R11)
+		press(
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: tCommon("cancel"),
+			}),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(listing()).toContain("Ana Souza");
 	});
 
@@ -874,7 +881,7 @@ describe("Actions", () => {
 		await waitFor(() => expect(screen.queryByText("Ana Souza")).toBeNull());
 		expect(post(id, "delete")).toHaveLength(1);
 		expect(post(id, "delete")[0]?.body).toEqual({ confirmName: "Ana Souza" });
-		expect(screen.queryByRole("dialog")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(navigatedTo()).toEqual([]);
 		expect(listing()).toContain("Carla Dias");
 	});
@@ -1135,5 +1142,103 @@ describe("States", () => {
 		expect(dataRows()).toHaveLength(50);
 		expect(selected()).toEqual(["Ana Souza"]);
 		expect(card("Ana Souza")).toBeTruthy();
+	});
+});
+
+// SPEC-0020: focus and the next opening of the delete dialog, from a row's menu.
+describe("SPEC-0020 the dialogs opened from a row's menu", () => {
+	/** A main region around the list, which has the page's heading. */
+	async function openOnAPage(b: Backend) {
+		serveBackend(b);
+		serveClientTemplates([
+			summary({ id: ANAMNESE, name: "Anamnese" }),
+			summary({ id: CLIENTE, name: "Cliente" }),
+		]);
+		renderClients(
+			<main>
+				<ClientsList />
+			</main>,
+		);
+		await screen.findByText("Ana Souza");
+	}
+
+	/** A mouse press: focuses what it lands on, as a browser does. */
+	function mousePress(target: HTMLElement) {
+		fireEvent.pointerDown(target, { pointerType: "mouse", button: 0 });
+		fireEvent.mouseDown(target, { button: 0 });
+		target.focus();
+		fireEvent.click(target, { detail: 1, button: 0 });
+	}
+
+	const menuButtonOf = (name: string) =>
+		within(rowOf(name)).getByRole("button", { name: tc("actions.menu") });
+
+	async function openFromMenu(name: string, action: string) {
+		mousePress(menuButtonOf(name));
+		const menu = await screen.findByRole("menu");
+		mousePress(await within(menu).findByRole("menuitem", { name: action }));
+		return screen.findByRole("dialog");
+	}
+
+	const dialogGone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	it("AC-0020-34 cancelling a dialog opened from the row menu focuses the menu button", async () => {
+		await openOnAPage(studio());
+		const dialog = await openFromMenu("Ana Souza", tc("actions.delete"));
+
+		press(within(dialog).getByRole("button", { name: tCommon("cancel") }));
+
+		await dialogGone();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(menuButtonOf("Ana Souza")),
+		);
+	});
+
+	it("AC-0020-17 after a delete, focus is on the page heading once the row has left", async () => {
+		const b = studio();
+		await openOnAPage(b);
+		const dialog = await openFromMenu("Ana Souza", tc("actions.delete"));
+		fireEvent.change(within(dialog).getByLabelText(tc("delete.confirmLabel")), {
+			target: { value: "Ana Souza" },
+		});
+
+		press(within(dialog).getByRole("button", { name: tc("delete.action") }));
+
+		await waitFor(() => expect(screen.queryByText("Ana Souza")).toBeNull());
+		await dialogGone();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("heading", { level: 1, name: "Clientes" }),
+			),
+		);
+	});
+
+	it("AC-0020-40 opened for another client, it acts on that client and the field is empty", async () => {
+		const b = studio();
+		const [anaId, brunoId] = [idOf(b, "Ana Souza"), idOf(b, "Bruno Lima")];
+		await openOnAPage(b);
+		const first = await openFromMenu("Ana Souza", tc("actions.delete"));
+		fireEvent.change(within(first).getByLabelText(tc("delete.confirmLabel")), {
+			target: { value: "An" },
+		});
+		press(within(first).getByRole("button", { name: tCommon("cancel") }));
+
+		// opened again at once, while the first one may still be leaving
+		const second = await openFromMenu("Bruno Lima", tc("actions.delete"));
+
+		expect(
+			within(second).getByText(tc("delete.confirm", { name: "Bruno Lima" })),
+		).toBeTruthy();
+		const typed = within(second).getByLabelText(
+			tc("delete.confirmLabel"),
+		) as HTMLInputElement;
+		expect(typed.value).toBe("");
+		fireEvent.change(typed, { target: { value: "Bruno Lima" } });
+		press(within(second).getByRole("button", { name: tc("delete.action") }));
+		await waitFor(() => expect(post(brunoId, "delete")).toHaveLength(1));
+		expect(post(anaId, "delete")).toHaveLength(0);
 	});
 });

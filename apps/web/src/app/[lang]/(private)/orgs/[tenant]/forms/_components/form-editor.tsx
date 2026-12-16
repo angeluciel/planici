@@ -11,6 +11,7 @@ import {
 	UpdateFormRequestSchema,
 } from "@planici/schemas";
 import { BriefcaseBusiness, type LucideIcon, UserRound } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -707,48 +708,55 @@ function EditorBody({
 
 			<LeaveDialog guard={guard} discardKey="forms.editor.discard" />
 
-			{current && dialog?.kind === "publish" && (
-				<PublishDialog
-					nextVersion={dialog.preview.nextVersion}
-					onCancel={() => setDialog(null)}
-					onPublish={() => publish(dialog.body)}
-				/>
-			)}
-			{current && dialog?.kind === "apply" && (
-				<ApplyDialog
-					preview={dialog.preview}
-					templateName={current.name}
-					onCancel={() => setDialog(null)}
-					onApply={(migration) => publish(dialog.body, migration)}
-				/>
-			)}
-			{current && dialog?.kind === "archive" && (
-				<ArchiveDialog
-					onCancel={() => setDialog(null)}
-					onArchive={async () => {
-						const result = await archiveForm(current.id);
-						if (!result.ok) return result.error;
-						setCurrent(result.form);
-						toast.show(t("toast.archived"));
-						setDialog(null);
-						return null;
-					}}
-				/>
-			)}
-			{current && dialog?.kind === "delete" && (
-				<DeleteDialog
-					subject={current}
-					onCancel={() => setDialog(null)}
-					onDeleted={() => {
-						setDialog(null);
-						guard.navigate((mode) => router[mode](`${base}/forms`));
-					}}
-					onArchived={(archivedForm) => {
-						setCurrent(archivedForm);
-						setDialog(null);
-					}}
-				/>
-			)}
+			{/* keeps a closed dialog on the page until its exit ends */}
+			<AnimatePresence>
+				{current && dialog?.kind === "publish" && (
+					<PublishDialog
+						key="publish"
+						nextVersion={dialog.preview.nextVersion}
+						onCancel={() => setDialog(null)}
+						onPublish={() => publish(dialog.body)}
+					/>
+				)}
+				{current && dialog?.kind === "apply" && (
+					<ApplyDialog
+						key="apply"
+						preview={dialog.preview}
+						templateName={current.name}
+						onCancel={() => setDialog(null)}
+						onApply={(migration) => publish(dialog.body, migration)}
+					/>
+				)}
+				{current && dialog?.kind === "archive" && (
+					<ArchiveDialog
+						key="archive"
+						onCancel={() => setDialog(null)}
+						onArchive={async () => {
+							const result = await archiveForm(current.id);
+							if (!result.ok) return result.error;
+							setCurrent(result.form);
+							toast.show(t("toast.archived"));
+							setDialog(null);
+							return null;
+						}}
+					/>
+				)}
+				{current && dialog?.kind === "delete" && (
+					<DeleteDialog
+						key="delete"
+						subject={current}
+						onCancel={() => setDialog(null)}
+						onDeleted={() => {
+							setDialog(null);
+							guard.navigate((mode) => router[mode](`${base}/forms`));
+						}}
+						onArchived={(archivedForm) => {
+							setCurrent(archivedForm);
+							setDialog(null);
+						}}
+					/>
+				)}
+			</AnimatePresence>
 		</form>
 	);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/feedback/toast";
@@ -142,13 +143,19 @@ export function useServiceActions(
 		}
 	}
 
-	const dialog = deleting && (
-		<ServiceDeleteDialog
-			name={deleting.name}
-			busy={busy?.action === "delete"}
-			onConfirm={(typed) => void confirmDelete(typed)}
-			onClose={() => setDeleting(null)}
-		/>
+	// AnimatePresence keeps a closed dialog on the page until its exit ends
+	const dialog = (
+		<AnimatePresence>
+			{deleting && (
+				<ServiceDeleteDialog
+					key={deleting.id}
+					name={deleting.name}
+					busy={busy?.action === "delete"}
+					onConfirm={(typed) => void confirmDelete(typed)}
+					onClose={() => setDeleting(null)}
+				/>
+			)}
+		</AnimatePresence>
 	);
 
 	return { busy, archive, reactivate, requestDelete, dialog };

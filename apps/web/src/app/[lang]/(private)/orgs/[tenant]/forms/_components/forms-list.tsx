@@ -3,6 +3,7 @@
 import type { FormTemplateSummary, FormType } from "@planici/schemas";
 import { FORM_TYPES } from "@planici/schemas";
 import { EllipsisVerticalIcon } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -148,33 +149,38 @@ export function FormsList() {
 					))
 				))}
 
-			{dialog?.kind === "archive" && (
-				<ArchiveDialog
-					onCancel={() => setDialog(null)}
-					onArchive={async () => {
-						const result = await archiveForm(dialog.form.id);
-						if (!result.ok) return result.error;
-						toast.show(t("toast.archived"));
-						setDialog(null);
-						void load(true);
-						return null;
-					}}
-				/>
-			)}
-			{dialog?.kind === "delete" && (
-				<DeleteDialog
-					subject={dialog.form}
-					onCancel={() => setDialog(null)}
-					onDeleted={() => {
-						setDialog(null);
-						void load(true);
-					}}
-					onArchived={() => {
-						setDialog(null);
-						void load(true);
-					}}
-				/>
-			)}
+			{/* keeps a closed dialog on the page until its exit ends */}
+			<AnimatePresence>
+				{dialog?.kind === "archive" && (
+					<ArchiveDialog
+						key={`archive:${dialog.form.id}`}
+						onCancel={() => setDialog(null)}
+						onArchive={async () => {
+							const result = await archiveForm(dialog.form.id);
+							if (!result.ok) return result.error;
+							toast.show(t("toast.archived"));
+							setDialog(null);
+							void load(true);
+							return null;
+						}}
+					/>
+				)}
+				{dialog?.kind === "delete" && (
+					<DeleteDialog
+						key={`delete:${dialog.form.id}`}
+						subject={dialog.form}
+						onCancel={() => setDialog(null)}
+						onDeleted={() => {
+							setDialog(null);
+							void load(true);
+						}}
+						onArchived={() => {
+							setDialog(null);
+							void load(true);
+						}}
+					/>
+				)}
+			</AnimatePresence>
 		</div>
 	);
 }
