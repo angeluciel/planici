@@ -65,10 +65,28 @@
 //                         ("Agendando…" while sending), "Voltar", "Fechar"; Cliente and
 //                         Serviço are role combobox named "Cliente"/"Serviço" (+ " *"),
 //                         their options role option (text: name, then e-mail / duration and
-//                         price); Data, Início, Fim and Observações are text inputs
-//                         labelled so (+ " *"), Data typed as dd/mm/aaaa, times as HH:mm
-//                         (24-hour in pt-BR); inline errors are plain text; a field with an
-//                         error has aria-invalid="true"; Observações has maxLength 2000
+//                         price); Início, Fim and Observações are text inputs labelled so
+//                         (+ " *"), times typed as HH:mm (24-hour in pt-BR); inline errors are
+//                         plain text; a field with an error has aria-invalid="true";
+//                         Observações has maxLength 2000
+//   Data (SPEC-0023)      a date picker, not a text input. Its label is "Data *" ("Date *" in
+//                         en-US). It is a role group of three role spinbutton parts (day,
+//                         month, year; month first in en-US), named "dia, Data *", "mês, ..."
+//                         and "ano, ...", with aria-hidden slashes between them. A part's text
+//                         is its value or its placeholder, so the group's text content is the
+//                         whole date shown ("01/12/2026", "dd/mm/aaaa", "dd/02/2026"). Parts
+//                         take digits through the native `beforeinput` event, not `change`:
+//                         typeDate() focuses the first part and sends one insertText per digit.
+//                         The 31/02 to 28/02 correction runs when focus leaves the field:
+//                         leaveDate(). The Data field has aria-invalid="true" on each part
+//                         when it has an error, and its message in role alert. Beside the
+//                         parts, a button named "Escolher data no calendário" opens a calendar
+//                         (a popover outside the dialog's DOM): a role grid whose days are role
+//                         button inside role gridcell, named "quarta-feira, 16 de dezembro de
+//                         2026", with "Hoje, " before today and " selecionado" after the chosen
+//                         day; "Mês anterior" and "Próximo mês" buttons. Inputs of the dialog
+//                         other than Data are found with field(); Data with dateText(),
+//                         typeDate(), clearDate(), leaveDate() and chooseDay().
 //   popover               role dialog named after the service ("Sessão individual"), with a
 //                         "Fechar" button; outside press goes to the backdrop
 //                         (role presentation) or the body
@@ -84,6 +102,7 @@ import {
 } from "@planici/schemas";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
+	act,
 	cleanup,
 	fireEvent,
 	type RenderResult,
@@ -780,7 +799,7 @@ export const newDialog = () =>
 
 const labelPattern = (label: string) => new RegExp(`^${label}\\b`);
 
-/** A dialog input by its label ("Data", "Início", "Fim", "Observações"). */
+/** A dialog input by its label ("Início", "Fim", "Observações"). Data is not one: see dateText() and typeDate(). */
 export const field = (dialog: HTMLElement, label: string) =>
 	within(dialog).getByLabelText(labelPattern(label)) as HTMLInputElement;
 
@@ -801,6 +820,98 @@ export function picker(
 
 export function typeInto(el: Element, value: string) {
 	fireEvent.change(el, { target: { value } });
+}
+
+// ---------------------------------------------------------------- Data (SPEC-0023)
+// The date picker's parts listen to native `beforeinput`, not `change` (verified
+// with react-aria-components in jsdom): each digit is an insertText on the focused
+// part, and focus moves on by itself when no further digit fits.
+
+/** The three parts of Data, in the order the page's language shows them. */
+export const dateParts = (dialog: HTMLElement) =>
+	within(dialog).getAllByRole("spinbutton");
+
+/** The text of Data as shown: "01/12/2026", "dd/mm/aaaa", "dd/02/2026". Marks that only direct the text are dropped. */
+export function dateText(dialog: HTMLElement): string {
+	const group = dateParts(dialog)[0]?.closest('[role="group"]');
+	if (!group) throw new Error("Data has no parts");
+	return (group.textContent ?? "").replace(/[\u200e\u200f\u2066-\u2069]/g, "");
+}
+
+/** Sends the digits of `text` to the part that has focus; anything else in `text` (slashes) is skipped. */
+export function typeDigits(text: string) {
+	for (const data of text.replace(/\D/g, "")) {
+		const target = document.activeElement as HTMLElement;
+		act(() => {
+			target.dispatchEvent(
+				new InputEvent("beforeinput", {
+					data,
+					inputType: "insertText",
+					bubbles: true,
+					cancelable: true,
+				}),
+			);
+		});
+	}
+}
+
+/**
+ * Moves focus out of Data, to Observações, so the correction of a date that does
+ * not exist (R3) runs.
+ */
+export function leaveDate(dialog: HTMLElement) {
+	const notes = dialog.querySelector("textarea");
+	if (!notes) throw new Error("the dialog has no Observações");
+	act(() => notes.focus());
+}
+
+/** Erases every part of Data with Backspace (a two-digit part takes two presses, a year four), staying in the field. */
+function eraseDate(dialog: HTMLElement) {
+	for (const part of dateParts(dialog)) {
+		act(() => part.focus());
+		for (let press = 0; press < 4; press += 1) {
+			fireEvent.keyDown(document.activeElement ?? part, { key: "Backspace" });
+		}
+	}
+}
+
+/**
+ * Types a date into Data as a person does: erase it (a part that is full limits
+ * what the next digits may be), focus the first part, then the digits of `text`
+ * ("01/12/2026"; in en-US the order shown, "12/01/2026"). It then leaves the
+ * field, unless `leave` is false.
+ */
+export function typeDate(
+	dialog: HTMLElement,
+	text: string,
+	{ leave = true }: { leave?: boolean } = {},
+) {
+	eraseDate(dialog);
+	act(() => dateParts(dialog)[0]?.focus());
+	typeDigits(text);
+	if (leave) leaveDate(dialog);
+}
+
+/** Erases Data, then leaves it. */
+export function clearDate(dialog: HTMLElement) {
+	eraseDate(dialog);
+	leaveDate(dialog);
+}
+
+/** The button that opens the calendar of Data. */
+export const calendarButton = (dialog: HTMLElement) =>
+	within(dialog).getByRole("button", { name: "Escolher data no calendário" });
+
+/** Opens the calendar with its button and returns it (it opens outside the dialog's DOM). */
+export async function openCalendar(dialog: HTMLElement) {
+	fireEvent.click(calendarButton(dialog));
+	return screen.findByRole("grid");
+}
+
+/** Chooses a day of the open calendar by its whole name ("domingo, 20 de dezembro de 2026"). */
+export function chooseDay(name: string | RegExp) {
+	const day = within(screen.getByRole("grid")).getByRole("button", { name });
+	fireEvent.click(day);
 }
 
 /** Opens a picker the way a person does: focus, press, and ArrowDown if it did not open. */
@@ -860,7 +971,7 @@ export type DialogValues = {
 export async function fillDialog(dialog: HTMLElement, values: DialogValues) {
 	if (values.client) await choose(dialog, "Cliente", values.client);
 	if (values.service) await choose(dialog, "Serviço", values.service);
-	if (values.date !== undefined) typeInto(field(dialog, "Data"), values.date);
+	if (values.date !== undefined) typeDate(dialog, values.date);
 	if (values.start !== undefined)
 		typeInto(field(dialog, "Início"), values.start);
 	if (values.end !== undefined) typeInto(field(dialog, "Fim"), values.end);

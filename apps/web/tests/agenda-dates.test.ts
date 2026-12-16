@@ -24,8 +24,7 @@
 //     formatClock(instant: Date | string, hour12: boolean): string          "14:30" / "2:30 PM"
 //     formatTimeRange(startsAt: Date | string, endsAt: Date | string, hour12: boolean): string   "10:00 – 11:00"
 //   apps/web/src/lib/agenda/instants.ts
-//     formatDateInput(date: string): string                 "2026-12-01" -> "01/12/2026"
-//     parseDateInput(text: string): string | null           "01/12/2026" -> "2026-12-01"; null if not a real date
+//       (formatDateInput and parseDateInput moved to lib/date-parts.ts: date-parts.test.ts, SPEC-0023)
 //     parseTimeInput(text: string): number | null           "10:00" -> 600; null if not a time
 //     suggestEnd(startMinutes: number, durationMinutes: number): { minutes: number; endsNextDay: boolean }
 //     formInstants(input: { date: string; start: number; end: number }):
@@ -35,9 +34,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHeading, popoverDate, weekHeading } from "@/lib/agenda/headings";
 import {
-	formatDateInput,
+	formatTypedTime,
 	formInstants,
-	parseDateInput,
 	parseTimeInput,
 	suggestEnd,
 } from "@/lib/agenda/instants";
@@ -281,12 +279,20 @@ describe("midnight and the device's zone", () => {
 });
 
 describe("the dialog's date, times and end", () => {
-	it("the date is typed as dd/mm/aaaa", () => {
-		expect(formatDateInput("2026-12-01")).toBe("01/12/2026");
-		expect(parseDateInput("01/12/2026")).toBe("2026-12-01");
-		expect(parseDateInput("30/02/2026")).toBeNull();
-		expect(parseDateInput("")).toBeNull();
-		expect(parseDateInput("2026-12-01")).toBeNull();
+	it.each([
+		["", ""],
+		["1", "1"],
+		["14", "14"],
+		["140", "1:40"],
+		["1:400", "14:00"],
+		["14:005", "14:00"],
+		["14:", "14"],
+		["14:0", "1:40"],
+		["1:4", "14"],
+		["14h00", "14:00"],
+		["abc", ""],
+	])("AC-0014-181, -182 %j in Início or Fim reads %j", (typed, shown) => {
+		expect(formatTypedTime(typed)).toBe(shown);
 	});
 
 	it("a time is typed as hours and minutes", () => {
