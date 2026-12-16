@@ -80,7 +80,8 @@ export interface AppointmentRepository {
 
   /**
    * Inserts the row. Throws `AppointmentConflictError` on an
-   * `ex_appointments_no_overlap` violation (R6).
+   * `ex_appointments_no_overlap` violation (R6). Inserts of one tenant wait
+   * for each other, so simultaneous ones never deadlock.
    */
   insert(tx: TenantTransaction, appointment: NewAppointment): Promise<void>;
 

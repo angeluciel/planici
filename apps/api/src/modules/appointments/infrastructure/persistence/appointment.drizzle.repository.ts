@@ -146,6 +146,16 @@ export class DrizzleAppointmentRepository implements AppointmentRepository {
     tx: TenantTransaction,
     appointment: NewAppointment,
   ): Promise<void> {
+    // One insert at a time per tenant, until the transaction ends. Two
+    // overlapping inserts at the same instant would each wait for the other in
+    // the exclusion constraint, and Postgres would abort one with a deadlock
+    // (40P01) instead of the overlap violation.
+    await guardQuery(() =>
+      tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('appointments'), hashtext(${appointment.tenantId}))`,
+      ),
+    );
+
     try {
       await tx.insert(appointments).values(appointment);
     } catch (error) {
