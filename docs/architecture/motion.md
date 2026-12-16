@@ -55,4 +55,3 @@ Not bugs. Align each one when its component is next changed.
 | Button | `transition-all`; press and hover spring with no reduced version | named properties; no scaling under reduced motion |
 | Swipe row | spring with no reduced version | no transition under reduced motion |
 | Sheet | no transition | 200 ms, sliding from the bottom edge |
-| Dialogs | no transition | SPEC-0020 |

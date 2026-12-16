@@ -3,7 +3,7 @@ id: SPEC-0004
 title: Cadastro de clientes
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.12
+version: 1.13
 owner: Joao Izidoro
 satisfies: [RF-07, RF-08, RF-09, RN-02, RN-04, RN-05, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003]
@@ -149,7 +149,8 @@ reactivating there asks nothing, and inactivating has no "Desfazer")_
 2. On an inactive client, **"Reativar"** makes it active again without confirmation, with the toast "Cliente
    reativado".
 3. While the request runs, the button is disabled with a spinner. If it fails, a toast says "Não foi possível
-   inativar o cliente." (or "reativar") and the client keeps its status.
+   inativar o cliente." (or "reativar") and the client keeps its status. _(amended by SPEC-0020 R11: after a failed
+   "Inativar" its dialog stays open, to try again or cancel; the 409 of step 4 closes it)_
 4. If the client's status was already changed elsewhere (409 `client.status-unchanged`), the page reloads the
    client and the toast says "O status deste cliente já foi alterado."
 
@@ -1409,3 +1410,4 @@ None. The cursor, search normalisation and SQL function use what the code alread
 | 1.10 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the consent checkbox comes after the last field (§4.3; AC-0004-29 superseded by AC-0017-30), and a client with history shows "Excluir" disabled (R7, §4.5 steps 1 and 4, §8, AC-0004-33, AC-0004-71). Amended by SPEC-0016 (approved the same day): §4.1 step 7, for services on wide screens |
 | 1.11 | 2026-12-12 | Amended by SPEC-0018 (approved by Joao Izidoro, 2026-12-12), for clients on wide screens: §4.1 step 7 (selecting a row), §4.4 and §4.5 (actions from the row and card menus), §7 "ClientSummary", §8. AC-0004-18 superseded by AC-0018-34 |
 | 1.12 | 2026-12-14 | AC-0004-15, AC-0004-33, AC-0004-71 verified with SPEC-0014, 2026-12-14 (as AC-0014-40, -123, -124, with appointments created through SPEC-0014) |
+| 1.13 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.4 step 3, a failed "Inativar" keeps its dialog open |
