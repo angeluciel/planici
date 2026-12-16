@@ -1,9 +1,9 @@
 ---
 id: SPEC-0022
 title: Preferências de cookies
-status: Approved # Draft | Review | Approved | Implemented | Superseded
+status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.6
 owner: Joao Izidoro
 satisfies: [] # Owner request, 2026-12-15 (SPEC-0020 §9 Q1); supports RNF-15 (consent) and RNF-18 (WCAG 2.1 AA)
 depends_on: [SPEC-0008, SPEC-0013, SPEC-0020, SPEC-0021]
@@ -120,6 +120,8 @@ Cookies and stored settings to list. Those marked * are missing today (§9 Q9); 
 | `planici_register_draft` * | Necessários | Guarda o e-mail e os dados de perfil enquanto você faz o cadastro (armazenamento da aba do navegador). | Até você concluir o cadastro ou fechar a aba | Stores your e-mail and profile details while you sign up (browser tab storage). | Until you finish signing up or close the tab |
 | `NEXT_LOCALE` | Necessários | Guarda o idioma escolhido. | Até você fechar o navegador | Stores your selected language. | Until you close the browser |
 | `planici_consent` | Necessários | Registra sua escolha de cookies. | 12 meses | Records your cookie preferences. | 12 months |
+| `g_state` * | Necessários | Guarda que você fechou a janela de login do Google. | 6 meses | Stores that you closed the Google sign-in window. | 6 months |
+| `cf_clearance` * | Necessários | Registra que você passou pela verificação de segurança do site, feita pela Cloudflare. | 1 ano | Records that you passed the site's security check, run by Cloudflare. | 1 year |
 | `theme` | Preferências | Guarda a preferência de tema claro ou escuro (armazenamento local do navegador). | Até você limpar os dados do site | Stores your light or dark mode preference in your browser's local storage. | Until you clear the site's data |
 | `planici:sidebar-mode` * | Preferências | Guarda como a barra lateral se comporta (armazenamento local do navegador). | Até você limpar os dados do site | Stores how the sidebar behaves in your browser's local storage. | Until you clear the site's data |
 
@@ -140,6 +142,7 @@ Cookies and stored settings to list. Those marked * are missing today (§9 Q9); 
 | 11 | ~~The banner asks permission for "preferências" and "análise" only, but its "Aceitar todos" would now allow "Marketing" too.~~ | **Decided (owner, 2026-12-16):** yes, name marketing in the banner's description (§8), and ask again before the first real marketing cookie (R5). Otherwise people would allow something nobody told them about. | — |
 | 12 | ~~What about someone who never answered the banner, and a sidebar mode chosen before "preferências" is allowed?~~ | **Decided (owner, 2026-12-16):** no answer counts as not allowed, as with the theme, so a sidebar choice already remembered is erased. Once the category is allowed, the mode in use is remembered. | — |
 | 13 | ~~The dialog and the Privacy Policy say the language cookie lasts 1 year, but it ends when the browser closes. Correct the text or the cookie?~~ | **Decided (owner, 2026-12-16):** correct the text. The Privacy Policy's new version (Q9) corrects it too and adds the sign-up draft. | — |
+| 14 | ~~Production also sets `g_state` (Google sign-in) and `cf_clearance` (Cloudflare). Where do they go?~~ | **Decided (owner, 2026-12-16):** under "Necessários", with the texts in §8. The Privacy Policy's new version lists them too. | — |
 
 ## 10. Acceptance criteria
 
@@ -423,7 +426,7 @@ None. The choice is a browser cookie, `planici_consent`. Its `categories` gain `
 
 ### Web
 
-1. **`lib/consent.ts`**: `marketing` in `OPTIONAL_CATEGORIES`, `ALLOW_ALL`, `DENY_ALL` and `parseConsent`. `COOKIE_INVENTORY` holds the nine rows of §8, in that order. New constants: the display order (§4 step 4) and `SIDEBAR_STORAGE_KEY`, next to `THEME_STORAGE_KEY`.
+1. **`lib/consent.ts`**: `marketing` in `OPTIONAL_CATEGORIES`, `ALLOW_ALL`, `DENY_ALL` and `parseConsent`. `COOKIE_INVENTORY` holds the eleven rows of §8, in that order. New constants: the display order (§4 step 4) and `SIDEBAR_STORAGE_KEY`, next to `THEME_STORAGE_KEY`.
 2. **`cookie-category.tsx`** (new): one card, moved out of the dialog file.
    - An `h4` holds a `button` with `aria-expanded` and `aria-controls`. The switch is beside the button, not inside it, so pressing one never triggers the other.
    - The shared `Switch` replaces the hand-made checkbox, named by the category. For "Necessários" it is checked, `readOnly` and `aria-disabled`, the shared component's locked form.
@@ -441,7 +444,7 @@ None. The choice is a browser cookie, `planici_consent`. Its `categories` gain `
    - Allowed: it reads the stored choice when it mounts and stores each change, as today.
    - Not allowed: it reads and stores nothing; the mode lives only in memory.
    - Allowed while mounted: it stores the mode in use (§4 step 14). This runs only when the permission really goes from refused to allowed, never on mount: React's Strict Mode runs mount effects twice in development, and a "first run" flag would store the default mode over the saved one.
-6. **Messages**: the texts of §8 in both files. `consent.cookies` gains `refresh`, `remember`, `tenant`, `register-draft` and `sidebar`. `consent.settings-link` stays, so the footer still says "Preferências de cookies". The banner component does not change, only its text.
+6. **Messages**: the texts of §8 in both files. `consent.cookies` gains `refresh`, `remember`, `tenant`, `register-draft`, `google`, `cloudflare` and `sidebar`. `consent.settings-link` stays, so the footer still says "Preferências de cookies". The banner component does not change, only its text.
 
 The Figma switch has a check or an × inside; the shared `Switch` does not. It stays as it is, because it also serves the forms.
 
@@ -463,7 +466,7 @@ U = `tests/consent-preferences.test.tsx`; B = `tests/cookie-banner.test.tsx`; L 
 | 10 | U | the switch does not open the card |
 | 11 | S | Enter and Space open the card, and `aria-expanded` follows |
 | 12 | U | Análise and Marketing say no cookie is in use |
-| 13 | U | Necessários lists exactly its seven cookies with purpose and duration |
+| 13 | U | Necessários lists exactly its nine cookies with purpose and duration |
 | 14 | U | Preferências lists exactly its two settings |
 | 15 | S | at 360 px, name and duration share a line, purpose below, no sideways scroll |
 | 16 | U | Confirmar saves the switches, closes, banner gone |
@@ -537,3 +540,6 @@ None.
 | 1.1 | 2026-12-16 | Implementation plan added (§11), waiting for the owner's approval. No behavior changed. |
 | 1.2 | 2026-12-16 | Plan revised after its review: where the subtitle and the policy link go, a test tree whose consent can change, the cookie check in production, the sidebar story out of the scope, Strict Mode and reopening covered, tests assigned to commits. |
 | 1.3 | 2026-12-16 | 1.3 — plan approved by Joao Izidoro, 2026-12-16 |
+| 1.4 | 2026-12-16 | Amended with the owner's approval after the production check (§11, step 1): `g_state` and `cf_clearance` are set on the production domain and join "Necessários" (Q14). AC-13 covers nine cookies. |
+| 1.5 | 2026-12-16 | Implemented per §11 and reviewed (PASS); the 32 criteria pass in unit tests and stories. Added while building: the policy link is underlined (accessibility), and the dialog scrolls to the save error. Status stays Approved until the owner accepts it on a running system. |
+| 1.6 | 2026-12-16 | Status Implemented: Joao Izidoro accepted the dialog, 2026-12-16. No deferred criteria. |
