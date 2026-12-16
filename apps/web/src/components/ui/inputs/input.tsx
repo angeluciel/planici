@@ -9,8 +9,8 @@ export const inputVariants = tv({
 			"pb-1 flex w-full justify-between items-center font-body-sm text-text-primary",
 		textfield: [
 			"group/field flex items-center justify-start w-full gap-2 px-2 rounded-md",
-			"border-2 border-border-input cursor-text transition-colors duration-100 ease-out",
-			"focus-within:border-border-focused",
+			"border-1 border-border-input cursor-text transition-all duration-150 ease-out",
+			"focus-within:border-border-brand",
 		],
 		leading:
 			"size-sm shrink-0 text-icon-base transition-colors group-focus-within/field:text-icon-selected",
