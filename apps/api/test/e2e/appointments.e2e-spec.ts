@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestContext } from '../setup/test-app.js';
 import { signUpOwner } from '../utils/forms-fixtures.js';
 import {
@@ -446,6 +455,56 @@ describe('conflicts', () => {
       ),
     ).toBe(1);
   });
+
+  it('AC-0014-18 answers 409, not a deadlock, when both inserts reach the database at the same instant', async () => {
+    const server = ctx.app.getHttpServer();
+    if (!server.listening) {
+      await new Promise<void>((resolve) => server.listen(0, resolve));
+    }
+
+    // a gate inside the database: inserts wait at it and are let go together.
+    // Own connection, because the app's pool has only two.
+    const gate = new Client({
+      connectionString: ctx.pool.options.connectionString,
+    });
+    await gate.connect();
+
+    try {
+      await gate.query(`
+        create function test_insert_gate() returns trigger language plpgsql as $$
+        begin
+          perform pg_advisory_xact_lock_shared(1418);
+          return new;
+        end $$;
+        create trigger test_insert_gate before insert on appointments
+          for each row execute function test_insert_gate();
+      `);
+
+      for (let day = 1; day <= 28; day++) {
+        const start = `2027-02-${String(day).padStart(2, '0')}T10:00:00-03:00`;
+        await gate.query('select pg_advisory_lock(1418)');
+        const requests = Promise.all([
+          asAna().create(body(start)),
+          asAna().create(body(start)),
+        ]);
+        await vi.waitFor(async () => {
+          const { rows } = await gate.query<{ waiting: number }>(
+            `select count(*)::int as waiting from pg_locks
+             where locktype = 'advisory' and not granted`,
+          );
+          expect(rows[0].waiting).toBe(2);
+        });
+        await gate.query('select pg_advisory_unlock(1418)');
+
+        const statuses = (await requests).map(({ status }) => status);
+        expect(statuses.sort(), start).toEqual([201, 409]);
+      }
+    } finally {
+      await gate.query('select pg_advisory_unlock_all()');
+      await gate.query('drop function if exists test_insert_gate() cascade');
+      await gate.end();
+    }
+  }, 60_000);
 
   it("AC-0014-19 lets another tenant's appointment at the same time stand", async () => {
     await seedAppointment(ctx.pool, {
