@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useConsent } from "@/components/consent/consent-provider";
 import { ToastProvider } from "@/components/ui/feedback/toast";
 import { usePathname } from "@/i18n/navigation";
 import { QueryProvider } from "@/lib/query/query-provider";
@@ -15,7 +16,8 @@ export default function AppShell({
 	children: React.ReactNode;
 }>) {
 	const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-	const { mode, changeMode } = useSidebarMode();
+	const { grants } = useConsent();
+	const { mode, changeMode } = useSidebarMode(grants.preferences);
 	const pathname = usePathname();
 	const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
 	// the header's menu button: the navigation sheet returns focus to it
