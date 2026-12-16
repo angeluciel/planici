@@ -7,6 +7,7 @@ import {
 	type ServiceSummary,
 } from "@planici/schemas";
 import { useQueryClient } from "@tanstack/react-query";
+import { useIsPresent } from "motion/react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
 import { Button } from "@/components/ui/actions/button";
 import { useToast } from "@/components/ui/feedback/toast";
 import { Textarea } from "@/components/ui/inputs/textarea";
+import { Dialog } from "@/components/ui/overlays/dialog";
 import {
 	formatDateInput,
 	formatTimeInput,
@@ -29,7 +31,6 @@ import {
 } from "@/lib/agenda/instants";
 import { useTimeFormat } from "@/lib/agenda/time-format";
 import { createAppointment } from "@/lib/api/appointments";
-import { AgendaDialog } from "./agenda-overlays";
 import { ClientPicker } from "./client-picker";
 import type { Preview } from "./day-column";
 import { ServicePicker } from "./service-picker";
@@ -182,10 +183,17 @@ export function NewAppointmentDialog({
 
 	const startsAt = range?.startsAt;
 	const endsAt = range?.endsAt;
+	// cleared as the dialog starts to leave; from then on the preview belongs to
+	// the dialog that may already have opened after it
+	const open = useIsPresent();
 	useEffect(() => {
+		if (!open) return;
 		onPreview(startsAt && endsAt ? { startsAt, endsAt, taken } : null);
-	}, [startsAt, endsAt, taken, onPreview]);
-	useEffect(() => () => onPreview(null), [onPreview]);
+	}, [open, startsAt, endsAt, taken, onPreview]);
+	useEffect(() => {
+		if (!open) return;
+		return () => onPreview(null);
+	}, [open, onPreview]);
 
 	const message = (field: keyof Values) => {
 		const key = errors[field]?.message;
@@ -251,7 +259,13 @@ export function NewAppointmentDialog({
 		startMinutes !== null && endMinutes !== null && endMinutes < startMinutes;
 
 	return (
-		<AgendaDialog
+		// The agenda stays available behind it, and only Voltar, the close control
+		// and Escape close it, never a press on the agenda (4.2 step 15).
+		<Dialog
+			open
+			width="sm"
+			modal={false}
+			dismissOnBackdrop={false}
 			onClose={onClose}
 			dismissible={!sending}
 			title={t("new.title")}
@@ -312,14 +326,14 @@ export function NewAppointmentDialog({
 						/>
 					)}
 				/>
-				<div className="grid grid-cols-1 gap-x-3 sm:grid-cols-3">
-					<TextField
-						label={`${t("form.date")} *`}
-						inputMode="numeric"
-						autoComplete="off"
-						error={message("date")}
-						{...register("date")}
-					/>
+				<TextField
+					label={`${t("form.date")} *`}
+					inputMode="numeric"
+					autoComplete="off"
+					error={message("date")}
+					{...register("date")}
+				/>
+				<div className="grid grid-cols-2 gap-x-3">
 					<TextField
 						label={`${t("form.start")} *`}
 						inputMode="numeric"
@@ -368,6 +382,6 @@ export function NewAppointmentDialog({
 					{...register("notes")}
 				/>
 			</form>
-		</AgendaDialog>
+		</Dialog>
 	);
 }

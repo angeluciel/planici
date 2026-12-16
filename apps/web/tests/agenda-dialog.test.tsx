@@ -29,6 +29,7 @@ import {
 	heading,
 	listedRangeCovering,
 	never,
+	newButton,
 	newDialog,
 	openNewDialog,
 	openPicker,
@@ -39,6 +40,7 @@ import {
 	plain,
 	press,
 	pressEscape,
+	pressOutside,
 	renderAgenda,
 	resetAgenda,
 	resetApi,
@@ -151,7 +153,7 @@ describe("opening the dialog (4.2 step 1)", () => {
 		expect(picker(dialog, "Cliente").placeholder).toBe("Buscar cliente");
 		expect(picker(dialog, "Serviço").placeholder).toBe("Escolher serviço");
 		expect(field(dialog, "Observações").placeholder).toBe("Opcional");
-		for (const name of ["Agendar", "Voltar", "Fechar"]) {
+		for (const name of ["Agendar", "Voltar", "Fechar Esc"]) {
 			expect(within(dialog).getByRole("button", { name })).toBeTruthy();
 		}
 	});
@@ -1034,7 +1036,7 @@ describe("closing without saving (4.2 step 15)", () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b);
 
-		press(within(dialog).getByRole("button", { name: "Fechar" }));
+		press(within(dialog).getByRole("button", { name: "Fechar Esc" }));
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(address().toString()).toBe(DAY);
@@ -1051,5 +1053,158 @@ describe("closing without saving (4.2 step 15)", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(createCalls()).toHaveLength(0);
 		expect(address().toString()).toBe(DAY);
+	});
+});
+
+// SPEC-0020: the appointment dialog on the shared frame. It is nonmodal (R5):
+// the agenda behind it stays available and a press outside does not close it.
+describe("SPEC-0020 the appointment dialog on the shared frame", () => {
+	const gone = () =>
+		waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
+
+	/** A mouse press: focuses what it lands on, as a browser does. */
+	function mousePress(target: HTMLElement) {
+		fireEvent.pointerDown(target, { pointerType: "mouse", button: 0 });
+		fireEvent.mouseDown(target, { button: 0 });
+		target.focus();
+		fireEvent.click(target, { detail: 1, button: 0 });
+	}
+
+	it("AC-0020-06 the agenda's heading and appointments stay available behind the dialog", async () => {
+		const { b } = tenant({
+			appointments: [appt({ from: "10:00", to: "11:00" })],
+		});
+		serveAgenda(b);
+		renderAgenda({ search: DAY });
+		await blockNamed("10:00 – 11:00, Sessão individual, Bia Lima");
+
+		await openNewDialog();
+
+		// findByRole and getByRole skip what is hidden from assistive technology
+		expect(await heading("terça-feira, 1 de dezembro de 2026")).toBeTruthy();
+		expect(
+			await blockNamed("10:00 – 11:00, Sessão individual, Bia Lima"),
+		).toBeTruthy();
+	});
+
+	it("AC-0020-07 a press outside keeps the dialog and its values", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, {
+			client: "Bia Lima",
+			start: "10:00",
+			notes: "Trazer exames",
+		});
+		const before = fieldValues(dialog);
+
+		pressOutside();
+		press(await heading("terça-feira, 1 de dezembro de 2026"));
+		press(document.body);
+		await settle(400);
+
+		expect(screen.getByRole("dialog", { name: "Novo agendamento" })).toBe(
+			dialog,
+		);
+		expect(fieldValues(dialog)).toEqual(before);
+		expect(before.client).toBe("Bia Lima");
+		expect(before.notes).toBe("Trazer exames");
+	});
+
+	it("AC-0020-10 uses the shared frame at its width", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+
+		// the shared frame: the blanket backdrop on a wide screen too, and its close control
+		expect(document.querySelector(".bg-blanket")).toBeTruthy();
+		// 384 px; the stories measure what each width renders to
+		expect(dialog.className).toContain("min(24rem,");
+		expect(
+			within(dialog).getByRole("button", { name: "Fechar Esc" }),
+		).toBeTruthy();
+	});
+
+	it("AC-0020-29 Escape closes it", async () => {
+		const { b } = tenant();
+		await openDialog(b);
+
+		pressEscape();
+
+		await gone();
+	});
+
+	it("AC-0020-32 Voltar returns focus to Novo agendamento", async () => {
+		const { b } = tenant();
+		serveAgenda(b);
+		renderAgenda({ search: DAY });
+		const opener = await newButton();
+		mousePress(opener);
+		const dialog = await newDialog();
+
+		press(within(dialog).getByRole("button", { name: "Voltar" }));
+
+		await waitFor(() => expect(document.activeElement).toBe(opener));
+	});
+
+	it("AC-0020-44 Escape with the client list open closes only the list", async () => {
+		const { b } = tenant();
+		const dialog = await openDialog(b);
+		await fillDialog(dialog, { start: "10:00", notes: "Trazer exames" });
+		await openPickerWithOptions(dialog, "Cliente");
+		expect(options()).toHaveLength(2);
+
+		pressEscape(picker(dialog, "Cliente"));
+
+		await waitFor(() => expect(options()).toHaveLength(0));
+		await settle(400);
+		expect(screen.getByRole("dialog", { name: "Novo agendamento" })).toBe(
+			dialog,
+		);
+		expect(field(dialog, "Início").value).toBe("10:00");
+		expect(field(dialog, "Observações").value).toBe("Trazer exames");
+	});
+
+	it("reopened from another slot while leaving, it shows that slot's time and empty fields, and its preview stays", async () => {
+		const { b } = tenant();
+		serveAgenda(b);
+		renderAgenda({ search: DAY });
+		mousePress(
+			await screen.findByRole("button", { name: "Novo agendamento às 14:30" }),
+		);
+		const first = await newDialog();
+		await fillDialog(first, {
+			client: "Bia Lima",
+			end: "15:30",
+			notes: "Trazer exames",
+		});
+		await screen.findByTestId("agenda-preview");
+
+		press(within(first).getByRole("button", { name: "Voltar" }));
+		// the old dialog may still be leaving; the slot works at once
+		mousePress(
+			await screen.findByRole("button", { name: "Novo agendamento às 09:00" }),
+		);
+
+		const second = await waitFor(() => {
+			const found = screen
+				.getAllByRole("dialog", { name: "Novo agendamento" })
+				.find((d) => field(d, "Início").value === "09:00");
+			if (!found) throw new Error("the dialog for 09:00 is not open");
+			return found;
+		});
+		expect(fieldValues(second)).toEqual({
+			client: "",
+			service: "",
+			date: "01/12/2026",
+			start: "09:00",
+			end: "",
+			notes: "",
+		});
+		typeInto(field(second, "Fim"), "10:00");
+		// the one that left must not clear the new one's preview when it is removed
+		await settle(500);
+		const preview = await screen.findByTestId("agenda-preview");
+		expect(plain(preview.textContent)).toContain("09:00 – 10:00");
 	});
 });
