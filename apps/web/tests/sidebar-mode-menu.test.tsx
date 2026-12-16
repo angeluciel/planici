@@ -3,16 +3,27 @@
 // AC-0021-23 and the geometry of AC-0021-01 and -20 belong to the Storybook
 // story, because jsdom has no layout and no hit-testing.
 //
+// SPEC-0022 (AC-0022-24 to -26, -32, -33): the sidebar choice is remembered
+// only with "preferências" allowed. The SPEC-0021 tests below that read or
+// write the stored choice mount with it allowed; `mountOwn` builds a tree whose
+// consent can change, for the cases where it does.
+//
 // Presses: `press()` of shell-harness sends `detail: 0` and no pointer type,
 // which reads as the keyboard. `mousePress()` below is what a mouse sends.
+
+import { getMessages } from "@planici/i18n";
 import {
 	act,
 	cleanup,
 	fireEvent,
+	render,
 	screen,
 	waitFor,
 	within,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { ThemeProvider } from "next-themes";
+import { StrictMode } from "react";
 import {
 	afterEach,
 	beforeEach,
@@ -22,7 +33,22 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import AppShell from "@/app/[lang]/(private)/orgs/_components/shell";
+import { TenantGate } from "@/app/[lang]/(private)/orgs/[tenant]/tenant-gate";
 import {
+	ConsentProvider,
+	useConsent,
+} from "@/components/consent/consent-provider";
+import { ThemeConsentSync } from "@/components/consent/theme-consent-sync";
+import {
+	type ConsentChoices,
+	type ConsentRecord,
+	createConsentRecord,
+	DENY_ALL,
+	THEME_STORAGE_KEY,
+} from "@/lib/consent";
+import {
+	ANA_ID,
 	findHeader,
 	NARROW,
 	press,
@@ -30,6 +56,7 @@ import {
 	renderShell,
 	resetApi,
 	resetShell,
+	routeState,
 	serveShell,
 	setViewport,
 	stubFetch,
@@ -78,8 +105,11 @@ afterEach(() => {
 
 // ------------------------------------------------------------------ helpers
 
-async function mount(options: { locale?: "pt-BR" | "en-US" } = {}) {
-	const view = renderShell({ width: WIDE, ...options });
+// The SPEC-0021 tests remember the choice, so they mount with "preferências" allowed.
+async function mount(
+	options: { locale?: "pt-BR" | "en-US"; preferences?: boolean } = {},
+) {
+	const view = renderShell({ width: WIDE, preferences: true, ...options });
 	await findHeader();
 	return view;
 }
@@ -574,5 +604,139 @@ describe("sidebar mode menu", () => {
 
 		expect(row().getAttribute("aria-haspopup")).toBe("menu");
 		expect(row().getAttribute("aria-expanded")).toBe("true");
+	});
+});
+
+// ------------------------------------------------------------------ SPEC-0022
+
+const allowed = () => createConsentRecord({ ...DENY_ALL, preferences: true });
+
+/** Test buttons that change the consent the way the cookie dialog does. */
+function ChangeConsent() {
+	const { save } = useConsent();
+	const press = (choices: ConsentChoices) => () => void save(choices);
+	return (
+		<>
+			<button type="button" onClick={press({ ...DENY_ALL, preferences: true })}>
+				permitir preferências
+			</button>
+			<button type="button" onClick={press(DENY_ALL)}>
+				recusar preferências
+			</button>
+		</>
+	);
+}
+
+/**
+ * The page as the app mounts it, with a consent that can change: theme,
+ * messages, consent, the theme and sidebar sync, the organization gate and the
+ * shell. `renderShell` fixes the consent at mount, so these cases build their own.
+ */
+async function mountOwn(
+	initial: ConsentRecord | null,
+	options: { strict?: boolean } = {},
+) {
+	setViewport(WIDE);
+	routeState.params = { lang: "pt-BR", tenant: ANA_ID };
+	routeState.pathname = `/orgs/${ANA_ID}/clients`;
+	const page = (
+		<ThemeProvider
+			attribute="data-theme"
+			defaultTheme="system"
+			storageKey={THEME_STORAGE_KEY}
+			enableSystem
+		>
+			<NextIntlClientProvider locale="pt-BR" messages={getMessages("pt-BR")}>
+				<ConsentProvider initial={initial}>
+					<ThemeConsentSync />
+					<ChangeConsent />
+					<TenantGate tenantId={ANA_ID}>
+						<AppShell>
+							<p>page</p>
+						</AppShell>
+					</TenantGate>
+				</ConsentProvider>
+			</NextIntlClientProvider>
+		</ThemeProvider>
+	);
+	const view = render(options.strict ? <StrictMode>{page}</StrictMode> : page);
+	await findHeader();
+	return view;
+}
+
+async function chooseAlwaysOpen() {
+	const menu = await openWithMouse();
+	mousePress(option(menu, ALWAYS_OPEN));
+	await waitClosed();
+	await waitFor(() => expect(stateOf()).toBe("expanded"));
+}
+
+const stored = () => localStorage.getItem(STORAGE_KEY);
+const choose = (name: string) =>
+	fireEvent.click(screen.getByRole("button", { name }));
+
+describe("sidebar choice and cookie consent, SPEC-0022", () => {
+	beforeEach(() => {
+		// what the consent provider writes when a choice is saved
+		vi.stubGlobal("cookieStore", { set: async () => undefined });
+	});
+
+	it("AC-0022-24 with preferências allowed, Sempre aberta survives a remount, also under StrictMode", async () => {
+		const first = await mountOwn(allowed(), { strict: true });
+		await chooseAlwaysOpen();
+		expect(stored()).toBe("expanded");
+		first.unmount();
+
+		await mountOwn(allowed(), { strict: true });
+
+		await waitFor(() => expect(stateOf()).toBe("expanded"));
+		expect(modeOf()).toBe("expanded");
+		expect(stored()).toBe("expanded");
+	});
+
+	it("AC-0022-25 with preferências refused, Sempre aberta is forgotten on a remount", async () => {
+		const first = await mount({ preferences: false });
+		await chooseAlwaysOpen();
+		first.unmount();
+
+		await mount({ preferences: false });
+		await settle();
+
+		expect(modeOf()).toBe("hover");
+		expect(stored()).toBeNull();
+	});
+
+	it("AC-0022-26 refusing preferências erases the stored sidebar choice, with the sidebar on the page", async () => {
+		await mountOwn(allowed());
+		await chooseAlwaysOpen();
+		expect(stored()).toBe("expanded");
+
+		choose("recusar preferências");
+
+		await waitFor(() => expect(stored()).toBeNull());
+	});
+
+	it("AC-0022-32 with no cookie choice made, a stored mode is erased and not applied", async () => {
+		localStorage.setItem(STORAGE_KEY, "expanded");
+
+		await mountOwn(null);
+		await settle();
+
+		expect(modeOf()).toBe("hover");
+		expect(stored()).toBeNull();
+	});
+
+	it("AC-0022-33 allowing preferências remembers the mode in use, and it survives a reload", async () => {
+		const first = await mountOwn(null);
+		await chooseAlwaysOpen();
+		// nothing is remembered while the category is not allowed
+		expect(stored()).toBeNull();
+
+		choose("permitir preferências");
+
+		await waitFor(() => expect(stored()).toBe("expanded"));
+		first.unmount();
+		await mountOwn(allowed());
+		await waitFor(() => expect(stateOf()).toBe("expanded"));
 	});
 });
