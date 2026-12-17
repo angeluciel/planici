@@ -17,7 +17,8 @@
 			"dependsOn": ["^lint"]
 		},
 		"test": {
-			"dependsOn": ["^build", "^test"]
+			"dependsOn": ["^build", "^test"],
+			"outputs": ["coverage/**"]
 		},
 		"clean": {
 			"cache": false

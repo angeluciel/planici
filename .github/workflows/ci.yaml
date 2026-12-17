@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
@@ -52,18 +52,24 @@ jobs:
       # SPEC-0013 P-9: the legal text checks compare published.json with main; the checkout is shallow
       - run: git fetch --no-tags --depth=1 origin main
 
-      - run: pnpm test
-
-      - name: API Coverage
-        run: pnpm --filter api test:cov
+      - name: Unit Tests with Coverage
+        run: pnpm exec turbo run test -- --coverage
 
       - name: Upload API Coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: api-coverage-${{ github.sha }}
           path: apps/api/coverage/
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 7
+        
+      - name: Upload Web Coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-coverage-${{ github.sha }}
+          path: apps/web/coverage/lcov.info
+          if-no-files-found: error
           retention-days: 7
 
   e2e:
@@ -71,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
@@ -85,15 +91,22 @@ jobs:
         run: pnpm --filter "api^..." run build
 
       - name: Run API E2E Tests
-        run: pnpm --filter api test:e2e
+        run: pnpm --filter api test:e2e --coverage
+
+      - name: Upload API E2E Coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: api-e2e-coverage-${{ github.sha }}
+          path: apps/api/coverage-e2e/lcov.info
+          if-no-files-found: error
+          retention-days: 7
     
   build:
     name: Build
-    needs: [quality, test, e2e]
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
@@ -106,14 +119,12 @@ jobs:
 
   sonar:
     name: SonarQube Analysis
-    needs: [quality, test]
-    # Reporting only, and it needs SONAR_TOKEN: run it on pull requests and on pushes to main, not as part of a release gate.
-    # When CD calls this workflow for a release tag, event_name is also 'push', so match the main ref exactly.
+    needs: [quality, test, e2e]
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
         
@@ -123,25 +134,28 @@ jobs:
           cache: true
           install: false
 
-      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+      - name: Download API Coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: api-coverage-${{ github.sha }}
           path: apps/api/coverage/
+
+      - name: Download API E2E Coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: api-e2e-coverage-${{ github.sha }}
+          path: apps/api/coverage-e2e/
+
+      - name: Download Web Coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: web-coverage-${{ github.sha }}
+          path: apps/web/coverage/
 
       - run: pnpm ci
 
       - name: Build api and web workspace dependencies
         run: pnpm --filter "api^..." --filter "web^..." run build
-
-      - name: Generate API Coverage
-        run: pnpm --filter api test:cov
-
-      # Controllers, repositories and adapters are covered by the e2e suite, not by unit tests.
-      - name: Generate API E2E Coverage
-        run: pnpm --filter api test:e2e --coverage
-
-      - name: Generate Web Coverage
-        run: pnpm --filter web test:cov
 
       - name: Verify LCOV Reports
         run: |
