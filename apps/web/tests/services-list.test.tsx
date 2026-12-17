@@ -243,7 +243,7 @@ describe("[Novo] menu", () => {
 // -------------------------------------------------------------- list states
 
 describe("List states", () => {
-	it("AC-0016-31 while loading shows the column names and skeleton rows, with no total", async () => {
+	it("AC-0016-31, AC-0005-48 while loading shows the column names and skeleton rows, with no total", async () => {
 		on("GET", "/api/services", never);
 		serveServiceTemplates([]);
 		renderServices(<ServicesList />);
@@ -305,7 +305,7 @@ describe("List states", () => {
 		expect(screen.queryByText("Retorno")).toBeNull();
 	});
 
-	it("AC-0016-34 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
+	it("AC-0016-34, AC-0005-49 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
 		let fail = true;
 		const rows = [serviceRow("Sessão individual")];
 		serveList(() =>
@@ -340,34 +340,6 @@ describe("List states", () => {
 
 		await screen.findByText(ts("list.emptyFilter"));
 		expect(screen.queryByText(ts("list.empty"))).toBeNull();
-	});
-
-	it("AC-0005-48 shows skeleton rows with the loading copy before the list has loaded", async () => {
-		on("GET", "/api/services", never);
-		serveServiceTemplates([]);
-		renderServices(<ServicesList />);
-
-		const marker = await screen.findAllByText(ts("list.loading"));
-		expect(marker.length).toBeGreaterThan(0);
-		expect(screen.queryByText(ts("list.empty"))).toBeNull();
-		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
-	});
-
-	it("AC-0005-49 shows the error state with a retry control when the list request fails with 500, and retry loads the list", async () => {
-		let fail = true;
-		serveList(() =>
-			fail ? 500 : listReply([serviceRow("Sessão individual")]),
-		);
-		serveServiceTemplates([]);
-		renderServices(<ServicesList />);
-
-		await screen.findByText(ts("list.error"));
-		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
-		fail = false;
-		fireEvent.click(await retryButton());
-
-		await screen.findByText("Sessão individual");
-		expect(screen.queryByText(ts("list.error"))).toBeNull();
 	});
 
 	it("AC-0005-50 names the query in the no-results state when the search finds nothing", async () => {
