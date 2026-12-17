@@ -3,7 +3,7 @@ id: SPEC-0003
 title: Preenchimento de cadastro a partir de modelo
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.12
+version: 1.13
 owner: Joao Izidoro
 satisfies: [RF-40, RF-41, RF-42, RN-01, RN-02, RN-20, RN-21, RNF-07]
 depends_on: [SPEC-0001, SPEC-0002]
@@ -47,7 +47,8 @@ in the "one template per record" model (forms-overview.md D-4).
 - This spec depends on SPEC-0001 (templates, versions, "Atualizar todos") and SPEC-0002 (field types and
   attributes). Both are approved.
 - The record endpoints belong to SPEC-0004 (clients) and SPEC-0005 (services), which embed the shapes of §7. Every
-  API criterion here runs through them, so it can be verified only once they are implemented.
+  API criterion here runs through them, except the value rules listed in §11 Tests, so it can be verified only once
+  they are implemented.
 - AC-0003-19 also needs the client list of SPEC-0004. AC-0003-82 needs inactivation (SPEC-0004 §4.4).
 
 ## 3. Domain rules
@@ -1425,6 +1426,9 @@ Files:
 Every test name starts with its AC ID, e.g. `it('AC-0003-04 rejects a CPF with wrong check digits', …)`. A test of a
 partly verified criterion says so in its name. Both record types are covered: I-rec and I-mig run each case with a
 `client` and a `service` template, and W-form and W-view with `clients` and `services`. The exceptions:
+- AC-0003-02 to -09, -31 to -37, -75 and -76 (the value rules) run once in I-rec, with a `client` template: the rules
+  do not depend on the record type. U-val and U-chk check each rule. Through the endpoints, SPEC-0004 and SPEC-0005
+  check AC-0003-02, -04, -05 and -32 only.
 - AC-0003-12 checks each type against the other type's template.
 - AC-0003-73 and -74 are client only, because `client.phone` is the only system field that can be optional
   (SPEC-0002 R3).
@@ -1561,14 +1565,14 @@ Checks outside the AC table:
 
 ### Deferred checks
 
-§2 says every API criterion runs through the SPEC-0004 and SPEC-0005 endpoints. Under `/done` step 4 these criteria
-may stay partly verified or unverified when this spec is set `Implemented`: `/done` reports them as such, never as
+§2 says every API criterion runs through the SPEC-0004 and SPEC-0005 endpoints, except the value rules listed in
+Tests. Under `/done` step 4 these criteria may stay partly verified or unverified when this spec is set `Implemented`: `/done` reports them as such, never as
 passing, and lists them in the changelog line. The verifying spec's plan lists them in its test table, includes this
 file in its scope, and adds `<AC ids> verified with SPEC-XXXX, <date>` to this changelog.
 
 | AC | Status after this plan | Verified by |
 | --- | --- | --- |
-| 02–14, 17, 20, 23, 24, 26, 30–38, 41–45, 59, 62, 67–69, 71–73, 75, 76, 79, 81, 88, 89 | partly: `RecordService`'s result or error (status, key, field) and the stored rows; the HTTP response of the record endpoints is not checked | SPEC-0004 (clients), SPEC-0005 (services) |
+| 02–14, 17, 20, 23, 24, 26, 30–38, 41–45, 59, 62, 67–69, 71–73, 75, 76, 79, 81, 88, 89 | partly: `RecordService`'s result or error (status, key, field) and the stored rows; the HTTP response of the record endpoints is not checked | SPEC-0004 (clients), SPEC-0005 (services); 03, 06–09, 31, 33–37, 75 and 76 need no further check (1.13) |
 | 54–56, 60, 64–66, 86, 87 | partly: the envelope schemas through `ZodBody`; the endpoints' pipes are not checked | SPEC-0004, SPEC-0005 |
 | 22, 63 | partly: `RecordService` finds no record of another tenant; 404 `client.not-found` / `service.not-found` is the entity's | SPEC-0004, SPEC-0005 |
 | 74 | partly: the version marks `client.phone` required; the 422 `phone.required` is not checked | SPEC-0004 |
@@ -1736,3 +1740,4 @@ None. Masks, CPF check digits and the DDD list are written here. next-intl, `nod
 | 1.10 | 2026-11-25 | Service side of AC-0003-02 to -14, -17, -19, -20, -22 to -24, -26, -30 to -45, -54 to -60, -62 to -69, -71, -72, -75, -76, -79, -81, -82 and -86 to -89 verified with SPEC-0005, 2026-11-25 (`services-records.e2e-spec.ts` and `services-lifecycle.e2e-spec.ts` through `/v1/services`); with 1.8 they are verified for both entities (AC-0003-73 and -74 are client-only). This closes G-9. §11 "What SPEC-0004 and SPEC-0005 rely on" now points to SPEC-0005 R12 and §4.3 for duration and price formatting (was §4.1; SPEC-0005 G-7) |
 | 1.11 | 2026-11-25 | Amended by SPEC-0007 (approved by Joao Izidoro, 2026-11-25): the record's name is the page heading input of the fill-in and edit pages (R2, §4.1 step 2, §4.3 step 1, §8 and AC-0003-01). |
 | 1.12 | 2026-12-11 | Amended by SPEC-0017 (approved by Joao Izidoro, 2026-12-11): the new, details and edit pages share one header (§4.1 steps 2 and 6, §4.2 steps 1, 3 and 5, §8). AC-0003-46 is superseded by AC-0017-01, and AC-0003-97 and -98 by AC-0017-03 |
+| 1.13 | 2026-12-17 | Amendment approved by Joao Izidoro, 2026-12-17 (tests only, no behavior change): the 17 value rules (AC-0003-02 to -09, -31 to -37, -75, -76) run in I-rec with a `client` template only, and through the client and service endpoints only as AC-0003-02, -04, -05 and -32. AC-0003-03, -06 to -09, -31, -33 to -37, -75 and -76 stay verified by U-val or U-chk and I-rec; their runs through the endpoints (1.8, 1.10) are removed (§11 Tests) |

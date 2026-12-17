@@ -3,7 +3,7 @@ id: SPEC-0005
 title: Cadastro de serviços
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.11
+version: 1.12
 owner: Joao Izidoro
 satisfies: [RF-11, RF-12, RF-13, RN-02, RN-06, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003, SPEC-0004, SPEC-0006]
@@ -1579,7 +1579,7 @@ Every test name starts with its AC ID. Files:
 
 | AC | Test | What it checks here |
 | --- | --- | --- |
-| AC-0003-02 to -14, -17, -19, -20, -22 to -24, -26, -30 to -45, -54 to -60, -62 to -69, -71, -72, -75, -76, -79, -81, -86 to -89 (service side) | E-srec | each case of `clients-records.e2e-spec.ts` that is not client-only, through the service endpoints (`service.not-found` where clients get `client.not-found`). AC-0003-73 and -74 are client-only (SPEC-0003 §11) |
+| AC-0003-02, -04, -05, -10 to -14, -17, -19, -20, -22 to -24, -26, -30, -32, -38 to -45, -54 to -60, -62 to -69, -71, -72, -79, -81, -86 to -89 (service side) | E-srec | each case of `clients-records.e2e-spec.ts` that is not client-only, through the service endpoints (`service.not-found` where clients get `client.not-found`). AC-0003-73 and -74 are client-only (SPEC-0003 §11) |
 | AC-0003-82 (service side) | E-slife | a service at revision 2 is inactivated and still reports revision 2 |
 | §4.4 and SPEC-0001 Persistence, template delete (no AC id) | E-slife | "Sim, excluir tudo" on a service template removes its services and their `form_records` rows |
 | SPEC-0001 Persistence, services | E-slife | after a service delete, both the `services` and the `form_records` rows are gone |
@@ -1663,3 +1663,4 @@ fixes the reference of G-7.
 | 1.9 | 2026-12-11 | Amended by SPEC-0016 (approved by Joao Izidoro, 2026-12-11): on wide screens the list is a table sorted "Por modelo" by default (R9, R11, §4.1, §4.4, §7, §8); on wide screens AC-0005-12 and -18 are superseded by AC-0016-02 and -32, and AC-0005-57 by AC-0016-01 and -05. Amended by SPEC-0017 (approved the same day): the view page of a service with history shows "Excluir" disabled (R7, §4.4, §8, AC-0005-55, AC-0005-84) |
 | 1.10 | 2026-12-14 | AC-0005-15, AC-0005-55, AC-0005-58, AC-0005-84, AC-0005-99, AC-0005-101, AC-0005-111, AC-0005-114 verified with SPEC-0014, 2026-12-14 (as AC-0014-41, -125 to -131, with appointments created through SPEC-0014) |
 | 1.11 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.4 step 3 names 404 `service.not-found` as an error that closes the delete dialog. This was already the behavior |
+| 1.12 | 2026-12-17 | Amendment approved by Joao Izidoro, 2026-12-17 (tests only, no behavior change): E-srec no longer repeats AC-0003-03, -06 to -09, -31, -33 to -37, -75 and -76, which SPEC-0003's U-val or U-chk and I-rec check (SPEC-0003 1.13) |
