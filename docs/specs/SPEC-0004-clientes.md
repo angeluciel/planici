@@ -3,7 +3,7 @@ id: SPEC-0004
 title: Cadastro de clientes
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.13
+version: 1.14
 owner: Joao Izidoro
 satisfies: [RF-07, RF-08, RF-09, RN-02, RN-04, RN-05, RN-24, RN-25]
 depends_on: [SPEC-0001, SPEC-0002, SPEC-0003]
@@ -1253,7 +1253,7 @@ Files:
 
 | AC | Test | What it checks here |
 | --- | --- | --- |
-| AC-0003-02 to -14, -17, -20, -23, -24, -26, -30 to -38, -41 to -45, -59, -62, -67 to -69, -71 to -73, -75, -76, -79, -81, -88, -89 | E-rec | each criterion's request through `POST`/`PATCH`/`GET /v1/clients`: the HTTP status and body `{ error, field }`, or the read; client side only |
+| AC-0003-02, -04, -05, -10 to -14, -17, -20, -23, -24, -26, -30, -32, -38, -41 to -45, -59, -62, -67 to -69, -71 to -73, -79, -81, -88, -89 | E-rec | each criterion's request through `POST`/`PATCH`/`GET /v1/clients`: the HTTP status and body `{ error, field }`, or the read; client side only |
 | AC-0003-54 to -56, -60, -64 to -66, -86, -87 | E-rec | the same envelope cases through the client endpoints' pipes |
 | AC-0003-22, -63 | E-rec | another tenant's client: `GET` and `PATCH` → 404 `client.not-found` |
 | AC-0003-74 | E-rec | Telefone made required with "Atualizar todos", update without phone → 422 `phone.required` |
@@ -1411,3 +1411,4 @@ None. The cursor, search normalisation and SQL function use what the code alread
 | 1.11 | 2026-12-12 | Amended by SPEC-0018 (approved by Joao Izidoro, 2026-12-12), for clients on wide screens: §4.1 step 7 (selecting a row), §4.4 and §4.5 (actions from the row and card menus), §7 "ClientSummary", §8. AC-0004-18 superseded by AC-0018-34 |
 | 1.12 | 2026-12-14 | AC-0004-15, AC-0004-33, AC-0004-71 verified with SPEC-0014, 2026-12-14 (as AC-0014-40, -123, -124, with appointments created through SPEC-0014) |
 | 1.13 | 2026-12-16 | Amended by SPEC-0020 (approved by Joao Izidoro, 2026-12-15): §4.4 step 3, a failed "Inativar" keeps its dialog open |
+| 1.14 | 2026-12-17 | Amendment approved by Joao Izidoro, 2026-12-17 (tests only, no behavior change): E-rec no longer repeats AC-0003-03, -06 to -09, -31, -33 to -37, -75 and -76, which SPEC-0003's U-val or U-chk and I-rec check (SPEC-0003 1.13) |

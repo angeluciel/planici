@@ -74,237 +74,240 @@ const ADDRESS = {
 const publishVersion = (template: RecordTemplate, label: string) =>
   changeTemplate(ctx, ana, template, (inputs) => [...inputs, text(label)]);
 
+// the helpers of one record type, on studio-ana's tenant
+const recordsOf = (type: RecordTemplate['type']) => {
+  const ficha = (custom: FieldInput[] = []) =>
+    createTemplate(ctx, ana, type, 'Ficha', custom);
+
+  const create = (
+    template: RecordTemplate,
+    values: Record<string, unknown>,
+    formVersion?: number,
+  ) => createRecord(ctx, ana.tenantId, template, { values, formVersion });
+
+  const read = (id: string, phone = true) =>
+    readRecord(ctx, ana.tenantId, id, presenceFor(type, phone));
+
+  const expectNothingStored = async (template: RecordTemplate) => {
+    expect(await recordRows(ctx.pool, template.id)).toHaveLength(0);
+    expect(await countRecords(ctx.pool, ana.tenantId)).toBe(0);
+  };
+
+  return { ficha, create, read, expectNothingStored };
+};
+
+// The type rules do not depend on the record type, so they run with one of them.
+describe('RecordService field-level checks (client template)', () => {
+  const { ficha, create, read, expectNothingStored } = recordsOf('client');
+
+  it('AC-0003-02 rejects a missing value for a required field and stores no record', async () => {
+    const template = await ficha([text('Profissão', { required: true })]);
+
+    await expectRecordError(create(template, {}), {
+      status: 422,
+      code: 'value.required',
+      field: `values.${template.fieldId('Profissão')}`,
+    });
+
+    await expectNothingStored(template);
+  });
+
+  it('AC-0003-03 rejects whitespace for a required field and stores no record', async () => {
+    const template = await ficha([text('Profissão', { required: true })]);
+    const profession = template.fieldId('Profissão');
+
+    await expectRecordError(create(template, { [profession]: '   ' }), {
+      status: 422,
+      code: 'value.required',
+      field: `values.${profession}`,
+    });
+
+    await expectNothingStored(template);
+  });
+
+  it('AC-0003-04 rejects a CPF with wrong check digits', async () => {
+    const template = await ficha([{ label: 'Documento', type: 'cpf' }]);
+    const cpf = template.fieldId('Documento');
+
+    await expectRecordError(create(template, { [cpf]: '123.456.789-00' }), {
+      status: 422,
+      code: 'cpf.invalid',
+      field: `values.${cpf}`,
+    });
+  });
+
+  it('AC-0003-05 stores a valid CPF as digits and reads it back', async () => {
+    const template = await ficha([{ label: 'Documento', type: 'cpf' }]);
+    const cpf = template.fieldId('Documento');
+
+    const id = await create(template, { [cpf]: '529.982.247-25' });
+
+    expect((await read(id)).values).toEqual({ [cpf]: '52998224725' });
+    expect(
+      await storedValue(ctx.pool, { id, tenantId: ana.tenantId }, cpf),
+    ).toBe('52998224725');
+  });
+
+  it('AC-0003-06 rejects a phone with 11 digits not starting with 9 after the DDD', async () => {
+    const template = await ficha([{ label: 'Contato', type: 'phone' }]);
+    const phone = template.fieldId('Contato');
+
+    await expectRecordError(create(template, { [phone]: '(11) 8765-43210' }), {
+      status: 422,
+      code: 'phone.invalid',
+      field: `values.${phone}`,
+    });
+  });
+
+  it('AC-0003-07 rejects an address with only the CEP and the city', async () => {
+    const template = await ficha([{ label: 'Endereço', type: 'address' }]);
+    const address = template.fieldId('Endereço');
+
+    await expectRecordError(
+      create(template, {
+        [address]: { cep: '01310100', city: 'São Paulo' },
+      }),
+      {
+        status: 422,
+        code: 'address.incomplete',
+        field: `values.${address}`,
+      },
+    );
+  });
+
+  it('AC-0003-08 rejects an option id that is not one of the options', async () => {
+    const template = await ficha([
+      {
+        label: 'Turno',
+        type: 'select',
+        options: [{ label: 'Manhã' }, { label: 'Tarde' }],
+      },
+    ]);
+    const shift = template.fieldId('Turno');
+
+    await expectRecordError(create(template, { [shift]: randomUUID() }), {
+      status: 422,
+      code: 'option.invalid',
+      field: `values.${shift}`,
+    });
+  });
+
+  it('AC-0003-09 rejects 2025-02-30 for a date field', async () => {
+    const template = await ficha([{ label: 'Retorno', type: 'date' }]);
+    const date = template.fieldId('Retorno');
+
+    await expectRecordError(create(template, { [date]: '2025-02-30' }), {
+      status: 422,
+      code: 'date.invalid',
+      field: `values.${date}`,
+    });
+  });
+
+  it('AC-0003-31 rejects 256 characters for a text field', async () => {
+    const template = await ficha([text('Resumo')]);
+    const summary = template.fieldId('Resumo');
+
+    await expectRecordError(create(template, { [summary]: 'a'.repeat(256) }), {
+      status: 422,
+      code: 'value.max',
+      field: `values.${summary}`,
+    });
+  });
+
+  it('AC-0003-32 rejects a 121-character street at values.<fieldId>.street', async () => {
+    const template = await ficha([{ label: 'Endereço', type: 'address' }]);
+    const address = template.fieldId('Endereço');
+
+    await expectRecordError(
+      create(template, {
+        [address]: { ...ADDRESS, street: 'a'.repeat(121) },
+      }),
+      { status: 422, code: 'value.max', field: `values.${address}.street` },
+    );
+  });
+
+  it('AC-0003-33 rejects 72.555 for a number field', async () => {
+    const template = await ficha([{ label: 'Peso', type: 'number' }]);
+    const weight = template.fieldId('Peso');
+
+    await expectRecordError(create(template, { [weight]: 72.555 }), {
+      status: 422,
+      code: 'number.invalid',
+      field: `values.${weight}`,
+    });
+  });
+
+  it('AC-0003-34 rejects "ana@" for an email custom field', async () => {
+    const template = await ficha([{ label: 'Contato', type: 'email' }]);
+    const email = template.fieldId('Contato');
+
+    await expectRecordError(create(template, { [email]: 'ana@' }), {
+      status: 422,
+      code: 'email.invalid',
+      field: `values.${email}`,
+    });
+  });
+
+  it('AC-0003-35 rejects a 7-digit CEP at values.<fieldId>.cep', async () => {
+    const template = await ficha([{ label: 'Endereço', type: 'address' }]);
+    const address = template.fieldId('Endereço');
+
+    await expectRecordError(
+      create(template, { [address]: { ...ADDRESS, cep: '0131010' } }),
+      { status: 422, code: 'cep.invalid', field: `values.${address}.cep` },
+    );
+  });
+
+  it('AC-0003-36 rejects the state XX at values.<fieldId>.state', async () => {
+    const template = await ficha([{ label: 'Endereço', type: 'address' }]);
+    const address = template.fieldId('Endereço');
+
+    await expectRecordError(
+      create(template, { [address]: { ...ADDRESS, state: 'XX' } }),
+      { status: 422, code: 'uf.invalid', field: `values.${address}.state` },
+    );
+  });
+
+  it('AC-0003-37 rejects the string "sim" for a yes_no field', async () => {
+    const template = await ficha([{ label: 'Fumante', type: 'yes_no' }]);
+    const smoker = template.fieldId('Fumante');
+
+    await expectRecordError(create(template, { [smoker]: 'sim' }), {
+      status: 422,
+      code: 'value.invalid',
+      field: `values.${smoker}`,
+    });
+  });
+
+  it('AC-0003-75 rejects DDD 20 for a phone field', async () => {
+    const template = await ficha([{ label: 'Contato', type: 'phone' }]);
+    const phone = template.fieldId('Contato');
+
+    await expectRecordError(create(template, { [phone]: '(20) 98765-4321' }), {
+      status: 422,
+      code: 'phone.invalid',
+      field: `values.${phone}`,
+    });
+  });
+
+  it('AC-0003-76 reads a lowercase state back uppercased', async () => {
+    const template = await ficha([{ label: 'Endereço', type: 'address' }]);
+    const address = template.fieldId('Endereço');
+
+    const id = await create(template, {
+      [address]: { ...ADDRESS, state: 'sp' },
+    });
+
+    expect((await read(id)).values[address]).toMatchObject({ state: 'SP' });
+  });
+});
+
 describe.each(RECORD_TYPES)(
   'RecordService create and read (%s template)',
   (type) => {
-    const ficha = (custom: FieldInput[] = []) =>
-      createTemplate(ctx, ana, type, 'Ficha', custom);
-
-    const create = (
-      template: RecordTemplate,
-      values: Record<string, unknown>,
-      formVersion?: number,
-    ) => createRecord(ctx, ana.tenantId, template, { values, formVersion });
-
-    const read = (id: string, phone = true) =>
-      readRecord(ctx, ana.tenantId, id, presenceFor(type, phone));
-
-    const expectNothingStored = async (template: RecordTemplate) => {
-      expect(await recordRows(ctx.pool, template.id)).toHaveLength(0);
-      expect(await countRecords(ctx.pool, ana.tenantId)).toBe(0);
-    };
+    const { ficha, create, read, expectNothingStored } = recordsOf(type);
 
     describe('field-level checks', () => {
-      it('AC-0003-02 rejects a missing value for a required field and stores no record', async () => {
-        const template = await ficha([text('Profissão', { required: true })]);
-
-        await expectRecordError(create(template, {}), {
-          status: 422,
-          code: 'value.required',
-          field: `values.${template.fieldId('Profissão')}`,
-        });
-
-        await expectNothingStored(template);
-      });
-
-      it('AC-0003-03 rejects whitespace for a required field and stores no record', async () => {
-        const template = await ficha([text('Profissão', { required: true })]);
-        const profession = template.fieldId('Profissão');
-
-        await expectRecordError(create(template, { [profession]: '   ' }), {
-          status: 422,
-          code: 'value.required',
-          field: `values.${profession}`,
-        });
-
-        await expectNothingStored(template);
-      });
-
-      it('AC-0003-04 rejects a CPF with wrong check digits', async () => {
-        const template = await ficha([{ label: 'Documento', type: 'cpf' }]);
-        const cpf = template.fieldId('Documento');
-
-        await expectRecordError(create(template, { [cpf]: '123.456.789-00' }), {
-          status: 422,
-          code: 'cpf.invalid',
-          field: `values.${cpf}`,
-        });
-      });
-
-      it('AC-0003-05 stores a valid CPF as digits and reads it back', async () => {
-        const template = await ficha([{ label: 'Documento', type: 'cpf' }]);
-        const cpf = template.fieldId('Documento');
-
-        const id = await create(template, { [cpf]: '529.982.247-25' });
-
-        expect((await read(id)).values).toEqual({ [cpf]: '52998224725' });
-        expect(
-          await storedValue(ctx.pool, { id, tenantId: ana.tenantId }, cpf),
-        ).toBe('52998224725');
-      });
-
-      it('AC-0003-06 rejects a phone with 11 digits not starting with 9 after the DDD', async () => {
-        const template = await ficha([{ label: 'Contato', type: 'phone' }]);
-        const phone = template.fieldId('Contato');
-
-        await expectRecordError(
-          create(template, { [phone]: '(11) 8765-43210' }),
-          {
-            status: 422,
-            code: 'phone.invalid',
-            field: `values.${phone}`,
-          },
-        );
-      });
-
-      it('AC-0003-07 rejects an address with only the CEP and the city', async () => {
-        const template = await ficha([{ label: 'Endereço', type: 'address' }]);
-        const address = template.fieldId('Endereço');
-
-        await expectRecordError(
-          create(template, {
-            [address]: { cep: '01310100', city: 'São Paulo' },
-          }),
-          {
-            status: 422,
-            code: 'address.incomplete',
-            field: `values.${address}`,
-          },
-        );
-      });
-
-      it('AC-0003-08 rejects an option id that is not one of the options', async () => {
-        const template = await ficha([
-          {
-            label: 'Turno',
-            type: 'select',
-            options: [{ label: 'Manhã' }, { label: 'Tarde' }],
-          },
-        ]);
-        const shift = template.fieldId('Turno');
-
-        await expectRecordError(create(template, { [shift]: randomUUID() }), {
-          status: 422,
-          code: 'option.invalid',
-          field: `values.${shift}`,
-        });
-      });
-
-      it('AC-0003-09 rejects 2025-02-30 for a date field', async () => {
-        const template = await ficha([{ label: 'Retorno', type: 'date' }]);
-        const date = template.fieldId('Retorno');
-
-        await expectRecordError(create(template, { [date]: '2025-02-30' }), {
-          status: 422,
-          code: 'date.invalid',
-          field: `values.${date}`,
-        });
-      });
-
-      it('AC-0003-31 rejects 256 characters for a text field', async () => {
-        const template = await ficha([text('Resumo')]);
-        const summary = template.fieldId('Resumo');
-
-        await expectRecordError(
-          create(template, { [summary]: 'a'.repeat(256) }),
-          {
-            status: 422,
-            code: 'value.max',
-            field: `values.${summary}`,
-          },
-        );
-      });
-
-      it('AC-0003-32 rejects a 121-character street at values.<fieldId>.street', async () => {
-        const template = await ficha([{ label: 'Endereço', type: 'address' }]);
-        const address = template.fieldId('Endereço');
-
-        await expectRecordError(
-          create(template, {
-            [address]: { ...ADDRESS, street: 'a'.repeat(121) },
-          }),
-          { status: 422, code: 'value.max', field: `values.${address}.street` },
-        );
-      });
-
-      it('AC-0003-33 rejects 72.555 for a number field', async () => {
-        const template = await ficha([{ label: 'Peso', type: 'number' }]);
-        const weight = template.fieldId('Peso');
-
-        await expectRecordError(create(template, { [weight]: 72.555 }), {
-          status: 422,
-          code: 'number.invalid',
-          field: `values.${weight}`,
-        });
-      });
-
-      it('AC-0003-34 rejects "ana@" for an email custom field', async () => {
-        const template = await ficha([{ label: 'Contato', type: 'email' }]);
-        const email = template.fieldId('Contato');
-
-        await expectRecordError(create(template, { [email]: 'ana@' }), {
-          status: 422,
-          code: 'email.invalid',
-          field: `values.${email}`,
-        });
-      });
-
-      it('AC-0003-35 rejects a 7-digit CEP at values.<fieldId>.cep', async () => {
-        const template = await ficha([{ label: 'Endereço', type: 'address' }]);
-        const address = template.fieldId('Endereço');
-
-        await expectRecordError(
-          create(template, { [address]: { ...ADDRESS, cep: '0131010' } }),
-          { status: 422, code: 'cep.invalid', field: `values.${address}.cep` },
-        );
-      });
-
-      it('AC-0003-36 rejects the state XX at values.<fieldId>.state', async () => {
-        const template = await ficha([{ label: 'Endereço', type: 'address' }]);
-        const address = template.fieldId('Endereço');
-
-        await expectRecordError(
-          create(template, { [address]: { ...ADDRESS, state: 'XX' } }),
-          { status: 422, code: 'uf.invalid', field: `values.${address}.state` },
-        );
-      });
-
-      it('AC-0003-37 rejects the string "sim" for a yes_no field', async () => {
-        const template = await ficha([{ label: 'Fumante', type: 'yes_no' }]);
-        const smoker = template.fieldId('Fumante');
-
-        await expectRecordError(create(template, { [smoker]: 'sim' }), {
-          status: 422,
-          code: 'value.invalid',
-          field: `values.${smoker}`,
-        });
-      });
-
-      it('AC-0003-75 rejects DDD 20 for a phone field', async () => {
-        const template = await ficha([{ label: 'Contato', type: 'phone' }]);
-        const phone = template.fieldId('Contato');
-
-        await expectRecordError(
-          create(template, { [phone]: '(20) 98765-4321' }),
-          {
-            status: 422,
-            code: 'phone.invalid',
-            field: `values.${phone}`,
-          },
-        );
-      });
-
-      it('AC-0003-76 reads a lowercase state back uppercased', async () => {
-        const template = await ficha([{ label: 'Endereço', type: 'address' }]);
-        const address = template.fieldId('Endereço');
-
-        const id = await create(template, {
-          [address]: { ...ADDRESS, state: 'sp' },
-        });
-
-        expect((await read(id)).values[address]).toMatchObject({ state: 'SP' });
-      });
-
       it('AC-0003-72 rejects a value for a system field id with 422 value.unknown-field', async () => {
         const template = await ficha();
         const nameId = template.systemFieldId(
