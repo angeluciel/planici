@@ -10,6 +10,11 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/actions/button";
+import {
+	FieldBox,
+	FieldIcon,
+	FieldSlot,
+} from "@/components/ui/inputs/field-box";
 import { FieldHint } from "@/components/ui/inputs/field-hint";
 import { inputVariants } from "@/components/ui/inputs/input-variants";
 import { Link } from "@/i18n/navigation";
@@ -185,41 +190,39 @@ export function EntityPicker<T extends { id: string }>({
 			<label htmlFor={inputId} className={s.label()}>
 				{copy.label}
 			</label>
-			<div className={s.textfield()}>
-				<input
-					id={inputId}
-					type="text"
-					role="combobox"
-					autoComplete="off"
-					aria-expanded={open}
-					aria-controls={listId}
-					aria-autocomplete="list"
-					aria-activedescendant={
-						showList && active >= 0 ? `${listId}-${active}` : undefined
-					}
-					aria-invalid={error ? true : undefined}
-					aria-describedby={error ? hintId : undefined}
-					aria-busy={listBusy || undefined}
-					placeholder={copy.placeholder}
-					value={text}
-					className={s.input()}
-					onClick={() => setOpen(true)}
-					onKeyDown={onKeyDown}
-					onChange={(event) => {
-						setText(event.target.value);
-						setOpen(true);
-						setActive(-1);
-						if (value) onChange(null);
-					}}
-				/>
-				<ChevronDownIcon
-					aria-hidden="true"
-					className={cn(
-						"size-4 shrink-0 text-icon-subtle transition-transform",
-						open && "rotate-180",
-					)}
-				/>
-			</div>
+			<FieldBox className={s.textfield()}>
+				<FieldSlot className="flex min-w-0 flex-1">
+					<input
+						id={inputId}
+						type="text"
+						role="combobox"
+						autoComplete="off"
+						aria-expanded={open}
+						aria-controls={listId}
+						aria-autocomplete="list"
+						aria-activedescendant={
+							showList && active >= 0 ? `${listId}-${active}` : undefined
+						}
+						aria-invalid={error ? true : undefined}
+						aria-describedby={error ? hintId : undefined}
+						aria-busy={listBusy || undefined}
+						placeholder={copy.placeholder}
+						value={text}
+						className={s.input()}
+						onClick={() => setOpen(true)}
+						onKeyDown={onKeyDown}
+						onChange={(event) => {
+							setText(event.target.value);
+							setOpen(true);
+							setActive(-1);
+							if (value) onChange(null);
+						}}
+					/>
+				</FieldSlot>
+				<FieldSlot className={s.trailing()}>
+					<FieldIcon icon={ChevronDownIcon} flipped={open} />
+				</FieldSlot>
+			</FieldBox>
 			<FieldHint id={hintId} status={status} text={error} />
 			{open && (
 				<div className="absolute top-full left-0 z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border-2 border-border-input bg-surface-overlay p-1 shadow-overlay">

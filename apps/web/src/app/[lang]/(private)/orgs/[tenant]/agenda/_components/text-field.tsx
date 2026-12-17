@@ -1,6 +1,7 @@
 "use client";
 
 import { type ComponentPropsWithoutRef, type ReactNode, useId } from "react";
+import { FieldBox, FieldSlot } from "@/components/ui/inputs/field-box";
 import { FieldHint } from "@/components/ui/inputs/field-hint";
 import { inputVariants } from "@/components/ui/inputs/input-variants";
 
@@ -45,19 +46,21 @@ export function TextField({
 					<span className="font-body-xs text-text-secondary">{labelNote}</span>
 				)}
 			</div>
-			<div className={s.textfield()}>
-				<input
-					{...props}
-					disabled={disabled}
-					id={inputId}
-					className={s.input()}
-					aria-invalid={failing || undefined}
-					aria-describedby={
-						[error ? hintId : null, describedBy].filter(Boolean).join(" ") ||
-						undefined
-					}
-				/>
-			</div>
+			<FieldBox className={s.textfield()} disabled={disabled}>
+				<FieldSlot className="flex min-w-0 flex-1">
+					<input
+						{...props}
+						disabled={disabled}
+						id={inputId}
+						className={s.input()}
+						aria-invalid={failing || undefined}
+						aria-describedby={
+							[error ? hintId : null, describedBy].filter(Boolean).join(" ") ||
+							undefined
+						}
+					/>
+				</FieldSlot>
+			</FieldBox>
 			<FieldHint
 				id={hintId}
 				status={error ? "error" : "default"}

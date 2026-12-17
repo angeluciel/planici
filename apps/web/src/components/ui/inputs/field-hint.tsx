@@ -13,7 +13,11 @@ type FieldHintProps = {
 	text?: string;
 };
 
-// The line under a field. A new message replaces the old one without moving the layout.
+// one line of the message, in px: a longer one opens from it
+const LINE = 16;
+
+// The line under a field. A new message replaces the old one; one line fits the space
+// kept for it, and a longer one opens to its height.
 export function FieldHint({
 	id,
 	status = "default",
@@ -35,13 +39,28 @@ export function FieldHint({
 					<motion.span
 						key={`${status}-${text}`}
 						className="flex items-start gap-1"
-						initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0, transition: { duration: durations.instant } }}
+						initial={{
+							opacity: 0,
+							y: reducedMotion ? 0 : -4,
+							height: reducedMotion ? "auto" : LINE,
+						}}
+						animate={{ opacity: 1, y: 0, height: "auto" }}
+						exit={{
+							opacity: 0,
+							height: reducedMotion ? "auto" : LINE,
+							transition: { duration: durations.instant },
+						}}
 						transition={springs.smooth}
 					>
 						{!disabled && status === "error" && (
-							<CircleAlert aria-hidden="true" className={s.hintIcon()} />
+							<motion.span
+								className={s.hintIcon()}
+								initial={{ scale: reducedMotion ? 1 : 0.6 }}
+								animate={{ scale: 1 }}
+								transition={springs.playful}
+							>
+								<CircleAlert aria-hidden="true" className="size-4" />
+							</motion.span>
 						)}
 						{!disabled && status === "success" && (
 							<DrawnCheck

@@ -1,5 +1,8 @@
 import type { LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import React from "react";
+import { scales, springs } from "@/utils/motion";
+import { FieldBox, FieldIcon, FieldSlot } from "./field-box";
 import { FieldHint } from "./field-hint";
 import {
 	type FieldStatus,
@@ -47,39 +50,44 @@ export function Input({
 					{label}
 				</label>
 			)}
-			<div className={s.textfield()}>
+			<FieldBox className={s.textfield()} disabled={disabled}>
 				{LeadingIcon && (
-					<span aria-hidden className={s.leading()}>
-						<LeadingIcon />
-					</span>
+					<FieldSlot className={s.leading()}>
+						<FieldIcon icon={LeadingIcon} />
+					</FieldSlot>
 				)}
 
-				<input
-					{...props}
-					disabled={disabled}
-					id={inputId}
-					className={s.input()}
-					aria-invalid={status === "error" || undefined}
-					aria-describedby={help ? hintId : undefined}
-				/>
+				<FieldSlot className="flex min-w-0 flex-1">
+					<input
+						{...props}
+						disabled={disabled}
+						id={inputId}
+						className={s.input()}
+						aria-invalid={status === "error" || undefined}
+						aria-describedby={help ? hintId : undefined}
+					/>
+				</FieldSlot>
 
-				{TrailingIcon &&
-					(isInteractive ? (
-						<button
-							type="button"
-							onClick={onTrailingIconClick}
-							aria-label={trailingIconLabel}
-							disabled={disabled}
-							className={s.trailing({ class: s.trailingButton() })}
-						>
-							<TrailingIcon />
-						</button>
-					) : (
-						<span aria-hidden className={s.trailing()}>
-							<TrailingIcon />
-						</span>
-					))}
-			</div>
+				{TrailingIcon && (
+					<FieldSlot className={s.trailing()}>
+						{isInteractive ? (
+							<motion.button
+								type="button"
+								onClick={onTrailingIconClick}
+								aria-label={trailingIconLabel}
+								disabled={disabled}
+								whileTap={{ scale: scales.iconButton.tap }}
+								transition={springs.snappy}
+								className={s.trailingButton()}
+							>
+								<FieldIcon icon={TrailingIcon} />
+							</motion.button>
+						) : (
+							<FieldIcon icon={TrailingIcon} />
+						)}
+					</FieldSlot>
+				)}
+			</FieldBox>
 
 			<FieldHint id={hintId} status={status} disabled={disabled} text={help} />
 		</div>

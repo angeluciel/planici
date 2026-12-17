@@ -1,5 +1,6 @@
-import { EyeIcon, MailIcon, SearchIcon } from "lucide-react";
-import { fn } from "storybook/test";
+import { EyeClosedIcon, EyeIcon, MailIcon, SearchIcon } from "lucide-react";
+import { useState } from "react";
+import { expect, fn } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Input } from "./input";
 import { inputVariants } from "./input-variants";
@@ -104,5 +105,48 @@ export const WithoutLabel = meta.story({
 		placeholder: "Buscar cliente",
 		help: undefined,
 		leadingIcon: SearchIcon,
+	},
+});
+
+// The eye changes to a closed eye, and back.
+export const SwapsIcon = meta.story({
+	args: { ...WithTrailingButton.input.args },
+	render: function Render(args) {
+		const [shown, setShown] = useState(false);
+		return (
+			<Input
+				{...args}
+				type={shown ? "text" : "password"}
+				trailingIcon={shown ? EyeClosedIcon : EyeIcon}
+				trailingIconLabel={shown ? "Ocultar senha" : "Mostrar senha"}
+				onTrailingIconClick={() => setShown(!shown)}
+			/>
+		);
+	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Mostrar senha" }),
+		);
+		await expect(
+			canvas.getByRole("button", { name: "Ocultar senha" }),
+		).toBeVisible();
+	},
+});
+
+// The box animates to its new width; its icon and text keep their proportions.
+export const Resizes = meta.story({
+	args: { className: "min-w-0" },
+	render: function Render({ className, ...args }) {
+		const [wide, setWide] = useState(false);
+		return (
+			<div className="flex flex-col items-start gap-4">
+				<div className={wide ? "w-80" : "w-56"}>
+					<Input {...args} className={className} />
+				</div>
+				<button type="button" onClick={() => setWide(!wide)}>
+					Mudar largura
+				</button>
+			</div>
+		);
 	},
 });

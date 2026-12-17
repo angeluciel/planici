@@ -7,6 +7,7 @@ import {
 	today,
 } from "@internationalized/date";
 import { CalendarIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import {
 	type KeyboardEvent,
@@ -28,7 +29,9 @@ import {
 } from "react-aria-components";
 import { flushSync } from "react-dom";
 import { type DateParts, dateOf, EMPTY_DATE, partsOf } from "@/lib/date-parts";
+import { scales, springs } from "@/utils/motion";
 import { DatePickerCalendar } from "./date-picker-calendar";
+import { FieldBox, FieldSlot } from "./field-box";
 import { FieldHint } from "./field-hint";
 import { inputVariants } from "./input-variants";
 
@@ -130,45 +133,55 @@ export function DatePicker({
 					}}
 				/>
 				<Label className={s.label({ class: "w-auto" })}>{label}</Label>
-				<div ref={box} className={s.textfield({ class: "pr-1" })}>
-					<div
-						role="presentation"
-						className="min-w-0 flex-1"
-						onKeyDownCapture={onPartKey}
-					>
-						<DateInput className={s.input()}>
-							{(segment) => (
-								<DateSegment
-									segment={segment}
-									className="rounded-sm px-px tabular-nums outline-none data-placeholder:text-text-secondary data-focused:bg-background-brand-bold data-focused:text-text-inverse data-disabled:text-text-disabled"
-								>
-									{({ type, text, isPlaceholder }) =>
-										isPlaceholder &&
-										(type === "day" || type === "month" || type === "year")
-											? t(`placeholder.${type}`)
-											: text
-									}
-								</DateSegment>
-							)}
-						</DateInput>
-					</div>
-					<button
-						ref={button}
-						type="button"
-						aria-label={t("open")}
-						aria-haspopup="dialog"
-						aria-expanded={calendar.open}
-						disabled={disabled}
-						onClick={() =>
-							calendar.open
-								? closeCalendar(button.current)
-								: openCalendar(button.current)
-						}
-						className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-subtle hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused disabled:cursor-not-allowed disabled:text-icon-disabled disabled:hover:bg-transparent"
-					>
-						<CalendarIcon aria-hidden="true" className="size-4" />
-					</button>
-				</div>
+				<FieldBox
+					ref={box}
+					className={s.textfield({ class: "pr-1" })}
+					disabled={disabled}
+				>
+					<FieldSlot className="flex min-w-0 flex-1">
+						<div
+							role="presentation"
+							className="min-w-0 flex-1"
+							onKeyDownCapture={onPartKey}
+						>
+							<DateInput className={s.input()}>
+								{(segment) => (
+									<DateSegment
+										segment={segment}
+										className="rounded-sm px-px tabular-nums outline-none data-placeholder:text-text-secondary data-focused:bg-background-brand-bold data-focused:text-text-inverse data-disabled:text-text-disabled"
+									>
+										{({ type, text, isPlaceholder }) =>
+											isPlaceholder &&
+											(type === "day" || type === "month" || type === "year")
+												? t(`placeholder.${type}`)
+												: text
+										}
+									</DateSegment>
+								)}
+							</DateInput>
+						</div>
+					</FieldSlot>
+					<FieldSlot className="flex shrink-0">
+						<motion.button
+							ref={button}
+							whileTap={{ scale: scales.iconButton.tap }}
+							transition={springs.snappy}
+							type="button"
+							aria-label={t("open")}
+							aria-haspopup="dialog"
+							aria-expanded={calendar.open}
+							disabled={disabled}
+							onClick={() =>
+								calendar.open
+									? closeCalendar(button.current)
+									: openCalendar(button.current)
+							}
+							className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-subtle hover:bg-surface-hovered focus-visible:outline-2 focus-visible:outline-border-focused disabled:cursor-not-allowed disabled:text-icon-disabled disabled:hover:bg-transparent"
+						>
+							<CalendarIcon aria-hidden="true" className="size-4" />
+						</motion.button>
+					</FieldSlot>
+				</FieldBox>
 				<FieldHint
 					id={hintId}
 					status={status}
