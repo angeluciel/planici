@@ -43,6 +43,9 @@ export function ClientsNarrowList({
 	const base = `/orgs/${tenant}/clients`;
 	const hasRows = list.rows.length > 0;
 	const ready = !list.pending && !list.error;
+	let emptyText =
+		list.empty === "filter" ? t("list.emptyFilter") : t("list.empty");
+	if (search.q) emptyText = t("list.noResults", { q: search.q });
 
 	return (
 		<div className="flex w-full max-w-3xl flex-col gap-6 p-4 pb-24 md:p-6">
@@ -86,13 +89,7 @@ export function ClientsNarrowList({
 			)}
 
 			{ready && !hasRows && (
-				<p className="font-body-md text-text-secondary">
-					{search.q
-						? t("list.noResults", { q: search.q })
-						: list.empty === "filter"
-							? t("list.emptyFilter")
-							: t("list.empty")}
-				</p>
+				<p className="font-body-md text-text-secondary">{emptyText}</p>
 			)}
 
 			{ready && hasRows && (

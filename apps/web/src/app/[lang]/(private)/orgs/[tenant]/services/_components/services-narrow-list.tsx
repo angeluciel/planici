@@ -100,11 +100,12 @@ export function ServicesNarrowList() {
 		setSearchOpen(!searchOpen);
 	}
 
-	const chips: ChipsState = summary.isError
-		? { status: "error", retry: () => void summary.refetch() }
-		: summaryData
-			? { status: "ready", summary: summaryData }
-			: { status: "loading" };
+	let chips: ChipsState = { status: "loading" };
+	if (summary.isError) {
+		chips = { status: "error", retry: () => void summary.refetch() };
+	} else if (summaryData) {
+		chips = { status: "ready", summary: summaryData };
+	}
 
 	const activeTemplate = summaryData?.templates.find(
 		(template) => template.id === formId,
@@ -115,6 +116,9 @@ export function ServicesNarrowList() {
 	const base = `/orgs/${tenant}/services`;
 	const hasRows = list.rows.length > 0;
 	const ready = !list.pending && !list.error;
+	let emptyText =
+		list.empty === "filter" ? t("list.emptyFilter") : t("list.empty");
+	if (search.q) emptyText = t("list.noResults", { q: search.q });
 	const sections = sectionsOf(list.rows);
 	const lastRow = list.rows.at(-1);
 
@@ -171,13 +175,7 @@ export function ServicesNarrowList() {
 			)}
 
 			{ready && !hasRows && (
-				<p className="font-body-md text-text-secondary">
-					{search.q
-						? t("list.noResults", { q: search.q })
-						: list.empty === "filter"
-							? t("list.emptyFilter")
-							: t("list.empty")}
-				</p>
+				<p className="font-body-md text-text-secondary">{emptyText}</p>
 			)}
 
 			{ready && hasRows && (

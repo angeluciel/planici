@@ -124,22 +124,24 @@ export function TenantPicker() {
 					</div>
 				)}
 
-				{loading ? (
+				{loading && (
 					<output className="py-8 font-body-md">{t("loading")}</output>
-				) : tenants.length === 0 ? (
-					!error && (
-						<section className="flex flex-col items-center gap-3 rounded-lg border border-border px-6 py-12 text-center">
-							<Building2Icon
-								aria-hidden="true"
-								className="size-10 text-icon-subtle"
-							/>
-							<h2 className="font-heading-sm">{t("emptyTitle")}</h2>
-							<p className="font-body-md text-text-secondary">
-								{t("emptyDescription")}
-							</p>
-						</section>
-					)
-				) : (
+				)}
+
+				{!loading && tenants.length === 0 && !error && (
+					<section className="flex flex-col items-center gap-3 rounded-lg border border-border px-6 py-12 text-center">
+						<Building2Icon
+							aria-hidden="true"
+							className="size-10 text-icon-subtle"
+						/>
+						<h2 className="font-heading-sm">{t("emptyTitle")}</h2>
+						<p className="font-body-md text-text-secondary">
+							{t("emptyDescription")}
+						</p>
+					</section>
+				)}
+
+				{!loading && tenants.length > 0 && (
 					<ul aria-label={t("title")} className="grid gap-4 sm:grid-cols-2">
 						{tenants.map((tenant) => (
 							<li

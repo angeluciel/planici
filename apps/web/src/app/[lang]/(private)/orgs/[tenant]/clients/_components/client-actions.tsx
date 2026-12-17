@@ -28,6 +28,7 @@ export function ClientActions({
 		hasHistory: record.hasHistory === true,
 	} as const;
 	const busy = actions.busy;
+	const busyWith = busy?.action === "delete" ? "delete" : "status";
 
 	return (
 		<>
@@ -35,13 +36,7 @@ export function ClientActions({
 				entity="clients"
 				inactive={target.status === "inactive"}
 				hasHistory={target.hasHistory}
-				busy={
-					busy === null
-						? undefined
-						: busy.action === "delete"
-							? "delete"
-							: "status"
-				}
+				busy={busy === null ? undefined : busyWith}
 				editHref={editHref}
 				onInactivate={() => actions.requestInactivate(target)}
 				onReactivate={() => void actions.reactivate(target)}

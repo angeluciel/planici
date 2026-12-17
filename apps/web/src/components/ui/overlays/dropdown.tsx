@@ -97,18 +97,12 @@ function DropdownMenuTrigger({
 	}
 >) {
 	const hideLabel = iconOnly && icon !== undefined;
+	const extraClass = typeof className === "string" ? className : undefined;
 	return (
 		<MenuPrimitive.Trigger
 			data-slot="dropdown-menu-trigger"
 			aria-label={hideLabel ? label : undefined}
-			className={
-				variant
-					? cn(
-							TRIGGER[variant],
-							typeof className === "string" ? className : undefined,
-						)
-					: className
-			}
+			className={variant ? cn(TRIGGER[variant], extraClass) : className}
 			onKeyDown={(event) => {
 				onKeyDown?.(event);
 				// Enter opens on keydown, as a native button does, without relying

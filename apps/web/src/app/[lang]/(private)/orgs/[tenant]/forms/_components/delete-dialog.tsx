@@ -29,6 +29,20 @@ type DeleteDialogProps = {
 
 type Busy = "delete" | "archive" | null;
 
+function stepOf({
+	hasRecords,
+	hasHistory,
+	deleteAll,
+}: Readonly<{
+	hasRecords: boolean;
+	hasHistory: boolean;
+	deleteAll: boolean;
+}>) {
+	if (hasHistory) return "history";
+	if (!hasRecords) return "confirm";
+	return deleteAll ? "confirmAll" : "choose";
+}
+
 // Delete (SPEC-0001 §4.6). Which step shows depends on the record counts, and
 // the counts are re-read when the server says they changed (409).
 export function DeleteDialog({
@@ -49,15 +63,9 @@ export function DeleteDialog({
 
 	const hasRecords = counts.recordCount > 0;
 	const hasHistory = hasRecords && counts.recordsWithHistory > 0;
-	const archived = subject.status === "archived";
 	// an archived template cannot be archived again (owner, 2026-11-11)
-	const step = hasHistory
-		? "history"
-		: hasRecords && !deleteAll
-			? "choose"
-			: hasRecords
-				? "confirmAll"
-				: "confirm";
+	const archived = subject.status === "archived";
+	const step = stepOf({ hasRecords, hasHistory, deleteAll });
 
 	const title = {
 		history: t("delete.recordsHaveHistory", { count: counts.recordCount }),
