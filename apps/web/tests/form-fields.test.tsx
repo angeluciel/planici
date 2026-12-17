@@ -2130,17 +2130,6 @@ describe("SPEC-0020 the remove-field dialog", () => {
 		return backdrop;
 	}
 
-	it("AC-0020-10 uses the shared frame at its width", async () => {
-		await openExisting(withAnswers());
-
-		const { dialog } = await openRemoveDialog();
-
-		expect(document.querySelector(".bg-blanket")).toBeTruthy();
-		expect(
-			within(dialog).getByRole("button", { name: `${tCommon("close")} Esc` }),
-		).toBeTruthy();
-	});
-
 	it("AC-0020-29 Escape closes it", async () => {
 		await openExisting(withAnswers());
 		const { dialog } = await openRemoveDialog();
@@ -2152,9 +2141,12 @@ describe("SPEC-0020 the remove-field dialog", () => {
 		expect(customLabels()).toEqual(["A", "B", "C"]);
 	});
 
-	it("AC-0020-30 a backdrop press closes it and removes nothing", async () => {
+	it("AC-0020-10, AC-0020-30 uses the shared frame, and a backdrop press closes it and removes nothing", async () => {
 		await openExisting(withAnswers());
-		await openRemoveDialog();
+		const { dialog } = await openRemoveDialog();
+		expect(
+			within(dialog).getByRole("button", { name: `${tCommon("close")} Esc` }),
+		).toBeTruthy();
 
 		press(topBackdrop());
 
