@@ -586,7 +586,7 @@ describe("Selection and card", () => {
 			},
 			gone: () => null,
 		},
-	])("AC-0016-17 Esc in $where does not close the card; the next Esc does (P-2, four cases)", async ({
+	])("AC-0016-17, AC-0020-29 Esc in $where does not close the card; the next Esc does (P-2, four cases)", async ({
 		raise,
 		gone,
 	}) => {

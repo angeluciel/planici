@@ -462,32 +462,12 @@ describe("SPEC-0020 the service delete dialog", () => {
 			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
 		);
 
-	it("AC-0020-10 uses the shared frame at its width", async () => {
+	it("AC-0020-10, AC-0020-30 uses the shared frame, and a backdrop press closes it", async () => {
 		await openView({ current: service() });
-
 		const { dialog } = await openDeleteDialog();
-
-		expect(document.querySelector(".bg-blanket")).toBeTruthy();
 		expect(
 			within(dialog).getByRole("button", { name: "Fechar Esc" }),
 		).toBeTruthy();
-	});
-
-	it("AC-0020-29 Escape closes it", async () => {
-		await openView({ current: service() });
-		await openDeleteDialog();
-
-		fireEvent.keyDown(document.activeElement ?? document.body, {
-			key: "Escape",
-			code: "Escape",
-		});
-
-		await dialogGone();
-	});
-
-	it("AC-0020-30 a backdrop press closes it", async () => {
-		await openView({ current: service() });
-		await openDeleteDialog();
 		const backdrop = document.querySelector<HTMLElement>(".bg-blanket");
 		if (!backdrop) throw new Error("no backdrop in the page");
 

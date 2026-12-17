@@ -1111,14 +1111,16 @@ describe("closing without saving (4.2 step 15)", () => {
 		expect(createCalls()).toHaveLength(0);
 	});
 
-	it("AC-0014-163 Escape closes a partly filled-in dialog and no create request was sent", async () => {
+	it("AC-0014-163, AC-0020-29 Escape closes a partly filled-in dialog and no create request was sent", async () => {
 		const { b } = tenant();
 		const dialog = await openDialog(b);
 		await fillDialog(dialog, { client: "Bia Lima", start: "10:00" });
 
 		pressEscape(dialog);
 
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+		);
 		expect(createCalls()).toHaveLength(0);
 		expect(address().toString()).toBe(DAY);
 	});
@@ -1127,11 +1129,6 @@ describe("closing without saving (4.2 step 15)", () => {
 // SPEC-0020: the appointment dialog on the shared frame. It is nonmodal (R5):
 // the agenda behind it stays available and a press outside does not close it.
 describe("SPEC-0020 the appointment dialog on the shared frame", () => {
-	const gone = () =>
-		waitFor(() =>
-			expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
-		);
-
 	/** A mouse press: focuses what it lands on, as a browser does. */
 	function mousePress(target: HTMLElement) {
 		fireEvent.pointerDown(target, { pointerType: "mouse", button: 0 });
@@ -1191,15 +1188,6 @@ describe("SPEC-0020 the appointment dialog on the shared frame", () => {
 		expect(
 			within(dialog).getByRole("button", { name: "Fechar Esc" }),
 		).toBeTruthy();
-	});
-
-	it("AC-0020-29 Escape closes it", async () => {
-		const { b } = tenant();
-		await openDialog(b);
-
-		pressEscape();
-
-		await gone();
 	});
 
 	it("AC-0020-32 Voltar returns focus to Novo agendamento", async () => {
