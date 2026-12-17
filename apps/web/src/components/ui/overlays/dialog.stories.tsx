@@ -143,8 +143,18 @@ function sampleFrames() {
 const settled = (s: Sample) =>
 	s.panel > 0.999 && s.scale > 0.999 && s.backdrop > 0.999;
 
-// the standard button's colors change over 100 ms
-const transition = () => new Promise((resolve) => setTimeout(resolve, 250));
+// Waits until the element's own transitions have ended, however slow the browser is.
+async function transitionsEnded(el: HTMLElement) {
+	const running = () =>
+		el.getAnimations().filter(({ playState }) => playState === "running");
+	do {
+		// two frames: the new state is painted and its transitions have started
+		await new Promise((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(resolve)),
+		);
+		await Promise.allSettled(running().map(({ finished }) => finished));
+	} while (running().length > 0);
+}
 
 const COLOR = (el: Element, property: "backgroundColor" | "outlineColor") =>
 	getComputedStyle(el)[property];
@@ -389,6 +399,13 @@ async function realInput() {
 	return real;
 }
 
+// To the empty corner. `unhover` goes to the middle of the page, which is on a
+// button of the dialog.
+async function mouseAway() {
+	const real = await realInput();
+	await real.hover(document.body, { position: { x: 1, y: 1 } });
+}
+
 async function looksMatch(control: HTMLElement, reference: HTMLElement) {
 	const real = await realInput();
 	const at = (el: HTMLElement) => ({
@@ -396,41 +413,40 @@ async function looksMatch(control: HTMLElement, reference: HTMLElement) {
 		border: getComputedStyle(el).borderTopColor,
 		color: getComputedStyle(el).color,
 	});
+	// the mouse may still be where an earlier test left it, on either button
+	await mouseAway();
+	await transitionsEnded(control);
+	await transitionsEnded(reference);
 	const rest = at(control);
 	expect(rest).toEqual(at(reference));
 
 	// hover
 	await real.hover(control);
-	await transition();
+	await transitionsEnded(control);
 	const hovered = at(control);
-	await real.unhover(control);
+	await mouseAway();
 	await real.hover(reference);
-	await transition();
+	await transitionsEnded(reference);
 	expect(at(reference)).toEqual(hovered);
-	await real.unhover(reference);
-	await transition();
+	await mouseAway();
+	await transitionsEnded(reference);
 
 	// press
 	control.focus();
 	await real.keyboard("{Space>}");
-	await transition();
+	await transitionsEnded(control);
 	const pressed = at(control);
 	await real.keyboard("{/Space}");
 	control.blur();
 	reference.focus();
 	await real.keyboard("{Space>}");
-	await transition();
+	await transitionsEnded(reference);
 	expect(at(reference)).toEqual(pressed);
 	await real.keyboard("{/Space}");
 	reference.blur();
-	await transition();
+	await transitionsEnded(reference);
 
 	return { rest, hovered, pressed };
-}
-
-// the ring fades in; read it once its own transitions have ended
-async function ringSettled(el: HTMLElement) {
-	await Promise.all(el.getAnimations().map((ring) => ring.finished));
 }
 
 async function focusLooksMatch(
@@ -448,7 +464,7 @@ async function focusLooksMatch(
 		await user.tab();
 	}
 	expect(document.activeElement).toBe(control);
-	await ringSettled(control);
+	await transitionsEnded(control);
 	const focused = {
 		style: getComputedStyle(control).outlineStyle,
 		width: getComputedStyle(control).outlineWidth,
@@ -463,7 +479,7 @@ async function focusLooksMatch(
 		await user.tab();
 	}
 	expect(document.activeElement).toBe(reference);
-	await ringSettled(reference);
+	await transitionsEnded(reference);
 	expect({
 		style: getComputedStyle(reference).outlineStyle,
 		width: getComputedStyle(reference).outlineWidth,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Picker } from "./picker";
 
@@ -33,6 +33,13 @@ export const Closed = meta.story({});
 export const Open = meta.story({
 	play: async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByRole("button"));
+		const menu = await within(canvasElement.ownerDocument.body).findByRole(
+			"menu",
+		);
+		// the accessibility check reads colors, which are faint until it has entered
+		await waitFor(() => expect(getComputedStyle(menu).opacity).toBe("1"), {
+			timeout: 5000,
+		});
 	},
 });
 
