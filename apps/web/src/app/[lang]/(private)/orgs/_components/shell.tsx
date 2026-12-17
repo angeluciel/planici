@@ -5,7 +5,6 @@ import { useConsent } from "@/components/consent/consent-provider";
 import { ToastProvider } from "@/components/ui/feedback/toast";
 import { usePathname } from "@/i18n/navigation";
 import { QueryProvider } from "@/lib/query/query-provider";
-import { cn } from "@/lib/utils";
 import Header from "./header";
 import Sidebar from "./sidebar/sidebar";
 import { useSidebarMode } from "./sidebar/use-sidebar-mode";

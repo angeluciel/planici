@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/actions/button";
 
 export type AgendaCardKind = "empty-day" | "empty-week" | "error";
 
+const TITLE = {
+	"empty-day": "empty.day",
+	"empty-week": "empty.week",
+	error: "error",
+} as const satisfies Record<AgendaCardKind, string>;
+
 // The card in the middle of the grid: the period has no appointment, or loading it
 // failed (4.1 step 7). Only the card takes the pointer; the grid under it stays usable.
 export function AgendaStateCard({
@@ -20,11 +26,7 @@ export function AgendaStateCard({
 				role={error ? "alert" : undefined}
 				className="pointer-events-auto flex max-w-80 flex-col items-center gap-3 rounded-lg border border-border bg-surface-overlay px-6 py-5 text-center shadow-overlay"
 			>
-				<h2 className="font-heading-xs text-text-bold">
-					{error
-						? t("error")
-						: t(kind === "empty-day" ? "empty.day" : "empty.week")}
-				</h2>
+				<h2 className="font-heading-xs text-text-bold">{t(TITLE[kind])}</h2>
 				{error ? (
 					<Button
 						variant="secondary"

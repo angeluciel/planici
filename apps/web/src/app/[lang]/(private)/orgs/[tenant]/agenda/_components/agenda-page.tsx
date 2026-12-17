@@ -169,7 +169,8 @@ export function AgendaPage() {
 
 	if (layout === null) return null;
 
-	const state = period.pending ? "loading" : period.error ? "error" : "ready";
+	const settled = period.error ? "error" : "ready";
+	const state = period.pending ? "loading" : settled;
 	let card: AgendaCardKind | null = null;
 	if (period.error) card = "error";
 	else if (period.loaded && dayItems.length === 0 && view === "day") {

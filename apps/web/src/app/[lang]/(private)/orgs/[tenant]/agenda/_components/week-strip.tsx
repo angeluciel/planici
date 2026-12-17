@@ -35,6 +35,7 @@ export function WeekStrip({
 				const name = stripDayName(date, locale);
 				const dotted = withAppointments.has(date);
 				const selected = date === shown;
+				const dotColor = selected ? "bg-icon-inverse" : "bg-icon-brand";
 				return (
 					<button
 						key={date}
@@ -58,11 +59,7 @@ export function WeekStrip({
 							aria-hidden="true"
 							className={cn(
 								"size-1.5 rounded-full",
-								dotted
-									? selected
-										? "bg-icon-inverse"
-										: "bg-icon-brand"
-									: "bg-transparent",
+								dotted ? dotColor : "bg-transparent",
 							)}
 						/>
 					</button>

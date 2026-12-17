@@ -194,6 +194,16 @@ function checkType(
     throw new FieldTypeImmutableError(index);
 }
 
+/** The only `required` the field accepts, or null when it can be either. */
+function fixedRequired(
+  type: FieldInputData['type'],
+  systemKey: SystemKey | null,
+): boolean | null {
+  if (systemKey !== null && !OPTIONAL_SYSTEM_KEYS.includes(systemKey))
+    return true;
+  return type === 'yes_no' ? false : null;
+}
+
 function checkRequired(
   input: FieldInputData,
   systemKey: SystemKey | null,
@@ -201,13 +211,7 @@ function checkRequired(
 ): void {
   if (input.required === undefined) return;
 
-  const fixed =
-    systemKey !== null && !OPTIONAL_SYSTEM_KEYS.includes(systemKey)
-      ? true
-      : input.type === 'yes_no'
-        ? false
-        : null;
-
+  const fixed = fixedRequired(input.type, systemKey);
   if (fixed !== null && input.required !== fixed)
     throw new FieldRequiredLockedError(index);
 }
