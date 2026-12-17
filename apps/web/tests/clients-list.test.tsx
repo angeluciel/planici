@@ -331,30 +331,6 @@ describe("List states", () => {
 		expect(screen.queryByText(tc("list.empty"))).toBeNull();
 	});
 
-	it("AC-0004-19 shows the error state with a retry control when the list request fails with 500, and retry loads the list", async () => {
-		let fail = true;
-		serveList(() => (fail ? 500 : listReply([clientRow("Ana Souza")])));
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-
-		await screen.findByText(tc("list.error"));
-		fail = false;
-		fireEvent.click(await retryButton());
-
-		await screen.findByText("Ana Souza");
-		expect(screen.queryByText(tc("list.error"))).toBeNull();
-	});
-
-	it("AC-0004-49 shows skeleton rows with the loading copy before the list has loaded", async () => {
-		on("GET", "/api/clients", never);
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-
-		const marker = await screen.findAllByText(tc("list.loading"));
-		expect(marker.length).toBeGreaterThan(0);
-		expect(screen.queryByText(tc("list.empty"))).toBeNull();
-	});
-
 	it("AC-0004-12 (badge) shows the 'Inativo' badge on rows of the Inativos filter, which sends status=inactive", async () => {
 		serveList((query) =>
 			query.get("status") === "inactive"
@@ -475,7 +451,7 @@ describe("Table states", () => {
 		]);
 	});
 
-	it("AC-0018-35 while loading shows the column names and skeleton rows, with no total", async () => {
+	it("AC-0018-35, AC-0004-49 while loading shows the column names and skeleton rows, with no total", async () => {
 		on("GET", "/api/clients", never);
 		serveClientTemplates([]);
 		renderClients(<ClientsList />);
@@ -490,7 +466,7 @@ describe("Table states", () => {
 		expect(screen.queryByText(tc("list.empty"))).toBeNull();
 	});
 
-	it("AC-0018-36 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
+	it("AC-0018-36, AC-0004-19 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
 		let fail = true;
 		serveList(() => (fail ? 500 : listReply([clientRow("Ana Souza")])));
 		serveClientTemplates([]);

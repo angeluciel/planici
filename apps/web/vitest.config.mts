@@ -62,6 +62,9 @@ export default defineConfig({
 				],
 				test: {
 					name: "unit",
+					// The pre-push hook runs api and web tests at once; on 2 cores the heaviest
+					// screens pass the default 5 s.
+					testTimeout: 15_000,
 					environment: "jsdom",
 					include: ["tests/**/*.test.{ts,tsx}"],
 					setupFiles: ["./tests/setup.ts"],
