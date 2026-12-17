@@ -366,23 +366,6 @@ describe("List states", () => {
 // ------------------------------------------------------------------- search
 
 describe("Search", () => {
-	it("AC-0004-48 names the query in the no-results state when the search finds nothing", async () => {
-		serveList((query) =>
-			query.get("q") === "zzz"
-				? EMPTY_LIST
-				: listReply([clientRow("Ana Souza"), clientRow("Bruno Lima")]),
-		);
-		serveClientTemplates([]);
-		renderClients(<ClientsList />);
-		await screen.findByText("Ana Souza");
-
-		typeSearch("zzz");
-
-		await screen.findByText(tc("list.noResults", { q: "zzz" }));
-		expect(listCalls().some((c) => c.query.get("q") === "zzz")).toBe(true);
-		expect(screen.queryByText("Bruno Lima")).toBeNull();
-	});
-
 	it("AC-0004-53 sends no search request and shows the hint when the box holds one character", async () => {
 		serveList(listReply([clientRow("Ana Souza")]));
 		serveClientTemplates([]);
@@ -489,7 +472,7 @@ describe("Table states", () => {
 		expect(screen.queryByText(tc("list.errorHint"))).toBeNull();
 	});
 
-	it("AC-0018-37 a search with no result shows the message, with no table or card", async () => {
+	it("AC-0018-37, AC-0004-48 a search with no result names the query, with no table or card", async () => {
 		serveList((query) =>
 			query.get("q") === "xyz"
 				? EMPTY_LIST
@@ -497,14 +480,18 @@ describe("Table states", () => {
 		);
 		serveClientTemplates([]);
 		renderClients(<ClientsList />);
-		await screen.findByText("Ana Souza");
+		const name = await screen.findByRole("button", { name: "Ana Souza" });
+		fireEvent.click(name);
+		await screen.findByRole("region", { name: "Ana Souza" });
 
 		typeSearch("xyz");
 
 		await screen.findByText(tc("list.noResults", { q: "xyz" }));
+		expect(listCalls().some((c) => c.query.get("q") === "xyz")).toBe(true);
 		expect(screen.queryByRole("table")).toBeNull();
 		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
 		expect(screen.queryByRole("region", { name: "Ana Souza" })).toBeNull();
+		expect(screen.queryByText("Bruno Lima")).toBeNull();
 	});
 
 	it("AC-0018-39 the closing block shows below the table", async () => {
