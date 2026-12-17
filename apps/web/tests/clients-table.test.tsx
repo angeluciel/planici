@@ -304,8 +304,7 @@ const selected = () =>
 		.queryAllByRole("button", { pressed: true })
 		.map((el) => el.textContent?.trim());
 const card = (name: string) => screen.queryByRole("region", { name });
-const waitCard = (name: string) =>
-	screen.findByRole("region", { name }) as Promise<HTMLElement>;
+const waitCard = (name: string) => screen.findByRole("region", { name });
 
 /** Clicks the name as a user does: focus, then click. */
 function select(name: string) {
