@@ -34,7 +34,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
   
-  test:
+  api-test:
     name: Unit Tests
     runs-on: ubuntu-latest
 
@@ -52,8 +52,8 @@ jobs:
       # SPEC-0013 P-9: the legal text checks compare published.json with main; the checkout is shallow
       - run: git fetch --no-tags --depth=1 origin main
 
-      - name: Unit Tests with Coverage
-        run: pnpm exec turbo run test -- --coverage
+      - name: API Unit Tests with Coverage
+        run: pnpm exec turbo run test --filter=api -- --coverage
 
       - name: Upload API Coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -62,19 +62,58 @@ jobs:
           path: apps/api/coverage/lcov.info
           if-no-files-found: error
           retention-days: 7
-        
-      - name: Upload Web Coverage
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+
+  web-test:
+    name: Web Unit Tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
-          name: web-coverage-${{ github.sha }}
-          path: apps/web/coverage/lcov.info
+          runtime: node@24
+          cache: true
+          install: false
+
+      - run: pnpm ci
+
+      - run: git fetch --no-tags --depth=1 origin main
+
+      - name: Build Web workspace dependencies
+        run: pnpm --filter "web^..." run build
+
+      - name: Run Web Unit Shard
+        run: >
+          pnpm --filter web test
+          --coverage
+          --shard=${{ matrix.shard }}/2
+          --reporter=default
+          --reporter=blob
+          --outputFile.blob=shard-reports/web-${{ matrix.shard }}.json
+
+      - name: Upload Web Shard Report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: web-shard-${{ matrix.shard }}-${{ github.sha }}
+          path: apps/web/shard-reports/web-${{ matrix.shard }}.json
           if-no-files-found: error
           retention-days: 7
 
   e2e:
-    name: API E2E
+    name: API E2E (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4]
+    
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -85,21 +124,27 @@ jobs:
           install: false
 
       - run: pnpm ci
-      
+
       - name: Build API workspace dependencies
         run: pnpm --filter "api^..." run build
 
-      - name: Run API E2E Tests
-        run: pnpm --filter api test:e2e --coverage
+      - name: Run API E2E Shard
+        run: >
+          pnpm --filter api test:e2e
+          --coverage
+          --shard=${{ matrix.shard }}/4
+          --reporter=default
+          --reporter=blob
+          --outputFile.blob=shard-reports/e2e-${{ matrix.shard }}.json
 
-      - name: Upload API E2E Coverage
+      - name: Upload API E2E Report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: api-e2e-coverage-${{ github.sha }}
-          path: apps/api/coverage-e2e/lcov.info
+          name: api-e2e-shard-${{ matrix.shard }}-${{ github.sha }}
+          path: apps/api/shard-reports/e2e-${{ matrix.shard }}.json
           if-no-files-found: error
           retention-days: 7
-    
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -118,7 +163,7 @@ jobs:
 
   sonar:
     name: SonarQube Analysis
-    needs: [quality, test, e2e]
+    needs: [quality, api-test, web-test, e2e]
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
 
@@ -139,22 +184,38 @@ jobs:
           name: api-coverage-${{ github.sha }}
           path: apps/api/coverage/
 
-      - name: Download API E2E Coverage
+      - name: Download API E2E Shards
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: api-e2e-coverage-${{ github.sha }}
-          path: apps/api/coverage-e2e/
+          pattern: api-e2e-shard-*-${{ github.sha }}
+          path: ${{ runner.temp }}/api-e2e-shards
+          merge-multiple: true
 
-      - name: Download Web Coverage
+      - name: Download Web Shards
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: web-coverage-${{ github.sha }}
-          path: apps/web/coverage/
+          pattern: web-shard-*-${{ github.sha }}
+          path: ${{ runner.temp }}/web-shards
+          merge-multiple: true
 
       - run: pnpm ci
 
       - name: Build api and web workspace dependencies
         run: pnpm --filter "api^..." --filter "web^..." run build
+
+      - name: Merge API E2E Coverage
+        run: >
+          pnpm --filter api test:e2e
+          --merge-reports="$RUNNER_TEMP/api-e2e-shards"
+          --coverage
+          --reporter=default
+
+      - name: Merge Web Coverage
+        run: >
+          pnpm --filter web test
+          --merge-reports="$RUNNER_TEMP/web-shards"
+          --coverage
+          --reporter=default
 
       - name: Verify LCOV Reports
         run: |
