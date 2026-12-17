@@ -1,5 +1,9 @@
 # Backlog de ideias
 
+> **O acompanhamento é feito no Jira:** [space planici (TCC)](https://jpmizidoro.atlassian.net/browse/TCC) (precisa de
+> login). As ideias B-01 a B-16 viraram cards em 2026-12-17, e o status e as decisões ficam lá. Este arquivo guarda o
+> registro original. Das sugestões da Parte 2, só S-01 (TCC-81) e S-03 (TCC-153) estão no Jira.
+
 Lista de ideias para o Planici, anotadas para não se perderem. Criada em 2026-12-17.
 
 **Isto não é requisito nem compromisso.** Nada aqui está aprovado. Quando uma ideia for escolhida, ela vira spec
