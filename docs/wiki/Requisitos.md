@@ -209,7 +209,7 @@ it('AC-0001-27 migrates after the typed name, trimmed (R9), and raises the revis
 | SPEC-0006 | Lista de clientes: filtro por modelo, total e ordenação | Implemented | RF-09, RN-02 |
 | SPEC-0007 | Nome do cadastro como título da página | Implemented | RF-40, RF-41, RN-04, RN-06, RNF-18 |
 | SPEC-0008 | Cabeçalho, troca de organização e menu móvel | Implemented | RF-04a, RN-01, RN-02, RNF-08, RNF-16, RNF-18 |
-| SPEC-0009 | Endereço IP do cliente nas requisições à API | Approved (implementada) | RNF-10, RNF-11, RNF-12 |
+| SPEC-0009 | Endereço IP do cliente nas requisições à API | Implemented | RNF-10, RNF-11, RNF-12 |
 | SPEC-0010 | Isolamento de tenants garantido pelo banco | Draft | RNF-07, RN-02 |
 | SPEC-0011 | Perfil do profissional | Draft | RF-04, RN-01, RNF-15, RNF-16 |
 | SPEC-0012 | Recuperação de senha | Draft | RF-03, RN-26, RNF-08, RNF-10 |
@@ -217,7 +217,7 @@ it('AC-0001-27 migrates after the typed name, trimmed (R9), and raises the revis
 | SPEC-0014 | Agenda e novo agendamento | Draft | RF-20, RF-22, RN-02, RN-10 |
 | SPEC-0015 | Página não encontrada | Approved (implementada) | — (decisão do dono) |
 
-> **TODO (dono):** marcar SPEC-0009, SPEC-0013 e SPEC-0015 como `Implemented` ao fechar cada tarefa, e atualizar
+> **TODO (dono):** marcar SPEC-0013 e SPEC-0015 como `Implemented` ao fechar cada tarefa, e atualizar
 > esta tabela.
 
 ## Validação com usuários
