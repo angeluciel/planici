@@ -54,50 +54,67 @@ type Failure = { type: string; message: string };
 
 const failure = (message: string): Failure => ({ type: "validation", message });
 
+type Failures = Record<string, Failure>;
+
+// The typed date and times, read; null when they are not a date or a time.
+type When = {
+	date: ReturnType<typeof dateOf>;
+	start: ReturnType<typeof parseTimeInput>;
+	end: ReturnType<typeof parseTimeInput>;
+};
+
 // 4.2 step 10: client, service, date, start and end are filled in and the end
-// differs from the start; each failing field names its message. The rest of the
-// contract (the 24-hour limit) is the shared schema's.
-const resolver: Resolver<Values> = (values) => {
-	const errors: Record<string, Failure> = {};
+// differs from the start; each failing field names its message.
+function fieldFailures(values: Values, { date, start, end }: When): Failures {
+	const errors: Failures = {};
 	if (!values.client) errors.client = failure("appointmentClient.required");
 	if (!values.service) errors.service = failure("appointmentService.required");
 
-	const date = dateOf(values.date);
 	if (isEmptyDate(values.date))
 		errors.date = failure("appointmentDate.required");
 	else if (!date) errors.date = failure("appointmentStart.invalid");
 
-	const start = parseTimeInput(values.start);
 	if (!values.start.trim()) errors.start = failure("appointmentTime.required");
 	else if (start === null) errors.start = failure("appointmentStart.invalid");
 
-	const end = parseTimeInput(values.end);
 	if (!values.end.trim()) errors.end = failure("appointmentEnd.required");
 	else if (end === null) errors.end = failure("appointmentEnd.invalid");
 	else if (end === start) errors.end = failure("appointmentEnd.sameAsStart");
 
-	if (
-		Object.keys(errors).length === 0 &&
-		date &&
-		start !== null &&
-		end !== null
-	) {
-		const instants = formInstants({ date, start, end });
-		const parsed = AppointmentCreateRequestSchema.safeParse({
-			clientId: values.client?.id,
-			serviceId: values.service?.id,
-			startsAt: instants?.startsAt,
-			endsAt: instants?.endsAt,
-			notes: values.notes,
-		});
-		if (!parsed.success) {
-			const issue = parsed.error.issues[0];
-			const field = issue?.path[0];
-			if (field === "notes") errors.notes = failure("appointmentNotes.invalid");
-			else
-				errors.end = failure(issue?.message ?? "appointmentDuration.invalid");
-		}
-	}
+	return errors;
+}
+
+// The rest of the contract (the 24-hour limit) is the shared schema's.
+function contractFailures(
+	values: Values,
+	{ date, start, end }: When,
+): Failures {
+	if (!date || start === null || end === null) return {};
+
+	const instants = formInstants({ date, start, end });
+	const parsed = AppointmentCreateRequestSchema.safeParse({
+		clientId: values.client?.id,
+		serviceId: values.service?.id,
+		startsAt: instants?.startsAt,
+		endsAt: instants?.endsAt,
+		notes: values.notes,
+	});
+	if (parsed.success) return {};
+
+	const issue = parsed.error.issues[0];
+	if (issue?.path[0] === "notes")
+		return { notes: failure("appointmentNotes.invalid") };
+	return { end: failure(issue?.message ?? "appointmentDuration.invalid") };
+}
+
+const resolver: Resolver<Values> = (values) => {
+	const when: When = {
+		date: dateOf(values.date),
+		start: parseTimeInput(values.start),
+		end: parseTimeInput(values.end),
+	};
+	let errors = fieldFailures(values, when);
+	if (Object.keys(errors).length === 0) errors = contractFailures(values, when);
 
 	if (Object.keys(errors).length > 0) {
 		return { values: {}, errors: errors as FieldErrors<Values> };
