@@ -121,63 +121,6 @@ export function EntityPicker<T extends { id: string }>({
 	const showList = open && !tooShort && source.items.length > 0;
 	const listBusy = open && !tooShort && source.pending;
 
-	let message: ReactNode = null;
-	if (open) {
-		if (tooShort) {
-			message = (
-				<p className="px-2 py-2 font-body-sm text-text-secondary">
-					{copy.searchHint}
-				</p>
-			);
-		} else if (source.pending) {
-			message = (
-				<p
-					aria-live="polite"
-					className="px-2 py-2 font-body-sm text-text-secondary"
-				>
-					{copy.loading}
-				</p>
-			);
-		} else if (source.error) {
-			message = (
-				<div className="flex flex-col items-start gap-2 px-2 py-2">
-					<p className="font-body-sm text-text-status-danger">{copy.error}</p>
-					<Button
-						variant="secondary"
-						text={copy.retry}
-						onPress={source.retry}
-						className="w-auto"
-					/>
-				</div>
-			);
-		} else if (source.items.length === 0) {
-			message = q ? (
-				<p className="px-2 py-2 font-body-sm text-text-secondary">
-					{copy.noResults(q)}
-				</p>
-			) : (
-				<div className="flex flex-col items-start gap-2 px-2 py-2">
-					<p className="font-body-sm text-text-secondary">{copy.empty}</p>
-					<Link
-						href={copy.createHref}
-						className="font-body-sm font-medium text-text-link underline focus-visible:outline-2 focus-visible:outline-border-focused"
-					>
-						{copy.create}
-					</Link>
-				</div>
-			);
-		} else if (source.loadingMore) {
-			message = (
-				<p
-					aria-live="polite"
-					className="px-2 py-2 font-body-sm text-text-secondary"
-				>
-					{copy.loading}
-				</p>
-			);
-		}
-	}
-
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: closes the popup when focus leaves the field and its popup
 		<div
@@ -250,9 +193,78 @@ export function EntityPicker<T extends { id: string }>({
 								</div>
 							))}
 					</div>
-					{message}
+					<PickerMessage
+						copy={copy}
+						source={source}
+						q={q}
+						tooShort={tooShort}
+					/>
 				</div>
 			)}
+		</div>
+	);
+}
+
+// What the popup says below its options: the short-search hint, loading, the
+// failure, the empty list or no result; nothing once every option shows.
+function PickerMessage({
+	copy,
+	source,
+	q,
+	tooShort,
+}: Readonly<{
+	copy: PickerCopy;
+	source: PickerSource<unknown>;
+	q: string | undefined;
+	tooShort: boolean;
+}>) {
+	const loading = (
+		<p
+			aria-live="polite"
+			className="px-2 py-2 font-body-sm text-text-secondary"
+		>
+			{copy.loading}
+		</p>
+	);
+
+	if (tooShort) {
+		return (
+			<p className="px-2 py-2 font-body-sm text-text-secondary">
+				{copy.searchHint}
+			</p>
+		);
+	}
+	if (source.pending) return loading;
+	if (source.error) {
+		return (
+			<div className="flex flex-col items-start gap-2 px-2 py-2">
+				<p className="font-body-sm text-text-status-danger">{copy.error}</p>
+				<Button
+					variant="secondary"
+					text={copy.retry}
+					onPress={source.retry}
+					className="w-auto"
+				/>
+			</div>
+		);
+	}
+	if (source.items.length > 0) return source.loadingMore ? loading : null;
+	if (q) {
+		return (
+			<p className="px-2 py-2 font-body-sm text-text-secondary">
+				{copy.noResults(q)}
+			</p>
+		);
+	}
+	return (
+		<div className="flex flex-col items-start gap-2 px-2 py-2">
+			<p className="font-body-sm text-text-secondary">{copy.empty}</p>
+			<Link
+				href={copy.createHref}
+				className="font-body-sm font-medium text-text-link underline focus-visible:outline-2 focus-visible:outline-border-focused"
+			>
+				{copy.create}
+			</Link>
 		</div>
 	);
 }
