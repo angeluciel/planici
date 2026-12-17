@@ -283,7 +283,7 @@ describe("List states", () => {
 		]);
 	});
 
-	it("AC-0016-33 a search with no result shows the message, with no table or card", async () => {
+	it("AC-0016-33, AC-0005-50 a search with no result names the query, with no table or card", async () => {
 		const rows = [serviceRow("Avaliação"), serviceRow("Retorno")];
 		serveList((query) =>
 			query.get("q") === "xyz"
@@ -299,10 +299,12 @@ describe("List states", () => {
 		typeSearch("xyz");
 
 		await screen.findByText(ts("list.noResults", { q: "xyz" }));
+		expect(listCalls().some((c) => c.query.get("q") === "xyz")).toBe(true);
 		expect(screen.queryByRole("table")).toBeNull();
 		expect(screen.queryAllByRole("columnheader")).toHaveLength(0);
 		expect(screen.queryByRole("region", { name: "Avaliação" })).toBeNull();
 		expect(screen.queryByText("Retorno")).toBeNull();
+		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
 	});
 
 	it("AC-0016-34, AC-0005-49 a failed list shows the text and hint with no total, and 'Tentar novamente' asks again", async () => {
@@ -340,24 +342,6 @@ describe("List states", () => {
 
 		await screen.findByText(ts("list.emptyFilter"));
 		expect(screen.queryByText(ts("list.empty"))).toBeNull();
-	});
-
-	it("AC-0005-50 names the query in the no-results state when the search finds nothing", async () => {
-		serveList((query) =>
-			query.get("q") === "zzz"
-				? EMPTY_LIST
-				: listReply([serviceRow("Avaliação"), serviceRow("Retorno")]),
-		);
-		serveServiceTemplates([]);
-		renderServices(<ServicesList />);
-		await screen.findByText("Avaliação");
-
-		typeSearch("zzz");
-
-		await screen.findByText(ts("list.noResults", { q: "zzz" }));
-		expect(listCalls().some((c) => c.query.get("q") === "zzz")).toBe(true);
-		expect(screen.queryByText("Retorno")).toBeNull();
-		expect(screen.queryByText(/^\d+ serviços?$/)).toBeNull();
 	});
 
 	it("AC-0005-52 sends no search request and shows the hint when the box holds one character", async () => {
