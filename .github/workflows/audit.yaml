@@ -1,0 +1,34 @@
+name: Audit
+
+# Kept out of ci.yaml on purpose: CD calls that workflow before every deploy, and an advisory published today must not
+# block a rollback or a hotfix.
+on:
+  pull_request:
+    branches: [main, dev]
+  # New advisories appear without any change to the code.
+  schedule:
+    - cron: '0 11 * * 1' # Mondays, 08:00 in São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          runtime: node@24
+          install: false
+
+      # Reads the lockfile, so nothing is installed. To accept an advisory, add --ignore <GHSA> with the reason here.
+      - run: pnpm audit --prod --audit-level high
