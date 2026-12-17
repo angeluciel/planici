@@ -4,12 +4,12 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import React from "react";
 import { tv } from "tailwind-variants";
+import { FieldBox, FieldIcon, FieldSlot } from "./field-box";
 import { FieldHint } from "./field-hint";
 import { type FieldStatus, inputVariants } from "./input-variants";
 
 const comboboxVariants = tv({
 	slots: {
-		trigger: "transition-transform data-[popup-open]:rotate-180",
 		positioner: "z-[999] outline-none absolute!",
 		popup: [
 			"w-[var(--anchor-width)] max-h-[min(var(--available-height),20rem)]",
@@ -74,6 +74,7 @@ export function Combobox({
 	const labelId = `${inputId}-label`;
 	const hintId = `${inputId}-hint`;
 
+	const [open, setOpen] = React.useState(false);
 	const fieldRef = React.useRef<HTMLDivElement>(null);
 
 	const s = inputVariants({ status, disabled });
@@ -85,6 +86,7 @@ export function Combobox({
 			value={value}
 			defaultValue={defaultValue}
 			onValueChange={onValueChange}
+			onOpenChange={setOpen}
 			itemToStringLabel={(item: ComboboxOption) => item.label}
 			isItemEqualToValue={(a: ComboboxOption, b: ComboboxOption) =>
 				a.value === b.value
@@ -99,27 +101,31 @@ export function Combobox({
 					</label>
 				)}
 
-				<div ref={fieldRef} className={s.textfield()}>
+				<FieldBox ref={fieldRef} className={s.textfield()} disabled={disabled}>
 					{LeadingIcon && (
-						<span aria-hidden className={s.leading()}>
-							<LeadingIcon />
-						</span>
+						<FieldSlot className={s.leading()}>
+							<FieldIcon icon={LeadingIcon} />
+						</FieldSlot>
 					)}
 
-					<BaseCombobox.Input
-						id={inputId}
-						placeholder={placeholder}
-						className={s.input()}
-						aria-invalid={status === "error" || undefined}
-						aria-describedby={help ? hintId : undefined}
-					/>
-					<BaseCombobox.Trigger
-						aria-label="Show options"
-						className={s.trailing({ class: [s.trailingButton(), c.trigger()] })}
-					>
-						<ChevronDown />
-					</BaseCombobox.Trigger>
-				</div>
+					<FieldSlot className="flex min-w-0 flex-1">
+						<BaseCombobox.Input
+							id={inputId}
+							placeholder={placeholder}
+							className={s.input()}
+							aria-invalid={status === "error" || undefined}
+							aria-describedby={help ? hintId : undefined}
+						/>
+					</FieldSlot>
+					<FieldSlot className={s.trailing()}>
+						<BaseCombobox.Trigger
+							aria-label="Show options"
+							className={s.trailingButton()}
+						>
+							<FieldIcon icon={ChevronDown} flipped={open} />
+						</BaseCombobox.Trigger>
+					</FieldSlot>
+				</FieldBox>
 
 				<FieldHint
 					id={hintId}

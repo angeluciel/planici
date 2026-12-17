@@ -7,13 +7,13 @@ export const inputVariants = tv({
 		label: "flex w-full items-center pb-1.5 font-body-sm font-medium",
 		// the border is always there, so no state moves the layout
 		textfield: [
-			"flex w-full cursor-text items-center gap-2 rounded-md border px-2.75",
-			"transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
+			"relative flex w-full cursor-text items-center gap-2 rounded-md border px-2.75",
+			"transition-colors duration-150 ease-out",
 		],
-		leading: "shrink-0 text-icon-subtle [&_svg]:size-4",
+		leading: "flex shrink-0 text-icon-subtle [&_svg]:size-4",
 		input:
 			"flex w-full min-w-0 flex-1 items-center bg-transparent py-1.75 font-body-md focus:outline-none",
-		trailing: "shrink-0 text-icon-subtle [&_svg]:size-4",
+		trailing: "flex shrink-0 text-icon-subtle [&_svg]:size-4",
 		// a trailing icon that can be pressed: 32px to hit, without growing the field
 		trailingButton:
 			"-m-2 cursor-pointer rounded-md p-2 focus-visible:outline-2 focus-visible:outline-border-focused disabled:cursor-not-allowed",
@@ -39,12 +39,11 @@ export const inputVariants = tv({
 				input:
 					"cursor-not-allowed text-text-disabled placeholder:text-text-disabled",
 				trailing: "opacity-40",
-				hint: "text-text-disabled",
+				// still readable: it may say why the field is locked
+				hint: "text-text-secondary",
 			},
 			false: {
 				label: "text-text-primary",
-				textfield:
-					"focus-within:ring-3 focus-within:ring-background-brand-subtler",
 				input: "text-text-primary placeholder:text-text-secondary",
 			},
 		},

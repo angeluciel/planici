@@ -1,4 +1,5 @@
 import React from "react";
+import { FieldBox, FieldSlot } from "./field-box";
 import { FieldHint } from "./field-hint";
 import { type FieldStatus, inputVariants } from "./input-variants";
 
@@ -33,17 +34,22 @@ export function Textarea({
 					{label}
 				</label>
 			)}
-			<div className={s.textfield({ class: "items-start" })}>
-				<textarea
-					{...props}
-					id={textareaId}
-					rows={rows}
-					disabled={disabled}
-					className={s.input({ class: "resize-y" })}
-					aria-invalid={status === "error" || undefined}
-					aria-describedby={help ? hintId : undefined}
-				/>
-			</div>
+			<FieldBox
+				className={s.textfield({ class: "items-start" })}
+				disabled={disabled}
+			>
+				<FieldSlot className="flex min-w-0 flex-1">
+					<textarea
+						{...props}
+						id={textareaId}
+						rows={rows}
+						disabled={disabled}
+						className={s.input({ class: "resize-y" })}
+						aria-invalid={status === "error" || undefined}
+						aria-describedby={help ? hintId : undefined}
+					/>
+				</FieldSlot>
+			</FieldBox>
 
 			<FieldHint id={hintId} status={status} disabled={disabled} text={help} />
 		</div>
