@@ -309,6 +309,8 @@ export type ShellOptions = {
 	width?: number;
 	/** Whether the user allowed "preferências" cookies. Default: refused. */
 	preferences?: boolean;
+	/** What to do with an error a boundary caught; React logs it by default. */
+	onCaughtError?: typeof ignoreNotFound;
 };
 
 function tree(options: ShellOptions, tenantId: string): ReactNode {
@@ -362,7 +364,9 @@ export function renderShell(options: ShellOptions = {}): ShellRender {
 	const tenantId = options.tenantId ?? ANA_ID;
 	pointRouteAt(tenantId);
 
-	const result = render(tree(options, tenantId));
+	const result = render(tree(options, tenantId), {
+		onCaughtError: options.onCaughtError,
+	});
 	const changeTenant = (next: string) => {
 		pointRouteAt(next);
 		act(() => result.rerender(tree(options, next)));
@@ -376,6 +380,18 @@ export function renderShell(options: ShellOptions = {}): ShellRender {
 }
 
 // -------------------------------------------------------------- DOM helpers
+
+/**
+ * For a test that expects a 404: React logs every error a boundary catches, and
+ * this drops only notFound()'s, as Next does in the app. The rest still shows.
+ */
+export function ignoreNotFound(
+	error: unknown,
+	{ componentStack }: { componentStack?: string },
+) {
+	if (error instanceof Error && error.message === "NEXT_NOT_FOUND") return;
+	console.error(error, componentStack);
+}
 
 /** Pointer down then click: what a tap sends, for the menus that open on press. */
 export function press(target: Element) {

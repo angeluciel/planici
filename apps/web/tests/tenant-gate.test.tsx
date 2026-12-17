@@ -1,6 +1,7 @@
 import type { Tenant } from "@planici/schemas";
 import {
 	cleanup,
+	type RenderOptions,
 	render,
 	screen,
 	waitFor,
@@ -14,6 +15,7 @@ import {
 	ANA_ID,
 	atelieDuda,
 	clinicaBia,
+	ignoreNotFound,
 	renderShell,
 	resetShell,
 	studioAna,
@@ -59,13 +61,14 @@ const tenant: Tenant = {
 	createdAt: "2026-09-01T12:00:00.000Z",
 };
 
-function renderGate() {
+function renderGate(options?: RenderOptions) {
 	return render(
 		<Boundary>
 			<TenantGate tenantId={tenant.id}>
 				<p>clients page</p>
 			</TenantGate>
 		</Boundary>,
+		options,
 	);
 }
 
@@ -93,7 +96,7 @@ describe("TenantGate", () => {
 			error: "tenant.not-found",
 		});
 
-		renderGate();
+		renderGate({ onCaughtError: ignoreNotFound });
 
 		await screen.findByText("NEXT_NOT_FOUND");
 		expect(screen.queryByText("clients page")).toBeNull();
@@ -166,7 +169,10 @@ describe("TenantGate", () => {
 			error: "tenant.not-found",
 		});
 
-		renderShell({ tenantId: atelieDuda.id });
+		renderShell({
+			tenantId: atelieDuda.id,
+			onCaughtError: ignoreNotFound,
+		});
 
 		await screen.findByText("NEXT_NOT_FOUND");
 		expect(screen.queryByRole("banner")).toBeNull();
