@@ -426,6 +426,7 @@
 				"link": "Criar nova."
 			},
 			"show-password": "Mostrar senha",
+			"hide-password": "Ocultar senha",
 			"next-btn": "Entrar",
 			"google-unavailable": "Google OAuth indisponível."
 		},

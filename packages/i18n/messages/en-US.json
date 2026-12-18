@@ -426,6 +426,7 @@
 				"link": "Create one."
 			},
 			"show-password": "Show password",
+			"hide-password": "Hide password",
 			"next-btn": "Sign in",
 			"google-unavailable": "Google OAuth not available."
 		},
