@@ -36,7 +36,7 @@ export class SesMailer implements Mailer {
       }),
     );
     this.logger.log(
-      `Sent "${message.subject}" to ${message.to}. messageId=${res.MessageId} region=${this.config.region}`,
+      `Sent "${message.subject}". messageId=${res.MessageId} region=${this.config.region}`,
     );
   }
 }

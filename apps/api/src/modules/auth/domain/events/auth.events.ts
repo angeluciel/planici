@@ -1,3 +1,4 @@
+import type { LocaleInput } from '@planici/schemas';
 import { DomainEvent } from '@shared/domain-events.js';
 
 /** Raised before the account exists */
@@ -28,6 +29,7 @@ export class PasswordResetRequestedEvent extends DomainEvent {
     readonly name: string,
     readonly token: string,
     readonly expiresInMinutes: number,
+    readonly locale: LocaleInput,
   ) {
     super();
   }

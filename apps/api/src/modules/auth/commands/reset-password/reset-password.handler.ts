@@ -9,17 +9,9 @@ import {
 import { PasswordChangedEvent } from '../../domain/events/auth.events.js';
 import { Password } from '../../domain/value-objects/password.vo.js';
 import {
-  LOGIN_ATTEMPT_REPOSITORY,
-  type LoginAttemptRepository,
-} from '../../ports/repositories/login-attempt.repository.js';
-import {
   PASSWORD_RESET_REPOSITORY,
   type PasswordResetRepository,
 } from '../../ports/repositories/password-reset.repository.js';
-import {
-  REFRESH_TOKEN_REPOSITORY,
-  type RefreshTokenRepository,
-} from '../../ports/repositories/refresh-token.repository.js';
 import {
   USER_REPOSITORY,
   type UserRepository,
@@ -32,10 +24,6 @@ export class ResetPasswordHandler implements ICommandHandler<ResetPasswordComman
     @Inject(PASSWORD_RESET_REPOSITORY)
     private readonly resets: PasswordResetRepository,
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
-    @Inject(REFRESH_TOKEN_REPOSITORY)
-    private readonly refreshTokens: RefreshTokenRepository,
-    @Inject(LOGIN_ATTEMPT_REPOSITORY)
-    private readonly attempts: LoginAttemptRepository,
     private readonly hasher: PasswordHasher,
     private readonly events: EventBus,
   ) {}
@@ -44,24 +32,24 @@ export class ResetPasswordHandler implements ICommandHandler<ResetPasswordComman
     const stored = await this.resets.findByTokenHash(hashSecret(command.token));
 
     if (!stored || stored.consumedAt) throw new InvalidTokenError();
+
+    // a gone or inactive account answers before the lifetime does (SPEC-0012 §4.3)
+    const user = await this.users.findById(stored.userId);
+    if (!user?.isActive) throw new InvalidTokenError();
     if (stored.expiresAt.getTime() <= Date.now()) throw new ExpiredTokenError();
 
-    const user = await this.users.findById(stored.userId);
-    if (!user) throw new InvalidTokenError();
     // um reset de senha nn pode pular a politica de senha segura
     const password = Password.create(command.password);
 
-    await this.users.updatePassword(
-      user.id,
-      await this.hasher.hash(password.expose()),
-    );
-    await this.resets.consume(stored.id);
-
-    // invalida todas as sessões em caso de logout ou troca de senha
-    await this.refreshTokens.revokeAllForUser(user.id, 'password-changed');
-
-    // se consegue resetar a senha, nao precisa desconectar
-    await this.attempts.clear(user.email);
+    const redeemed = await this.resets.redeem({
+      tokenId: stored.id,
+      userId: user.id,
+      email: user.email,
+      // bcrypt is slow, so it runs before the transaction
+      passwordHash: await this.hasher.hash(password.expose()),
+    });
+    // another submission of the same link won
+    if (!redeemed) throw new InvalidTokenError();
 
     this.events.publish(new PasswordChangedEvent(user.id, user.email));
   }

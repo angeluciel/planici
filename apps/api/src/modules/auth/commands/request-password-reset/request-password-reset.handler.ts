@@ -16,6 +16,9 @@ import { Email } from '@modules/auth/domain/value-objects/email.vo.js';
 import { hashSecret } from '@shared/crypto/hash.js';
 import { PasswordResetRequestedEvent } from '@modules/auth/domain/events/auth.events.js';
 
+/** An account gets at most one reset e-mail in this window (SPEC-0012 R10). */
+const PASSWORD_RESET_WINDOW_SECONDS = 60;
+
 @CommandHandler(RequestPasswordResetCommand)
 export class RequestPasswordResetHandler implements ICommandHandler<RequestPasswordResetCommand> {
   constructor(
@@ -42,7 +45,14 @@ export class RequestPasswordResetHandler implements ICommandHandler<RequestPassw
       Date.now() + this.config.passwordResetTtlMinutes * 60_000,
     );
 
-    await this.resets.issue(user.id, hashSecret(token), expiresAt, command.ip);
+    const issued = await this.resets.issue(
+      user.id,
+      hashSecret(token),
+      expiresAt,
+      command.ip,
+      PASSWORD_RESET_WINDOW_SECONDS,
+    );
+    if (!issued) return;
 
     this.events.publish(
       new PasswordResetRequestedEvent(
@@ -51,6 +61,7 @@ export class RequestPasswordResetHandler implements ICommandHandler<RequestPassw
         user.name,
         token,
         this.config.passwordResetTtlMinutes,
+        command.locale,
       ),
     );
   }

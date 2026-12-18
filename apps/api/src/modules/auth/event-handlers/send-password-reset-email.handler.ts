@@ -17,21 +17,24 @@ export class SendPasswordResetEmailHandler implements IEventHandler<PasswordRese
   ) {}
 
   async handle(event: PasswordResetRequestedEvent): Promise<void> {
-    const link = `${this.config.webAppUrl}/reset-password?token=${encodeURIComponent(event.token)}`;
+    const link = `${this.config.webAppUrl}/${event.locale}/reset-password?token=${encodeURIComponent(event.token)}`;
 
     try {
       await this.mailer.send(
         await passwordResetEmail(event.email, {
           name: event.name,
           link,
-          locale: 'en-US',
+          locale: event.locale,
+          expiresInMinutes: event.expiresInMinutes,
           baseUrl: 'https://cdn.joaoizidoro.com',
         }),
       );
     } catch (error) {
+      // SES errors can quote the address, so neither message nor stack (SPEC-0012 R12)
+      const reason =
+        error instanceof Error ? error.constructor.name : 'unknown error';
       this.logger.error(
-        `Failed to send reset link to ${event.email}`,
-        error instanceof Error ? error.stack : error,
+        `Failed to send reset link to account ${event.userId}: ${reason}`,
       );
     }
   }

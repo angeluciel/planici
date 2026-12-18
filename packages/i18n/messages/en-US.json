@@ -408,6 +408,9 @@
 		},
 		"appointmentRange": {
 			"invalid": "Invalid period."
+		},
+		"locale": {
+			"invalid": "Unsupported language."
 		}
 	},
 	"auth": {
@@ -521,6 +524,45 @@
 			"loading": "Loading your registration…",
 			"checking": "Checking…",
 			"retry": "Try again"
+		},
+		"forgot-password": {
+			"title": "Forgot your password?",
+			"description": "Enter your account's e-mail and we'll send you a link to create a new password.",
+			"submit": "Send link",
+			"submitting": "Sending…",
+			"back-to-login": "Back to sign-in",
+			"sent": {
+				"title": "Check your e-mail",
+				"description": "If there is an account with {email}, you'll receive a link to create a new password. Check your spam folder too.",
+				"resend": "Send again",
+				"resend-wait": "Wait {seconds}s"
+			},
+			"errors": {
+				"rate-limited": "Too many attempts. Wait a moment and try again."
+			}
+		},
+		"reset-password": {
+			"title": "Create a new password",
+			"description": "Choose your account's new password.",
+			"password-label": "New password",
+			"confirm-label": "Confirm the new password",
+			"submit": "Save new password",
+			"submitting": "Saving…",
+			"success": {
+				"title": "Password changed",
+				"description": "Every device signed in to your account will be signed out within 15 minutes. Sign in with your new password.",
+				"sign-in": "Sign in"
+			},
+			"expired": {
+				"title": "Link expired"
+			},
+			"invalid": {
+				"title": "Invalid link"
+			},
+			"request-new": "Request a new link",
+			"errors": {
+				"rate-limited": "Too many attempts. Wait a moment and try again."
+			}
 		}
 	},
 	"consent": {
@@ -627,10 +669,12 @@
 	"emails": {
 		"password-reset": {
 			"preview": "Planici | Password Reset",
+			"subject": "Planici | Password reset",
 			"body": {
 				"title": "Reset your Password",
 				"subtitle": "Dear {name}, someone sent you a password reset request, you can do it via the link below.",
 				"button": "Reset Password",
+				"expiration": "This link expires in {minutes, plural, one {# minute} other {# minutes}}.",
 				"footer": "If you don't recognize this request, you can safely ignore it. Your account is safe with us."
 			},
 			"slogan": "Because managing your plans should feel this easy."

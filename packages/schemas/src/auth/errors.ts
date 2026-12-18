@@ -36,6 +36,9 @@ export const AUTH_ERROR_CODES = [
 	"privacy.outdated",
 	"termsVersion.required",
 	"privacyVersion.required",
+
+	// password recovery (SPEC-0012 §6)
+	"locale.invalid",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
