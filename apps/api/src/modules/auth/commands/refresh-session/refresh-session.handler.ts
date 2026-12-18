@@ -58,7 +58,17 @@ export class RefreshSessionHandler implements ICommandHandler<RefreshSessionComm
       throw new InvalidTokenError();
     }
 
-    await this.refreshTokens.revoke(stored.id, 'rotated');
-    return this.sessions.issue(user, command.context, stored.familyId);
+    // a reset committed during the renewal refuses it (SPEC-0024 R3)
+    return this.sessions.issueChecked(
+      user,
+      command.context,
+      () => {
+        this.logger.warn(
+          `Session renewal refused: the password changed during it (account ${user.id})`,
+        );
+        return new InvalidTokenError();
+      },
+      stored.familyId,
+    );
   }
 }

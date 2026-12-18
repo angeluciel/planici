@@ -26,13 +26,7 @@ export class SessionFactory {
     context: RefreshTokenContext,
     familyId?: string,
   ): Promise<SessionResponse> {
-    const access = await this.tokens.signAccessToken({
-      sub: user.id,
-      email: user.email,
-    });
-
     const refresh = this.tokens.issueRefreshToken(familyId);
-
     await this.refreshTokens.store(
       user.id,
       hashSecret(refresh.token),
@@ -41,9 +35,46 @@ export class SessionFactory {
       context,
     );
 
+    return this.respond(user, refresh.token);
+  }
+
+  /**
+   * Issues a session only if the password `user` was checked against is still
+   * the account's; otherwise throws `refusal()` and signs nothing
+   * (SPEC-0024 R2, R3).
+   */
+  async issueChecked(
+    user: User,
+    context: RefreshTokenContext,
+    refusal: () => Error,
+    familyId?: string,
+  ): Promise<SessionResponse> {
+    const refresh = this.tokens.issueRefreshToken(familyId);
+    const stored = await this.refreshTokens.store(
+      user.id,
+      hashSecret(refresh.token),
+      refresh.familyId,
+      refresh.expiresAt,
+      context,
+      user.passwordHash,
+    );
+    if (!stored) throw refusal();
+
+    return this.respond(user, refresh.token);
+  }
+
+  private async respond(
+    user: User,
+    refreshToken: string,
+  ): Promise<SessionResponse> {
+    const access = await this.tokens.signAccessToken({
+      sub: user.id,
+      email: user.email,
+    });
+
     return {
       accessToken: access.token,
-      refreshToken: refresh.token,
+      refreshToken,
       expiresIn: access.expiresIn,
       user: user.toPublic(),
     };

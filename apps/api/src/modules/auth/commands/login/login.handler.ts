@@ -1,4 +1,4 @@
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import type { SessionResponse } from '@planici/schemas';
@@ -27,6 +27,8 @@ import { LoginCommand } from './login.command.js';
 
 @CommandHandler(LoginCommand)
 export class LoginHandler implements ICommandHandler<LoginCommand> {
+  private readonly logger = new Logger(LoginHandler.name);
+
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(LOGIN_ATTEMPT_REPOSITORY)
@@ -39,19 +41,37 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
   ) {}
 
   async execute(command: LoginCommand): Promise<SessionResponse> {
-    const user =
-      command.payload.provider === 'email'
-        ? await this.withPassword(
-            command.payload.email,
-            command.payload.password,
-            command.context.ip,
-          )
-        : await this.withGoogle(command.payload.idToken);
+    if (command.payload.provider !== 'email') {
+      const user = await this.withGoogle(command.payload.idToken);
+      user.assertCanAuthenticate();
+      await this.users.recordLogin(user.id);
+      // the identity provider proves who signs in, not the password (SPEC-0024 Q2)
+      return this.sessions.issue(user, command.context);
+    }
 
+    const user = await this.withPassword(
+      command.payload.email,
+      command.payload.password,
+      command.context.ip,
+    );
     user.assertCanAuthenticate();
-    await this.users.recordLogin(user.id);
 
-    return this.sessions.issue(user, command.context);
+    // a reset committed after the check refuses the session; the reset already
+    // cleared the failures, so this one counts for nothing (SPEC-0024 R2, R6)
+    const session = await this.sessions.issueChecked(
+      user,
+      command.context,
+      () => {
+        this.logger.warn(
+          `Sign-in refused: the password changed during it (account ${user.id})`,
+        );
+        return new InvalidCredentialsError();
+      },
+    );
+
+    await this.attempts.clear(user.email);
+    await this.users.recordLogin(user.id);
+    return session;
   }
 
   private async withPassword(
@@ -80,7 +100,6 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
       throw new InvalidCredentialsError();
     }
 
-    await this.attempts.clear(email.value);
     return user;
   }
 

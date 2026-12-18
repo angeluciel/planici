@@ -198,6 +198,18 @@ describe('auth repositories on a failed query', () => {
         }),
     ],
     [
+      'refreshTokens.store with an expected password hash',
+      () =>
+        refreshTokens.store(
+          MARKER,
+          MARKER,
+          MARKER,
+          new Date(),
+          { ip: MARKER, userAgent: MARKER },
+          MARKER,
+        ),
+    ],
+    [
       'refreshTokens.findByTokenHash',
       () => refreshTokens.findByTokenHash(MARKER),
     ],
