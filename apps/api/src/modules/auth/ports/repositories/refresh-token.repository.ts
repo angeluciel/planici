@@ -17,13 +17,20 @@ export type RevokeReason =
   'rotated' | 'logout' | 'reuse-detected' | 'password-changed';
 
 export interface RefreshTokenRepository {
+  /**
+   * Answers whether the token was stored. With `expectedPasswordHash`, it is
+   * stored only if the account's password hash is still that value, so a
+   * session checked against a replaced password never outlives the change
+   * (SPEC-0024 R1 to R3).
+   */
   store(
     userId: string,
     tokenHash: string,
     familyId: string,
     expiresAt: Date,
     context: RefreshTokenContext,
-  ): Promise<void>;
+    expectedPasswordHash?: string | null,
+  ): Promise<boolean>;
 
   findByTokenHash(tokenHash: string): Promise<StoredRefreshToken | null>;
 

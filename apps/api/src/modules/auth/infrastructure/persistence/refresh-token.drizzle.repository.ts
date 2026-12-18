@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@src/database/database.constants.js';
 import type { Database } from '@src/database/database.module.js';
 import type {
@@ -8,7 +8,7 @@ import type {
   RevokeReason,
   StoredRefreshToken,
 } from '../../ports/repositories/refresh-token.repository.js';
-import { refreshTokens } from '@src/database/schema/index.js';
+import { refreshTokens, users } from '@src/database/schema/index.js';
 import { guardQuery } from './guard-query.js';
 
 @Injectable()
@@ -21,15 +21,40 @@ export class DrizzleRefreshTokenRepository implements RefreshTokenRepository {
     familyId: string,
     expiresAt: Date,
     context: RefreshTokenContext,
-  ): Promise<void> {
+    expectedPasswordHash?: string | null,
+  ): Promise<boolean> {
+    const row = {
+      userId,
+      tokenHash,
+      familyId,
+      expiresAt,
+      ip: context.ip,
+      userAgent: context.userAgent,
+    };
+
     return guardQuery(async () => {
-      await this.db.insert(refreshTokens).values({
-        userId,
-        tokenHash,
-        familyId,
-        expiresAt,
-        ip: context.ip,
-        userAgent: context.userAgent,
+      if (expectedPasswordHash === undefined) {
+        await this.db.insert(refreshTokens).values(row);
+        return true;
+      }
+
+      return this.db.transaction(async (tx) => {
+        // shared, so sign-ins run side by side; a password change (FOR UPDATE)
+        // waits for it, and it waits for a change already under way
+        const [user] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            and(
+              eq(users.id, userId),
+              sql`${users.passwordHash} is not distinct from ${expectedPasswordHash}`,
+            ),
+          )
+          .for('share');
+        if (!user) return false;
+
+        await tx.insert(refreshTokens).values(row);
+        return true;
       });
     });
   }

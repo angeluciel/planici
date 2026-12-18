@@ -63,7 +63,7 @@ describe('RefreshSessionHandler', () => {
       findById: vi.fn().mockResolvedValue(user),
     } as unknown as UserRepository;
     sessions = {
-      issue: vi.fn().mockResolvedValue({
+      issueChecked: vi.fn().mockResolvedValue({
         accessToken: 'a',
         refreshToken: 'b',
         expiresIn: 900,
@@ -80,7 +80,27 @@ describe('RefreshSessionHandler', () => {
     await handler.execute(new RefreshSessionCommand('raw-token', context));
 
     expect(refreshTokens.revoke).toHaveBeenCalledWith('token-1', 'rotated');
-    expect(sessions.issue).toHaveBeenCalledWith(user, context, 'family-1');
+    expect(sessions.issueChecked).toHaveBeenCalledWith(
+      user,
+      context,
+      expect.any(Function),
+      'family-1',
+    );
+  });
+
+  // SPEC-0024 P-4, P-6
+  it('refuses with token.invalid when the session is not stored', async () => {
+    vi.mocked(refreshTokens.findByTokenHash).mockResolvedValue(stored());
+    vi.mocked(sessions.issueChecked).mockImplementation(
+      async (_user, _context, refusal) => {
+        throw refusal();
+      },
+    );
+
+    await expect(
+      handler.execute(new RefreshSessionCommand('raw-token', context)),
+    ).rejects.toBeInstanceOf(InvalidTokenError);
+    expect(refreshTokens.revoke).toHaveBeenCalledTimes(1);
   });
 
   it('looks the token up by hash, never by its raw value', async () => {
@@ -106,7 +126,7 @@ describe('RefreshSessionHandler', () => {
       'family-1',
       'reuse-detected',
     );
-    expect(sessions.issue).not.toHaveBeenCalled();
+    expect(sessions.issueChecked).not.toHaveBeenCalled();
   });
 
   it('when two refreshes race on one token, the one that loses the rotation revokes the family', async () => {
@@ -122,7 +142,7 @@ describe('RefreshSessionHandler', () => {
       'family-1',
       'reuse-detected',
     );
-    expect(sessions.issue).not.toHaveBeenCalled();
+    expect(sessions.issueChecked).not.toHaveBeenCalled();
   });
 
   it('rejects an expired token without rotating it', async () => {

@@ -91,6 +91,12 @@ describe('LoginHandler', () => {
         expiresIn: 900,
         user: user.toPublic(),
       }),
+      issueChecked: vi.fn().mockResolvedValue({
+        accessToken: 'a',
+        refreshToken: 'b',
+        expiresIn: 900,
+        user: user.toPublic(),
+      }),
     } as unknown as SessionFactory;
 
     handler = new LoginHandler(
@@ -108,7 +114,27 @@ describe('LoginHandler', () => {
 
     expect(attempts.clear).toHaveBeenCalledWith('pro@planici.co');
     expect(users.recordLogin).toHaveBeenCalledWith('user-1');
-    expect(sessions.issue).toHaveBeenCalledWith(user, context);
+    expect(sessions.issueChecked).toHaveBeenCalledWith(
+      user,
+      context,
+      expect.any(Function),
+    );
+  });
+
+  // SPEC-0024 P-4, P-5
+  it('refuses with credentials.invalid when the session is not stored, without counting or clearing failures', async () => {
+    vi.mocked(sessions.issueChecked).mockImplementation(
+      async (_user, _context, refusal) => {
+        throw refusal();
+      },
+    );
+
+    await expect(handler.execute(command)).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
+    expect(attempts.registerFailure).not.toHaveBeenCalled();
+    expect(attempts.clear).not.toHaveBeenCalled();
+    expect(users.recordLogin).not.toHaveBeenCalled();
   });
 
   it('counts a wrong password and reports only `credentials.invalid`', async () => {
