@@ -9,11 +9,14 @@ interface JwtPayload {
 	exp?: number;
 }
 
+const RESET_PASSWORD = "/reset-password";
+
 const publicRoutes = [
 	{ path: "/login", whenAuthenticated: "redirect" },
 	{ path: "/register", whenAuthenticated: "redirect" },
 	{ path: "/forgot-password", whenAuthenticated: "redirect" },
-	{ path: "/reset-password", whenAuthenticated: "redirect" },
+	// SPEC-0012 Q11: a link from the e-mail opens for a signed-in person too
+	{ path: RESET_PASSWORD, whenAuthenticated: "allow" },
 	{ path: "/terms", whenAuthenticated: "allow" },
 	{ path: "/privacy", whenAuthenticated: "allow" },
 ] as const;
@@ -172,7 +175,12 @@ export async function proxy(request: NextRequest) {
 		);
 	}
 
-	return withTrace(intlMiddleware(request));
+	const response = withTrace(intlMiddleware(request));
+	// SPEC-0012 R12: the address holds the token, so no other site may see it
+	if (rest === RESET_PASSWORD) {
+		response.headers.set("Referrer-Policy", "no-referrer");
+	}
+	return response;
 }
 
 export const config: ProxyConfig = {

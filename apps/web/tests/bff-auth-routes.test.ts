@@ -568,9 +568,71 @@ describe("POST /api/auth/password/forgot", () => {
 		expect(response.status).toBe(202);
 	});
 
-	it("refuses a missing email with 400 before calling the API", async () => {
+	it("forwards the page's language to the API with the address", async () => {
+		vi.mocked(api).mockResolvedValue(null);
+
+		const response = await forgot.POST(
+			bffRequest("POST", "/auth/password/forgot", {
+				body: { email: "ana@example.com", locale: "en-US" },
+			}),
+			undefined,
+		);
+
+		expect(api).toHaveBeenCalledWith("/password/forgot", {
+			body: { email: "ana@example.com", locale: "en-US" },
+		});
+		expect(response.status).toBe(202);
+	});
+
+	// SPEC-0012 P-4, Q13: the web app no longer validates; the API's 422 comes back unchanged.
+	it("AC-0012-63 passes the API's 422 through for a missing e-mail, without a 400 of its own", async () => {
+		vi.mocked(api).mockRejectedValue(
+			new ApiError(422, { error: "email.required", field: "email" }),
+		);
+
 		const response = await forgot.POST(
 			bffRequest("POST", "/auth/password/forgot", { body: {} }),
+			undefined,
+		);
+
+		expect(api).toHaveBeenCalledWith("/password/forgot", { body: {} });
+		expect(response.status).toBe(422);
+		await expect(response.json()).resolves.toEqual({
+			error: "email.required",
+			field: "email",
+		});
+	});
+
+	it("AC-0012-63 passes the API's 422 through for an unsupported language", async () => {
+		vi.mocked(api).mockRejectedValue(
+			new ApiError(422, { error: "locale.invalid", field: "locale" }),
+		);
+
+		const response = await forgot.POST(
+			bffRequest("POST", "/auth/password/forgot", {
+				body: { email: "ana@example.com", locale: "fr-FR" },
+			}),
+			undefined,
+		);
+
+		expect(api).toHaveBeenCalledWith("/password/forgot", {
+			body: { email: "ana@example.com", locale: "fr-FR" },
+		});
+		expect(response.status).toBe(422);
+		await expect(response.json()).resolves.toEqual({
+			error: "locale.invalid",
+			field: "locale",
+		});
+	});
+
+	// SPEC-0012 P-4: the endpoint requires a JSON object and forwards it.
+	it.each([
+		["an array", []],
+		["a string", "ana@example.com"],
+		["null", null],
+	])("P-4 refuses %s as the body with 400 and calls no API", async (_label, body) => {
+		const response = await forgot.POST(
+			bffRequest("POST", "/auth/password/forgot", { body }),
 			undefined,
 		);
 
@@ -608,17 +670,85 @@ describe("POST /api/auth/password/reset", () => {
 		expectEverySessionCookieCleared(response);
 	});
 
-	it("refuses a password without a symbol with 400 before calling the API", async () => {
+	it("AC-0012-55 clears every session cookie after a reset", async () => {
+		vi.mocked(api).mockResolvedValue(null);
+
+		const response = await resetWith({
+			token: "reset-token",
+			password: "NovaSenha1!",
+		});
+
+		expect(response.status).toBe(204);
+		expectEverySessionCookieCleared(response);
+	});
+
+	// SPEC-0012 P-4, Q13: no 400 of the web app's own; the API's 422 passes through.
+	it("AC-0012-63 passes the API's 422 through for a short password and keeps the session", async () => {
+		vi.mocked(api).mockRejectedValue(
+			new ApiError(422, { error: "password.min", field: "password" }),
+		);
+
+		const response = await resetWith({
+			token: "reset-token",
+			password: "Curta1!",
+		});
+
+		expect(api).toHaveBeenCalledWith("/password/reset", {
+			body: { token: "reset-token", password: "Curta1!" },
+		});
+		expect(response.status).toBe(422);
+		await expect(response.json()).resolves.toEqual({
+			error: "password.min",
+			field: "password",
+		});
+		expectNoCookieSet(response);
+	});
+
+	it("AC-0012-63 passes the API's 422 through for a password without a symbol", async () => {
+		vi.mocked(api).mockRejectedValue(
+			new ApiError(422, { error: "password.symbol", field: "password" }),
+		);
+
 		const response = await resetWith({
 			token: "reset-token",
 			password: "novasenha1",
 		});
 
-		expect(response.status).toBe(400);
+		expect(api).toHaveBeenCalledWith("/password/reset", {
+			body: { token: "reset-token", password: "novasenha1" },
+		});
+		expect(response.status).toBe(422);
 		await expect(response.json()).resolves.toEqual({
 			error: "password.symbol",
 			field: "password",
 		});
+	});
+
+	it("AC-0012-63 passes the API's 422 through for a missing token", async () => {
+		vi.mocked(api).mockRejectedValue(
+			new ApiError(422, { error: "token.invalid", field: "token" }),
+		);
+
+		const response = await resetWith({ password: "NovaSenha1!" });
+
+		expect(api).toHaveBeenCalledWith("/password/reset", {
+			body: { password: "NovaSenha1!" },
+		});
+		expect(response.status).toBe(422);
+		await expect(response.json()).resolves.toEqual({
+			error: "token.invalid",
+			field: "token",
+		});
+	});
+
+	it.each([
+		["an array", []],
+		["a string", "reset-token"],
+		["null", null],
+	])("P-4 refuses %s as the body with 400 and calls no API", async (_label, body) => {
+		const response = await resetWith(body);
+
+		expect(response.status).toBe(400);
 		expect(api).not.toHaveBeenCalled();
 	});
 

@@ -155,7 +155,7 @@ export default function LoginForm() {
 				/>
 				<Link
 					className={cn("ml-auto relative -mt-2 link-colors font-body-sm")}
-					href={"/reset-password"}
+					href={"/forgot-password"}
 				>
 					{t("auth.login.forgot")}
 				</Link>
