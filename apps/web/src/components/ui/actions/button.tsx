@@ -65,11 +65,11 @@ export const buttonVariants = tv({
 					"bg-background-status-danger-bold hover:bg-background-status-danger-bold-hovered active:bg-background-status-danger-bold-pressed",
 				],
 				label:
-					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
+					"text-text-on-danger group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 				leading:
-					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
+					"text-text-on-danger group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 				trailing:
-					"text-text-status-danger-inverse group-hover/button:text-text-inverse group-active/button:text-text-inverse",
+					"text-text-on-danger group-hover/button:text-text-inverse group-active/button:text-text-inverse",
 			},
 		},
 		iconOnly: {
