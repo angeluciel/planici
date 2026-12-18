@@ -20,7 +20,7 @@ export function NowLine({ now }: Readonly<{ now: Date }>) {
 			style={{ top }}
 			className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
 		>
-			<span className="rounded-sm bg-background-status-danger-bold px-1 font-body-xs font-medium text-text-status-danger-inverse">
+			<span className="rounded-sm bg-background-status-danger-bold px-1 font-body-xs font-medium text-text-on-danger">
 				{clock}
 			</span>
 			<span aria-hidden="true" className="h-px flex-1 bg-border-danger" />

@@ -213,7 +213,7 @@ export function SwipeRow({
 						}}
 						className={`flex min-w-20 cursor-pointer flex-col items-center justify-center gap-1 px-4 font-body-sm focus-visible:outline-2 focus-visible:outline-border-focused ${
 							action.tone === "danger"
-								? "bg-background-status-danger-bold text-text-status-danger-inverse"
+								? "bg-background-status-danger-bold text-text-on-danger"
 								: "bg-background-brand-bold text-text-inverse"
 						}`}
 					>
