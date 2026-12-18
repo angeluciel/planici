@@ -21,6 +21,7 @@ import { tailwindConfig } from "./tailwind.js";
 export interface PasswordResetEmailProps {
 	name: string;
 	link: string;
+	expiresInMinutes: number;
 	locale: Locale;
 	baseUrl: string;
 }
@@ -28,6 +29,7 @@ export interface PasswordResetEmailProps {
 export default async function PasswordResetEmail({
 	name,
 	link,
+	expiresInMinutes,
 	locale = "en-US",
 	baseUrl,
 }: Readonly<PasswordResetEmailProps>) {
@@ -52,7 +54,7 @@ export default async function PasswordResetEmail({
 						<Section className="w-full text-center pb-2">
 							<Row>
 								<Column className="w-1/2 align-middle" align="left">
-									<Img src={`${baseUrl}/planici-logo-mono.png`} alt="ops" width={24} className="block" />
+									<Img src={`${baseUrl}/planici-logo-mono.png`} alt="Planici" width={24} className="block" />
 								</Column>
 								<Column align="right" className="w-1/2 align-middle">
 									<Text className="text-right">
@@ -69,7 +71,7 @@ export default async function PasswordResetEmail({
 									<Row>
 										<Column className="w-full" align="center">
 											{/* logo */}
-											<Img src={`${baseUrl}/planici-logo.png`} alt="ops" width={64} className="block" />
+											<Img src={`${baseUrl}/planici-logo.png`} alt="Planici" width={64} className="block" />
 											{/* title */}
 											<Heading as="h1" className="font-sans text-center text-heading-m text-bold">
 												{t("body.title")}
@@ -92,6 +94,11 @@ export default async function PasswordResetEmail({
 									{/* below text */}
 									<Row>
 										<Text>
+											<span className="text-text-secondary text-body-s-regular">
+												{t("body.expiration", { minutes: expiresInMinutes })}
+											</span>
+										</Text>
+										<Text>
 											<span className="text-text-secondary text-body-s-regular">{t("body.footer")} </span>
 										</Text>
 									</Row>
@@ -105,21 +112,10 @@ export default async function PasswordResetEmail({
 									<Text className="max-w-[240px] text-center">
 										<span className="text-text-secondary text-body-s-medium">{t("slogan")}</span>
 									</Text>
-									<Row className="align-middle" align="center" width={124}>
+									<Row className="align-middle" align="center" width={40}>
 										<Column align="center" width="40">
 											<Link href="https://github.com/angeluciel/planici" className="px-2 w-min h-min">
-												<Img src={`${baseUrl}/github1.png`} alt="gh" width={24} />
-											</Link>
-										</Column>
-
-										<Column align="center" width="40">
-											<Link href="https://example.com" className="px-2 w-min">
-												<Img src={`${baseUrl}/Vector.png`} width={24} alt="ig" />
-											</Link>
-										</Column>
-										<Column align="center" width="40">
-											<Link href="https://example.com" className="px-2 w-min">
-												<Img src={`${baseUrl}/x.png`} width={24} alt="x" />
+												<Img src={`${baseUrl}/github1.png`} alt="GitHub" width={24} />
 											</Link>
 										</Column>
 									</Row>
@@ -135,7 +131,8 @@ export default async function PasswordResetEmail({
 
 PasswordResetEmail.PreviewProps = {
 	name: "John Doe",
-	link: "https://example.com/reset",
+	link: "https://app.example/en-US/reset-password?token=example",
+	expiresInMinutes: 60,
 	locale: "en-US",
 	baseUrl: "https://cdn.joaoizidoro.com",
 } satisfies PasswordResetEmailProps;

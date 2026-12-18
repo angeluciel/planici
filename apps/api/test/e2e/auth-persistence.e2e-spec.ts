@@ -173,13 +173,22 @@ describe('auth repositories on a failed query', () => {
     ['loginAttempts.clear', () => loginAttempts.clear(MARKER)],
     [
       'passwordResets.issue',
-      () => passwordResets.issue(MARKER, MARKER, new Date(), MARKER),
+      () => passwordResets.issue(MARKER, MARKER, new Date(), MARKER, 60),
     ],
     [
       'passwordResets.findByTokenHash',
       () => passwordResets.findByTokenHash(MARKER),
     ],
-    ['passwordResets.consume', () => passwordResets.consume(MARKER)],
+    [
+      'passwordResets.redeem',
+      () =>
+        passwordResets.redeem({
+          tokenId: MARKER,
+          userId: MARKER,
+          email: MARKER,
+          passwordHash: MARKER,
+        }),
+    ],
     [
       'refreshTokens.store',
       () =>

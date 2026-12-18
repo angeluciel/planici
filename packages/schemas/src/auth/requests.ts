@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EmailSchema } from "../common.js";
+import { EmailSchema, LocaleSchema } from "../common.js";
 import {
 	CreateUser,
 	EMAIL_CODE_PATTERN,
@@ -9,7 +9,7 @@ import {
 } from "./register.js";
 
 export const PasswordSchema = z
-	.string({ error: "password.required " })
+	.string({ error: "password.required" })
 	.min(PASSWORD_MIN_LENGTH, { error: "password.min" })
 	.regex(PASSWORD_HAS_NUMBER, { error: "password.number" })
 	.regex(PASSWORD_HAS_SYMBOL, { error: "password.symbol" });
@@ -82,6 +82,7 @@ export const RefreshRequestSchema = z.object({
 // POST /auth/password/forgot
 export const ForgotPasswordSchema = z.object({
 	email: EmailSchema,
+	locale: LocaleSchema.optional(),
 });
 
 // POST /auth/password/reset

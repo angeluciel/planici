@@ -408,6 +408,9 @@
 		},
 		"appointmentRange": {
 			"invalid": "Período inválido."
+		},
+		"locale": {
+			"invalid": "Idioma não suportado."
 		}
 	},
 	"auth": {
@@ -521,6 +524,45 @@
 			"loading": "Carregando seu cadastro…",
 			"checking": "Verificando…",
 			"retry": "Tentar novamente"
+		},
+		"forgot-password": {
+			"title": "Esqueceu sua senha?",
+			"description": "Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha.",
+			"submit": "Enviar link",
+			"submitting": "Enviando…",
+			"back-to-login": "Voltar para o login",
+			"sent": {
+				"title": "Confira seu e-mail",
+				"description": "Se houver uma conta com {email}, você vai receber um link para criar uma nova senha. Confira também a caixa de spam.",
+				"resend": "Enviar de novo",
+				"resend-wait": "Aguarde {seconds}s"
+			},
+			"errors": {
+				"rate-limited": "Muitas tentativas. Espere um pouco e tente de novo."
+			}
+		},
+		"reset-password": {
+			"title": "Crie uma nova senha",
+			"description": "Escolha a nova senha da sua conta.",
+			"password-label": "Nova senha",
+			"confirm-label": "Confirme a nova senha",
+			"submit": "Salvar nova senha",
+			"submitting": "Salvando…",
+			"success": {
+				"title": "Senha alterada",
+				"description": "Todos os dispositivos conectados à sua conta serão desconectados em até 15 minutos. Entre com a nova senha.",
+				"sign-in": "Entrar"
+			},
+			"expired": {
+				"title": "Link expirado"
+			},
+			"invalid": {
+				"title": "Link inválido"
+			},
+			"request-new": "Pedir um novo link",
+			"errors": {
+				"rate-limited": "Muitas tentativas. Espere um pouco e tente de novo."
+			}
 		}
 	},
 	"consent": {
@@ -627,10 +669,12 @@
 	"emails": {
 		"password-reset": {
 			"preview": "Planici | Reset de senha",
+			"subject": "Planici | Redefinição de senha",
 			"body": {
 				"title": "Troque sua senha",
 				"subtitle": "Querido(a) {name}, alguém enviou uma solicitação de troca da sua senha, você pode fazer a troca a partir do link abaixo.",
 				"button": "Trocar Senha",
+				"expiration": "Este link expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 				"footer": "Caso não tenha sido você, pode ignorar esse e-mail. Sua conta está segura com a gente."
 			},
 			"slogan": "Planejar deveria ser simples assim."

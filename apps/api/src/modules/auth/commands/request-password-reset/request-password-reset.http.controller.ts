@@ -9,12 +9,18 @@ import {
 import { CommandBus } from '@nestjs/cqrs';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ForgotPasswordSchema } from '@planici/schemas';
+import {
+  type ForgotPasswordInput,
+  ForgotPasswordSchema,
+} from '@planici/schemas';
 import { routesV1 } from '@src/config/app.routes.js';
 import { ZodBody } from '@src/shared/http/zod-validation.pipe.js';
 import { RequestPasswordResetCommand } from './request-password-reset.command.js';
 import { ipOf } from '@src/modules/auth/http/request-context.js';
 import type { Request } from 'express';
+
+/** The web app's default language (SPEC-0012 R11). */
+const DEFAULT_LOCALE = 'pt-BR';
 
 @ApiTags(routesV1.auth.root)
 @Controller({
@@ -28,11 +34,15 @@ export class RequestPasswordResetHttpController {
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async forgotPassword(
-    @Body(new ZodBody(ForgotPasswordSchema)) body: { email: string },
+    @Body(new ZodBody(ForgotPasswordSchema)) body: ForgotPasswordInput,
     @Req() request: Request,
   ): Promise<void> {
     await this.commands.execute(
-      new RequestPasswordResetCommand(body.email, ipOf(request)),
+      new RequestPasswordResetCommand(
+        body.email,
+        ipOf(request),
+        body.locale ?? DEFAULT_LOCALE,
+      ),
     );
   }
 }
