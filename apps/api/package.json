@@ -22,6 +22,7 @@
     "start:debug": "nest start --debug --watch --env-file .env",
     "start:prod": "node dist/main",
     "lint": "oxlint src/ test/",
+    "lint:fix": "oxlint --fix src/ test/ && pnpm format",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
