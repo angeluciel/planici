@@ -161,7 +161,10 @@ export default function LoginForm() {
 				</Link>
 			</div>
 			<div className="flex flex-col gap-4">
-				<Checkbox label="Lembrar de mim" {...register("rememberMe")} />
+				<Checkbox
+					label={t("auth.login.checkbox")}
+					{...register("rememberMe")}
+				/>
 				<div className="flex flex-col items-end">
 					<Button
 						disabled={isSubmitting}
