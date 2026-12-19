@@ -1,4 +1,4 @@
-import { SessionResponseSchema } from "@planici/schemas";
+import { ProfileSchema, SessionResponseSchema } from "@planici/schemas";
 import { type NextRequest, NextResponse } from "next/server";
 import { ApiError, parseUpstream } from "./http";
 
@@ -7,6 +7,10 @@ export const REFRESH_COOKIE = "refreshToken";
 export const REMEMBER_COOKIE = "rememberMe";
 
 export const TENANT_COOKIE = "tenantId";
+
+// SPEC-0011 R20: the account's preferred language, for the proxy's landing.
+// Strictly necessary, so no consent: it exists only alongside a session.
+export const LANG_COOKIE = "lang";
 
 export function cookieOptions() {
 	return {
@@ -36,6 +40,24 @@ function refreshMaxAge(): number {
 	}
 
 	return seconds;
+}
+
+// Writes the `lang` cookie from a Profile's preferred language with the refresh
+// cookie's lifetime, or deletes it when the language is unset (R15, R20).
+export function setLangCookie(
+	response: NextResponse,
+	language: string | null,
+	rememberMe: boolean,
+): NextResponse {
+	if (language) {
+		response.cookies.set(LANG_COOKIE, language, {
+			...cookieOptions(),
+			...(rememberMe ? { maxAge: refreshMaxAge() } : {}),
+		});
+	} else {
+		response.cookies.set(LANG_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+	}
+	return response;
 }
 
 export function sessionResponse(
@@ -68,7 +90,7 @@ export function sessionResponse(
 		...persistence,
 	});
 
-	return response;
+	return setLangCookie(response, session.user.preferences.language, rememberMe);
 }
 
 export function clearSession(response: NextResponse): NextResponse {
@@ -77,6 +99,7 @@ export function clearSession(response: NextResponse): NextResponse {
 		REFRESH_COOKIE,
 		REMEMBER_COOKIE,
 		TENANT_COOKIE,
+		LANG_COOKIE,
 	]) {
 		response.cookies.set(name, "", {
 			...cookieOptions(),
@@ -94,4 +117,20 @@ export function accessToken(request: NextRequest): string {
 		throw new ApiError(401, { error: "session.expired" });
 	}
 	return token;
+}
+
+// A Profile the BFF answers for: the body is the Profile and the `lang` cookie
+// follows its preferred language, with the lifetime of the signed-in session.
+export function profileResponse(
+	request: NextRequest,
+	upstream: unknown,
+): NextResponse {
+	const profile = parseUpstream(ProfileSchema, upstream);
+	const rememberMe = request.cookies.get(REMEMBER_COOKIE)?.value === "1";
+
+	return setLangCookie(
+		NextResponse.json(profile),
+		profile.preferences.language,
+		rememberMe,
+	);
 }

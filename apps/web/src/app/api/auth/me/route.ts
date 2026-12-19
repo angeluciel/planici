@@ -1,19 +1,19 @@
-import { MeResponseSchema } from "@planici/schemas";
-import { NextResponse } from "next/server";
-import { ApiError, api, parseUpstream, route } from "../../_lib/http";
-import { ACCESS_COOKIE } from "../../_lib/session";
+import { UpdateProfileSchema } from "@planici/schemas";
+import { api, readBody, route } from "../../_lib/http";
+import { accessToken, profileResponse } from "../../_lib/session";
 
 export const GET = route(async (request) => {
-	const token = request.cookies.get(ACCESS_COOKIE)?.value;
+	const token = accessToken(request);
 
-	if (!token) {
-		throw new ApiError(401, { error: "session.expired" });
-	}
+	return profileResponse(request, await api("/me", { method: "GET", token }));
+});
 
-	const user = await api("/me", {
-		method: "GET",
-		token,
-	});
+export const PATCH = route(async (request) => {
+	const token = accessToken(request);
+	const body = await readBody(request, UpdateProfileSchema);
 
-	return NextResponse.json(parseUpstream(MeResponseSchema, user));
+	return profileResponse(
+		request,
+		await api("/me", { method: "PATCH", token, body }),
+	);
 });

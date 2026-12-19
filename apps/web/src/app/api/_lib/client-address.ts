@@ -96,3 +96,21 @@ export function resolveClientAddress(headers: Headers): string | null {
 
 	return normalize(headers.get("cf-connecting-ip")) ?? peer;
 }
+
+const COUNTRY = /^[A-Z]{2}$/;
+
+// SPEC-0011 R16: the country Cloudflare reported (CF-IPCountry), believed only
+// where the client address is believed through Cloudflare (SPEC-0009 R2): the
+// peer is the entry point, the last X-Forwarded-For entry is a Cloudflare edge
+// and CF-Connecting-IP is a well-formed address. Otherwise there is no country.
+export function resolveClientCountry(headers: Headers): string | null {
+	const peer = peerOf(headers);
+	if (!peer || !within(entryPoint(), peer)) return null;
+
+	const hop = normalize(headers.get("x-forwarded-for")?.split(",").at(-1));
+	if (!hop || !within(cloudflare, hop)) return null;
+	if (!normalize(headers.get("cf-connecting-ip"))) return null;
+
+	const country = headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+	return COUNTRY.test(country) ? country : null;
+}

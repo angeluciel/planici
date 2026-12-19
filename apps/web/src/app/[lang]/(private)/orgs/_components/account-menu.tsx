@@ -1,5 +1,6 @@
 "use client";
 
+import type { Theme } from "@planici/schemas";
 import {
 	LogOutIcon,
 	MonitorIcon,
@@ -27,6 +28,7 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { logout } from "@/lib/api/login";
 import { getMe } from "@/lib/api/me";
 import { isSignedOut } from "@/lib/api/signed-out";
+import { usePreferenceActions, useProfile } from "@/lib/profile";
 import { useErrorMessage } from "./org-switcher";
 
 type EmailState =
@@ -49,7 +51,11 @@ export function AccountMenu() {
 	const pathname = usePathname();
 	const toast = useToast();
 	const message = useErrorMessage();
-	const { theme, setTheme } = useTheme();
+	const { theme: deviceTheme, setTheme } = useTheme();
+	// SPEC-0011: inside the private area the Profile is shared with the profile
+	// pages; without it (the shell on its own) the menu reads its e-mail itself
+	const shared = useProfile();
+	const preferences = usePreferenceActions();
 	const [email, setEmail] = useState<EmailState>({ kind: "idle" });
 	const [signingOut, setSigningOut] = useState(false);
 
@@ -79,14 +85,23 @@ export function AccountMenu() {
 	}
 
 	let emailLabel: string | null = null;
-	if (email.kind === "ready") emailLabel = email.email;
+	if (shared) {
+		if (shared.profile) emailLabel = shared.profile.email;
+		else if (shared.state.status === "loading")
+			emailLabel = t("common.loading");
+	} else if (email.kind === "ready") emailLabel = email.email;
 	else if (email.kind === "loading" || email.kind === "idle")
 		emailLabel = t("common.loading");
+
+	const theme = shared ? preferences.theme : (deviceTheme ?? "system");
 
 	return (
 		<DropdownMenu
 			onOpenChange={(open) => {
-				if (open && (email.kind === "idle" || email.kind === "failed"))
+				if (!open) return;
+				if (shared) {
+					if (shared.state.status === "error") shared.reload();
+				} else if (email.kind === "idle" || email.kind === "failed")
 					void loadEmail();
 			}}
 		>
@@ -119,8 +134,11 @@ export function AccountMenu() {
 				<DropdownMenuGroup>
 					<DropdownMenuLabel>{t("shell.account.theme")}</DropdownMenuLabel>
 					<DropdownMenuRadioGroup
-						value={theme ?? "system"}
-						onValueChange={(value: string) => setTheme(value)}
+						value={theme}
+						onValueChange={(value: string) => {
+							if (shared) void preferences.chooseTheme(value as Theme);
+							else setTheme(value);
+						}}
 					>
 						{THEMES.map(({ value, Icon }) => (
 							<DropdownMenuRadioItem key={value} value={value}>

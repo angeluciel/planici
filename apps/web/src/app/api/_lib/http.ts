@@ -13,6 +13,9 @@ const clientAddress = new AsyncLocalStorage<string | null>();
 const ErrorBodySchema = z.object({
 	error: z.string(),
 	field: z.string().optional(),
+	// SPEC-0011 §7: documented extra fields of specific keys
+	remainingAttempts: z.number().optional(),
+	retryAfterMinutes: z.number().optional(),
 });
 
 export class ApiError extends Error {
@@ -143,6 +146,8 @@ type ApiOptions = {
 		| "legal";
 	// sent as x-tenant-id
 	tenantId?: string;
+	// SPEC-0011 R16: sent as x-client-country, registration only
+	country?: string | null;
 };
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -153,6 +158,7 @@ function buildHeaders(
 	body: unknown,
 	token?: string,
 	tenantId?: string,
+	country?: string | null,
 ): RawAxiosRequestHeaders {
 	const headers: RawAxiosRequestHeaders = {
 		Accept: "application/json",
@@ -161,6 +167,7 @@ function buildHeaders(
 
 	if (token) headers.Authorization = `Bearer ${token}`;
 	if (tenantId) headers["X-Tenant-Id"] = tenantId;
+	if (country) headers["X-Client-Country"] = country;
 
 	// R4: exactly one address, never the browser's own forwarding headers
 	const address = clientAddress.getStore();
@@ -207,6 +214,7 @@ export async function api(
 		token,
 		resource = "auth",
 		tenantId,
+		country,
 	}: ApiOptions = {},
 ): Promise<unknown> {
 	const base = trimEnd(requiredEnv("API_URL"), "/");
@@ -217,7 +225,7 @@ export async function api(
 		response = await axios.request<string>({
 			url: `${base}/${resource}${path}`,
 			method,
-			headers: buildHeaders(body, token, tenantId),
+			headers: buildHeaders(body, token, tenantId, country),
 			data: body,
 			timeout: 10_000,
 			maxRedirects: 0,

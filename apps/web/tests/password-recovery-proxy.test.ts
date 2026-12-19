@@ -76,12 +76,12 @@ describe("forgot-password", () => {
 		expect(response.status).toBe(200);
 	});
 
-	it("AC-0012-47 sends a signed-in browser from forgot-password to /pt-BR/@me", async () => {
+	it("AC-0012-47 sends a signed-in browser from forgot-password to /pt-BR/orgs", async () => {
 		const response = await visit("/pt-BR/forgot-password", await signedIn());
 
 		expect(response.status).toBeGreaterThanOrEqual(300);
 		expect(response.status).toBeLessThan(400);
-		expect(redirectedTo(response)).toBe("/pt-BR/@me");
+		expect(redirectedTo(response)).toBe("/pt-BR/orgs");
 	});
 });
 

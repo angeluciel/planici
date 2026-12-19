@@ -179,6 +179,17 @@ describe("unknown address below an area that requires sign-in", () => {
 		expect(response.status).toBe(200);
 	});
 
+	// SPEC-0011 §11: /@me is rewritten to the page folder `me`, and an unknown
+	// sub-address is rewritten with it, so no page matches and the catch-all
+	// answers 404 (AC-0015-11 still holds).
+	it("AC-0015-11 AC-0011-07 an unknown address below /@me is rewritten to the same address under the profile folder, which no page matches", async () => {
+		const response = await visit("/pt-BR/@me/nao-existe", await signedIn());
+
+		const target = response.headers.get("x-middleware-rewrite");
+		expect(target).not.toBeNull();
+		expect(new URL(target ?? "", ORIGIN).pathname).toBe("/pt-BR/me/nao-existe");
+	});
+
 	it("AC-0015-15 sends an address without a language below an organization to the visitor's language, then to sign-in in that language with next", async () => {
 		const options = { acceptLanguage: "en-US" };
 

@@ -1,8 +1,10 @@
+import { type Profile, ProfileSchema } from "@planici/schemas";
+import { clearSeededProfile, seedProfile } from "@/lib/profile/seed";
 import type { LoginData } from "@/types/login";
 import { requestGoogleIdToken } from "./google";
 
 export type LoginResult =
-	| { ok: true }
+	| { ok: true; profile: Profile | null }
 	| { ok: false; error: string; field?: "email" | "password" };
 
 export type LoginPayload =
@@ -59,7 +61,16 @@ export async function login(data: LoginData): Promise<LoginResult> {
 		return { ok: false, error: "network.unavailable" };
 	}
 
-	if (response.ok) return { ok: true };
+	if (response.ok) {
+		// SPEC-0011 §7: the session user is the Profile; the pages that follow
+		// start from it and read nothing a second time
+		const body = (await response.json().catch(() => null)) as {
+			user?: unknown;
+		} | null;
+		const parsed = ProfileSchema.safeParse(body?.user);
+		if (parsed.success) seedProfile(parsed.data);
+		return { ok: true, profile: parsed.success ? parsed.data : null };
+	}
 
 	const body = (await response
 		.json()
@@ -80,5 +91,6 @@ export async function signInWithGoogle(
 }
 
 export async function logout(): Promise<void> {
+	clearSeededProfile();
 	await fetch(SESSION_ENDPOINT, { method: "DELETE" });
 }

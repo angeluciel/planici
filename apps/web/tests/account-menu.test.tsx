@@ -3,6 +3,7 @@
 // the consent sync and the document's data-theme).
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ANA } from "./profile-server";
 import {
 	accountTrigger,
 	before,
@@ -49,7 +50,8 @@ const NETWORK_TEXT =
 beforeEach(() => {
 	resetApi();
 	stubFetch();
-	serveShell();
+	// the signed-in user is the Profile now (SPEC-0011 §7), not the reduced user
+	serveShell({ me: ANA });
 });
 afterEach(() => {
 	cleanup();
@@ -363,5 +365,105 @@ describe("account menu sign-out", () => {
 		expect(
 			within(menu).queryByRole("menuitem", { name: "Saindo…" }),
 		).toBeNull();
+	});
+});
+
+// ------------------------------------------------- SPEC-0011: the profile store
+// The menu reads the account's Profile from the one ProfileProvider the private
+// area shares with the profile pages (SPEC-0011 §11, "Profile store"). These
+// tests mount that area (profile-harness: shell and profile pages under one
+// provider, `goTo` moving between them as a client navigation does). The
+// harness is loaded inside the tests so that the existing menu tests above run
+// on their own.
+
+describe("account menu and the profile", () => {
+	const ME_READ = ["GET", "/api/auth/me"] as const;
+
+	async function area(start: "org" | "personal" | "appearance" = "org") {
+		const harness = await import("./profile-harness");
+		const server = harness.backend();
+		harness.serveProfile(server);
+		const app = harness.renderPrivateApp({ start });
+		return { harness, server, app };
+	}
+
+	it("AC-0011-01 opens the profile from the menu", async () => {
+		const { harness, app } = await area("org");
+		await findHeader();
+		const menu = await openMenu();
+
+		const profile = await within(menu).findByRole("menuitem", {
+			name: "Perfil",
+		});
+
+		expect(profile.getAttribute("href")).toBe("/@me");
+		expect(await within(menu).findByText("ana@example.com")).toBeTruthy();
+		app.goTo("personal");
+		await waitFor(() => expect(harness.rowText("Nome")).toContain("Ana"));
+		expect(harness.rowText("Sobrenome")).toContain("Souza");
+		expect(harness.rowText("Apelido")).toContain("@ana-souza");
+		expect(harness.rowText("E-mail")).toContain("ana@example.com");
+		expect(screen.queryByText("Página não encontrada")).toBeNull();
+	});
+
+	it("AC-0011-62 menu e-mail after an e-mail change", async () => {
+		const { harness, app } = await area("personal");
+		await waitFor(() =>
+			expect(harness.rowText("E-mail")).toContain("ana@example.com"),
+		);
+		harness.openRow("E-mail");
+		await harness.dialogNamed("Trocar e-mail");
+		harness.changeField("Novo e-mail", "ana.lima@example.com");
+		harness.changeField("Senha atual", "Senha#2026");
+		harness.click("Enviar código");
+		await harness.dialogNamed("Confirme o novo e-mail");
+		harness.changeField("Código", "482913");
+		harness.click("Confirmar");
+		await waitFor(() =>
+			expect(harness.rowText("E-mail")).toContain("ana.lima@example.com"),
+		);
+
+		app.goTo("org");
+		await findHeader();
+		const menu = await openMenu();
+
+		expect(await within(menu).findByText("ana.lima@example.com")).toBeTruthy();
+		expect(within(menu).queryByText("ana@example.com")).toBeNull();
+		expect(callsTo(...ME_READ)).toHaveLength(1);
+	});
+
+	it("AC-0011-87 menu theme is stored in the account", async () => {
+		const { harness, server, app } = await area("org");
+		await findHeader();
+		const menu = await openMenu();
+
+		press(themeItem(menu, "Claro"));
+
+		await waitFor(() => expect(server.profile.preferences.theme).toBe("light"));
+		expect(callsTo("PATCH", "/api/auth/me/preferences")[0]?.body).toEqual({
+			theme: "light",
+		});
+		app.goTo("appearance");
+		await waitFor(() =>
+			expect(harness.isChecked(harness.choice("Claro"))).toBe(true),
+		);
+		expect(harness.isChecked(harness.choice("Sistema"))).toBe(false);
+	});
+
+	it("AC-0011-87 the menu shows the account's theme as checked when the profile loads", async () => {
+		const harness = await import("./profile-harness");
+		const server = harness.backend({
+			profile: harness.profileOf({ preferences: { theme: "dark" } }),
+		});
+		harness.serveProfile(server);
+		harness.renderPrivateApp({ start: "org" });
+		await findHeader();
+
+		const menu = await openMenu();
+
+		await waitFor(() =>
+			expect(isChecked(themeItem(menu, "Escuro"))).toBe(true),
+		);
+		expect(isChecked(themeItem(menu, "Sistema"))).toBe(false);
 	});
 });

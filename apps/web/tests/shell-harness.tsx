@@ -105,6 +105,12 @@ export const ana: MeResponse = {
 	displayName: "Ana Souza",
 	avatarUrl: null,
 	emailVerified: true,
+	// the Profile fields of SPEC-0011 §7
+	hasPassword: true,
+	createdAt: "2026-12-16T11:00:00.000Z",
+	preferences: { language: null, theme: "system", timeFormat: "auto" },
+	phone: null,
+	createdCountry: null,
 };
 
 /** The page the tests start on: the client list of "Studio Ana". */

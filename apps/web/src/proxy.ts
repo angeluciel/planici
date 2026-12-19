@@ -24,7 +24,26 @@ const publicRoutes = [
 const PROTECTED_PREFIXES = ["/@me", "/orgs", "/create-tenant"] as const;
 
 const REDIRECT_WHEN_NOT_AUTHENTICATED = "/login";
-const REDIRECT_WHEN_AUTHENTICATED = "/@me";
+// SPEC-0011 R20: a signed-in visit lands on the organizations, in the account's language
+const REDIRECT_WHEN_AUTHENTICATED = "/orgs";
+const LANG_COOKIE = "lang";
+
+// SPEC-0011 §11: the public address of the profile is /@me; the page folder is `me`
+// (a folder starting with "@" would be a parallel-route slot). The folder's own
+// address and the encoded %40me are refused: they are rewritten to an address no
+// page matches, so the catch-all answers the not-found page (AC-0011-07).
+const PROFILE_ADDRESS = "/@me";
+const PROFILE_FOLDER = "/me";
+const NO_PAGE = "/no-such-page";
+
+function isUnder(rest: string, prefix: string): boolean {
+	return rest === prefix || rest.startsWith(`${prefix}/`);
+}
+
+function preferredLocale(request: NextRequest, fallback: string): string {
+	const value = request.cookies.get(LANG_COOKIE)?.value;
+	return routing.locales.find((l) => l === value) ?? fallback;
+}
 
 function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
 	const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -110,6 +129,21 @@ function withLocale(locale: string, path: string): string {
 
 const intlMiddleware = createMiddleware(routing);
 
+// The intl middleware's answer (locale headers, cookies, Link) served from `path`.
+function rewriteTo(request: NextRequest, path: string) {
+	const url = request.nextUrl.clone();
+	url.pathname = path;
+
+	const intl = intlMiddleware(request);
+	const response = NextResponse.rewrite(url);
+	intl.headers.forEach((value, name) => {
+		if (name !== "x-middleware-next" && name !== "x-middleware-rewrite") {
+			response.headers.append(name, value);
+		}
+	});
+	return response;
+}
+
 export async function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
 
@@ -123,6 +157,10 @@ export async function proxy(request: NextRequest) {
 
 	if (!locale) {
 		return withTrace(intlMiddleware(request));
+	}
+
+	if (isUnder(rest, PROFILE_FOLDER) || isUnder(rest, "/%40me")) {
+		return withTrace(rewriteTo(request, withLocale(locale, NO_PAGE)));
 	}
 
 	const publicRoute = publicRoutes.find((r) => r.path === rest);
@@ -146,7 +184,15 @@ export async function proxy(request: NextRequest) {
 			? REDIRECT_WHEN_AUTHENTICATED
 			: REDIRECT_WHEN_NOT_AUTHENTICATED;
 		return withTrace(
-			NextResponse.redirect(new URL(withLocale(locale, dest), request.url)),
+			NextResponse.redirect(
+				new URL(
+					withLocale(
+						canAttemptSession ? preferredLocale(request, locale) : locale,
+						dest,
+					),
+					request.url,
+				),
+			),
 		);
 	}
 
@@ -170,9 +216,17 @@ export async function proxy(request: NextRequest) {
 
 		return withTrace(
 			NextResponse.redirect(
-				new URL(withLocale(locale, destination), request.url),
+				new URL(
+					withLocale(preferredLocale(request, locale), destination),
+					request.url,
+				),
 			),
 		);
+	}
+
+	if (isUnder(rest, PROFILE_ADDRESS)) {
+		const folder = PROFILE_FOLDER + rest.slice(PROFILE_ADDRESS.length);
+		return withTrace(rewriteTo(request, withLocale(locale, folder)));
 	}
 
 	const response = withTrace(intlMiddleware(request));

@@ -22,7 +22,7 @@ import { isSignedOut } from "@/lib/api/signed-out";
 import { listTenants, selectTenant } from "@/lib/api/tenants";
 import { useFieldError } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import { useActiveTenant } from "../[tenant]/tenant-gate";
+import { useOptionalActiveTenant } from "../[tenant]/tenant-gate";
 
 /** The first character of the trimmed name, upper-cased for `locale` (AC-0008-04). */
 export function initialOf(name: string, locale: string): string {
@@ -57,8 +57,12 @@ function Initial({
 // The open organization in the header (SPEC-0008 §4.2): its initial and name
 // lead to the organization list; the chevrons open a menu to switch.
 export function OrgSwitcher() {
+	const active = useOptionalActiveTenant();
+	return active ? <OpenOrg active={active} /> : null;
+}
+
+function OpenOrg({ active }: Readonly<{ active: Tenant }>) {
 	const t = useTranslations();
-	const active = useActiveTenant();
 	const router = useRouter();
 	const pathname = usePathname();
 	const toast = useToast();

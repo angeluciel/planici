@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { EmailLoginSchema } from "@planici/schemas";
+import { EmailLoginSchema, type Profile } from "@planici/schemas";
 import { Eye, EyeClosed } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -56,8 +56,12 @@ export default function LoginForm() {
 		return "default";
 	};
 
-	function onAuthenticated() {
-		router.push(safeRedirect(searchParams.get("next")));
+	// SPEC-0011 R20: the app opens in the account's preferred language
+	function onAuthenticated(profile: Profile | null) {
+		const next = safeRedirect(searchParams.get("next"));
+		const language = profile?.preferences.language;
+		if (language) router.push(next, { locale: language });
+		else router.push(next);
 	}
 
 	async function submit(values: LoginFormValues) {
@@ -72,7 +76,7 @@ export default function LoginForm() {
 				return;
 			}
 
-			onAuthenticated();
+			onAuthenticated(result.profile);
 		} catch {
 			setSubmitError("unexpected");
 		} finally {
@@ -92,7 +96,7 @@ export default function LoginForm() {
 				return;
 			}
 
-			onAuthenticated();
+			onAuthenticated(result.profile);
 		} catch {
 			setSubmitError("unexpected");
 		} finally {

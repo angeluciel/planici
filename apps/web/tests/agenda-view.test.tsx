@@ -81,7 +81,10 @@ const WEEK = "view=week&date=2026-12-01";
 function open(
 	search: string,
 	appointments = [] as ReturnType<typeof appt>[],
-	options: { locale?: "pt-BR" | "en-US" } = {},
+	options: {
+		locale?: "pt-BR" | "en-US";
+		timeFormat?: "auto" | "24h" | "12h";
+	} = {},
 ) {
 	const b = backend({ appointments });
 	serveAgenda(b);
@@ -252,6 +255,50 @@ describe("blocks (4.1 step 5)", () => {
 
 		expect(
 			await blockNamed("14:30 – 15:00, Sessão individual, Bia Lima"),
+		).toBeTruthy();
+	});
+});
+
+// SPEC-0011 R15, AC-0011-96: the account's time format decides how the Agenda
+// shows its times; "Automático" follows the interface language (SPEC-0014 Q21).
+describe("the account's time format (SPEC-0011 R15)", () => {
+	it.each([
+		{
+			format: "auto" as const,
+			label: "Automático",
+			locale: "pt-BR" as const,
+			shown: "14:30 – 15:00",
+		},
+		{
+			format: "auto" as const,
+			label: "Automático",
+			locale: "en-US" as const,
+			shown: "2:30 PM – 3:00 PM",
+		},
+		{
+			format: "24h" as const,
+			label: "24 horas",
+			locale: "en-US" as const,
+			shown: "14:30 – 15:00",
+		},
+		{
+			format: "12h" as const,
+			label: "12 horas",
+			locale: "pt-BR" as const,
+			shown: "2:30 PM – 3:00 PM",
+		},
+	])("AC-0011-96 uses the account time format ($label, $locale shows $shown)", async ({
+		format,
+		locale,
+		shown,
+	}) => {
+		open(DAY, [appt({ from: "14:30", to: "15:00" })], {
+			locale,
+			timeFormat: format,
+		});
+
+		expect(
+			await blockNamed(`${shown}, Sessão individual, Bia Lima`),
 		).toBeTruthy();
 	});
 });

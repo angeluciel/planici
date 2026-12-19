@@ -5,7 +5,7 @@
 // the API says the session is over. Sign-out (DELETE /api/auth/session) is
 // covered in auth-session-route.test.ts; only its remaining cases are here.
 // Only the upstream call `api` is faked; WEB_APP_URL is set with vi.stubEnv.
-import type { AuthUser, SessionResponse } from "@planici/schemas";
+import type { Profile, SessionResponse } from "@planici/schemas";
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "@/app/api/_lib/http";
@@ -29,7 +29,8 @@ const WEB_ORIGIN = "http://localhost:3000";
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 const SESSION_COOKIES = ["token", "refreshToken", "rememberMe", "tenantId"];
 
-const USER: AuthUser = {
+// SPEC-0011 §7 (1.2): the session user and GET /auth/me carry the Profile shape.
+const USER: Profile = {
 	id: "0b6f1c1e-6a4e-4b8e-9a51-1f2d3c4b5a69",
 	email: "ana@example.com",
 	name: "Ana",
@@ -38,6 +39,11 @@ const USER: AuthUser = {
 	displayName: "Ana Souza",
 	avatarUrl: null,
 	emailVerified: true,
+	hasPassword: true,
+	createdAt: "2026-12-16T11:00:00.000Z",
+	preferences: { language: null, theme: "system", timeFormat: "auto" },
+	phone: null,
+	createdCountry: null,
 };
 
 const SESSION: SessionResponse = {
@@ -315,7 +321,11 @@ describe("POST /api/auth/register", () => {
 
 		const response = await signUp(REGISTER);
 
-		expect(api).toHaveBeenCalledWith("/register", { body: REGISTER });
+		// SPEC-0011 R16: registration may also pass the CDN country on to the API.
+		expect(api).toHaveBeenCalledWith(
+			"/register",
+			expect.objectContaining({ body: REGISTER }),
+		);
 		expect(response.status).toBe(201);
 		await expect(response.json()).resolves.toEqual({ ok: true, user: USER });
 		expectSessionCookiesSet(response);

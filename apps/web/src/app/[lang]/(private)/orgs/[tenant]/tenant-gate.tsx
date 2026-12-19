@@ -24,7 +24,13 @@ type GateState = "loading" | "missing" | { tenant: Tenant } | { error: string };
 
 // The organization the gate selected for the page (SPEC-0008: the header
 // names it).
-const ActiveTenantContext = createContext<Tenant | null>(null);
+export const ActiveTenantContext = createContext<Tenant | null>(null);
+
+// The open organization, or null outside a gate (SPEC-0011: the profile pages
+// show the last one opened, or none).
+export function useOptionalActiveTenant(): Tenant | null {
+	return use(ActiveTenantContext);
+}
 
 export function useActiveTenant(): Tenant {
 	const tenant = use(ActiveTenantContext);

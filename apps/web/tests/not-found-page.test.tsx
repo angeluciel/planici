@@ -1,3 +1,4 @@
+// SPEC-0011 AC-0011-04: the profile link of the screen leads to /@me.
 // SPEC-0015 AC-0015-01, AC-0015-02, AC-0015-03, AC-0015-08: the "page not found"
 // screen in the address's language (real messages) and the catch-all page that
 // sends every unknown address under a language to it. Status 404, route
@@ -45,6 +46,21 @@ describe("page-not-found screen", () => {
 		expect(screen.getByText(t("content"))).toBeTruthy();
 		expect(screen.getByRole("button", { name: t("button") })).toBeTruthy();
 		expect(screen.getByRole("link", { name: t("profile") })).toBeTruthy();
+	});
+});
+
+describe("page-not-found screen, profile link", () => {
+	it.each([
+		["pt-BR" as const, "/pt-BR/@me"],
+		["en-US" as const, "/en-US/@me"],
+	])("AC-0011-04 Ir ao perfil goes to /@me in the page's language (%s)", (locale, href) => {
+		renderInLocale(locale, <NotFound />);
+
+		const link = screen.getByRole("link", {
+			name: translator(locale, "not-found")("profile"),
+		});
+
+		expect(link.getAttribute("href")).toBe(href);
 	});
 });
 

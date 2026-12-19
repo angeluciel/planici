@@ -2,6 +2,7 @@
 
 import { useLocale } from "next-intl";
 import { useMemo } from "react";
+import { useProfile } from "@/lib/profile";
 import type { AgendaLocale } from "./headings";
 
 // §9 Q21: without a time-format setting, the interface language decides.
@@ -36,10 +37,12 @@ export type TimeFormat = {
 	range: (startsAt: Date | string, endsAt: Date | string) => string;
 };
 
-// SPEC-0011 will plug the user's setting in here; until then the language decides.
+// SPEC-0011 R15: the account's setting decides; "Automático" (and a profile that
+// has not loaded yet) follows the interface language (§9 Q21 of SPEC-0014).
 export function useTimeFormat(): TimeFormat {
 	const locale = useLocale();
-	const hour12 = defaultHour12(locale);
+	const setting = useProfile()?.profile?.preferences.timeFormat ?? "auto";
+	const hour12 = setting === "auto" ? defaultHour12(locale) : setting === "12h";
 	return useMemo(
 		() => ({
 			hour12,

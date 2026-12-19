@@ -14,7 +14,14 @@ vi.mock("@/app/api/_lib/http", async (importOriginal) => ({
 
 const WEB_ORIGIN = "http://localhost:3000";
 const REFRESH_TOKEN = "refresh-token-of-ana";
-const SESSION_COOKIES = ["token", "refreshToken", "rememberMe", "tenantId"];
+// SPEC-0011 R20: the `lang` cookie lives only alongside a session, so sign-out deletes it too.
+const SESSION_COOKIES = [
+	"token",
+	"refreshToken",
+	"rememberMe",
+	"tenantId",
+	"lang",
+];
 
 function signOutRequest() {
 	return new NextRequest(`${WEB_ORIGIN}/api/auth/session`, {
@@ -26,6 +33,7 @@ function signOutRequest() {
 				`refreshToken=${REFRESH_TOKEN}`,
 				"rememberMe=1",
 				"tenantId=studio-ana-4f9k2m7x1q",
+				"lang=en-US",
 			].join("; "),
 		},
 	});
@@ -66,7 +74,7 @@ describe("DELETE /api/auth/session", () => {
 		});
 	});
 
-	it("AC-0008-28 DELETE /api/auth/session answers 204 and clears the token, refreshToken, rememberMe and tenantId cookies", async () => {
+	it("AC-0008-28 DELETE /api/auth/session answers 204 and clears the token, refreshToken, rememberMe, tenantId and lang cookies", async () => {
 		const response = await DELETE(signOutRequest(), undefined);
 
 		expect(response.status).toBe(204);

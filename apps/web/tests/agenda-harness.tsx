@@ -113,12 +113,13 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import {
+	type ComponentType,
 	createElement,
 	type ReactNode,
 	useMemo,
 	useSyncExternalStore,
 } from "react";
-import { expect, vi } from "vitest";
+import { beforeAll, expect, vi } from "vitest";
 import { AgendaPage } from "@/app/[lang]/(private)/orgs/[tenant]/agenda/_components/agenda-page";
 import { ToastProvider } from "@/components/ui/feedback/toast";
 import { createQueryClient } from "@/lib/query/query-provider";
@@ -388,8 +389,46 @@ function installPolyfills() {
 
 // -------------------------------------------------------------- rendering
 
+// SPEC-0011: the Agenda reads the account's time format from the profile store
+// (AC-0011-96). The provider is mounted around the page whenever it exists, and
+// the profile it loads comes from GET /api/auth/me, served here. Asking for a
+// `timeFormat` before the provider exists is an error of the test run, not a
+// silent default.
+// Loaded in a beforeAll, not at import: the profile module imports the mocked
+// navigation modules, whose factories import this harness (a cycle while it evaluates).
+const profileModules = import.meta.glob(
+	"../src/lib/profile/index.ts",
+) as Record<string, () => Promise<Record<string, unknown>>>;
+let ProfileProvider: ComponentType<{ children: ReactNode }> | undefined;
+beforeAll(async () => {
+	const load = Object.values(profileModules)[0];
+	ProfileProvider = (await load?.())?.ProfileProvider as
+		| ComponentType<{ children: ReactNode }>
+		| undefined;
+});
+
+function agendaProfile(timeFormat: "auto" | "24h" | "12h") {
+	return {
+		id: "6f1c1e0e-3f5e-4a53-9a7c-0d6f7a1b2c3d",
+		email: "ana@example.com",
+		name: "Ana",
+		surname: "Souza",
+		slug: "ana-souza",
+		displayName: "Ana Souza",
+		avatarUrl: null,
+		emailVerified: true,
+		hasPassword: true,
+		createdAt: "2026-12-16T11:00:00.000Z",
+		preferences: { language: null, theme: "system", timeFormat },
+		phone: null,
+		createdCountry: null,
+	};
+}
+
 export type AgendaOptions = {
 	locale?: "pt-BR" | "en-US";
+	/** The account's time format (SPEC-0011 R15). Default: "auto". */
+	timeFormat?: "auto" | "24h" | "12h";
 	/** The query string of /agenda, e.g. "view=day&date=2026-12-01". Default: keep the address as it is. */
 	search?: string;
 };
@@ -412,6 +451,16 @@ export function openRoute({ locale = "pt-BR", search }: AgendaOptions = {}) {
 export function renderAgenda(options: AgendaOptions = {}): RenderResult {
 	openRoute(options);
 	const locale = options.locale ?? "pt-BR";
+	if (options.timeFormat !== undefined && !ProfileProvider) {
+		throw new Error(
+			"ProfileProvider is not exported by src/lib/profile/index.ts yet (SPEC-0011 AC-0011-96)",
+		);
+	}
+	if (ProfileProvider) {
+		const profile = agendaProfile(options.timeFormat ?? "auto");
+		on("GET", "/api/auth/me", { status: 200, body: profile });
+	}
+	const page = <AgendaPage />;
 	return render(
 		<QueryClientProvider client={createQueryClient()}>
 			<NextIntlClientProvider
@@ -420,7 +469,7 @@ export function renderAgenda(options: AgendaOptions = {}): RenderResult {
 				onError={() => undefined}
 			>
 				<ToastProvider>
-					<AgendaPage />
+					{ProfileProvider ? <ProfileProvider>{page}</ProfileProvider> : page}
 				</ToastProvider>
 			</NextIntlClientProvider>
 		</QueryClientProvider>,
