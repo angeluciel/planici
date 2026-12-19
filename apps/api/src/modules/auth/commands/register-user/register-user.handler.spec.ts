@@ -21,7 +21,7 @@ import type { TokenService } from '../../ports/services/token.service.js';
 import { RegisterUserCommand } from './register-user.command.js';
 import { RegisterUserHandler } from './register-user.handler.js';
 
-const context = { ip: '203.0.113.7', userAgent: 'vitest' };
+const context = { ip: '203.0.113.7', userAgent: 'vitest', country: 'PT' };
 
 const versions: LegalVersions = {
   terms: '2026-12-01',
@@ -79,6 +79,10 @@ const created = User.fromProps({
   emailVerifiedAt: new Date(),
   passwordChangedAt: null,
   lastLoginAt: null,
+  preferences: {},
+  phone: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  createdCountry: null,
 });
 
 describe('RegisterUserHandler', () => {
@@ -134,6 +138,7 @@ describe('RegisterUserHandler', () => {
           slug: 'ana-souza',
           passwordHash: null,
           emailVerified: true,
+          createdCountry: 'PT',
         }),
         expect.any(Array),
         { providerAccountId: 'google-sub-1', email: 'pro@planici.co' },

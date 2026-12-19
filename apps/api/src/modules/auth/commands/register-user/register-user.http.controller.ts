@@ -10,7 +10,10 @@ import {
 import { routesV1 } from '@src/config/app.routes.js';
 import { ZodBody } from '@src/shared/http/zod-validation.pipe.js';
 import { RegisterUserCommand } from './register-user.command.js';
-import { contextOf } from '@src/modules/auth/http/request-context.js';
+import {
+  contextOf,
+  countryOf,
+} from '@src/modules/auth/http/request-context.js';
 import type { Request } from 'express';
 
 @ApiTags(routesV1.auth.root)
@@ -28,7 +31,10 @@ export class RegisterUserHttpController {
     @Req() request: Request,
   ): Promise<SessionResponse> {
     return this.commands.execute(
-      new RegisterUserCommand(body, contextOf(request)),
+      new RegisterUserCommand(body, {
+        ...contextOf(request),
+        country: countryOf(request),
+      }),
     );
   }
 }

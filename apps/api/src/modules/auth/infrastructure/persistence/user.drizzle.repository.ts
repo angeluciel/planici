@@ -1,12 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@src/database/database.constants.js';
 import type { Database } from '@src/database/database.module.js';
 import {
+  emailChangeRequests,
+  loginAttempts,
   userConsents,
   userIdentities,
   users,
 } from '@src/database/schema/index.js';
+import type { UpdatePreferencesInput } from '@planici/schemas';
 import type {
   ConsentData,
   CreateUserData,
@@ -16,8 +19,10 @@ import type {
 import {
   AuthPersistenceError,
   EmailTakenError,
+  InvalidCodeError,
   SlugTakenError,
 } from '../../domain/errors/auth.errors.js';
+import { DomainError } from '@shared/errors/domain.error.js';
 import type { User } from '../../domain/user.entity.js';
 import { guardQuery, pgErrorOf } from './guard-query.js';
 import { toDomain } from './user.mapper.js';
@@ -116,6 +121,7 @@ export class DrizzleUserRepository implements UserRepository {
             passwordHash: data.passwordHash,
             emailVerifiedAt: data.emailVerified ? new Date() : null,
             passwordChangedAt: data.passwordHash ? new Date() : null,
+            createdCountry: data.createdCountry ?? null,
           })
           .returning();
 
@@ -200,6 +206,90 @@ export class DrizzleUserRepository implements UserRepository {
         .where(eq(users.id, userId));
     });
   }
+
+  async updateProfile(
+    userId: string,
+    data: { name: string; surname: string; slug: string },
+  ): Promise<User> {
+    try {
+      return await this.updateRow(userId, {
+        name: data.name,
+        surname: data.surname,
+        displayName: `${data.name} ${data.surname}`.trim(),
+        slug: data.slug,
+      });
+    } catch (error) {
+      throw translateCreateError(error);
+    }
+  }
+
+  async updatePreferences(
+    userId: string,
+    patch: UpdatePreferencesInput,
+  ): Promise<User> {
+    return guardQuery(() =>
+      this.updateRow(userId, {
+        preferences: sql`${users.preferences} || ${JSON.stringify(patch)}::jsonb`,
+      }),
+    );
+  }
+
+  async updatePhone(userId: string, phone: string | null): Promise<User> {
+    return guardQuery(() => this.updateRow(userId, { phone }));
+  }
+
+  async confirmEmailChange(
+    userId: string,
+    requestId: string,
+    newEmail: string,
+    oldEmail: string,
+  ): Promise<User> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const now = new Date();
+
+        // a concurrent confirmation already used this request
+        const consumed = await tx
+          .update(emailChangeRequests)
+          .set({ consumedAt: now })
+          .where(
+            and(
+              eq(emailChangeRequests.id, requestId),
+              isNull(emailChangeRequests.consumedAt),
+            ),
+          )
+          .returning({ id: emailChangeRequests.id });
+        if (consumed.length === 0) throw new InvalidCodeError();
+
+        const [row] = await tx
+          .update(users)
+          .set({ email: newEmail, emailVerifiedAt: now, updatedAt: now })
+          .where(eq(users.id, userId))
+          .returning();
+        if (!row) throw new Error('update of users returned no row');
+
+        await tx.delete(loginAttempts).where(eq(loginAttempts.email, oldEmail));
+
+        return toDomain(row);
+      });
+    } catch (error) {
+      throw translateCreateError(error);
+    }
+  }
+
+  private async updateRow(
+    userId: string,
+    values: Partial<typeof users.$inferInsert>,
+  ): Promise<User> {
+    const [row] = await this.db
+      .update(users)
+      .set({ ...values, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    if (!row) throw new Error('update of users returned no row');
+
+    return toDomain(row);
+  }
 }
 
 /**
@@ -209,6 +299,7 @@ export class DrizzleUserRepository implements UserRepository {
  * query parameters, which hold personal data and the password hash.
  */
 function translateCreateError(error: unknown): Error {
+  if (error instanceof DomainError) return error;
   const { code, constraint } = pgErrorOf(error);
 
   if (code === UNIQUE_VIOLATION && constraint === EMAIL_INDEX)

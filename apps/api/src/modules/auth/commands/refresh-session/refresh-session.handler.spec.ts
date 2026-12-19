@@ -29,6 +29,10 @@ const user = User.fromProps({
   emailVerifiedAt: new Date(),
   passwordChangedAt: null,
   lastLoginAt: null,
+  preferences: {},
+  phone: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  createdCountry: null,
 });
 
 function stored(
@@ -67,7 +71,7 @@ describe('RefreshSessionHandler', () => {
         accessToken: 'a',
         refreshToken: 'b',
         expiresIn: 900,
-        user: user.toPublic(),
+        user: user.toProfile(),
       }),
     } as unknown as SessionFactory;
 
@@ -168,13 +172,22 @@ describe('RefreshSessionHandler', () => {
     vi.mocked(refreshTokens.findByTokenHash).mockResolvedValue(stored());
     vi.mocked(users.findById).mockResolvedValue(
       User.fromProps({
-        ...user.toPublic(),
+        id: user.id,
+        email: user.email,
+        slug: user.slug,
+        name: user.name,
+        surname: user.surname,
+        avatarUrl: null,
         status: 'suspended',
         passwordHash: null,
         emailVerifiedAt: null,
         passwordChangedAt: null,
         lastLoginAt: null,
         displayName: null,
+        preferences: {},
+        phone: null,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        createdCountry: null,
       }),
     );
 

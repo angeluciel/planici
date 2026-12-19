@@ -22,9 +22,11 @@ export class DomainExceptionFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof DomainError) {
-      response
-        .status(exception.status)
-        .json({ error: exception.code, field: exception.field });
+      response.status(exception.status).json({
+        error: exception.code,
+        field: exception.field,
+        ...exception.extra,
+      });
       return;
     }
 

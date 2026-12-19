@@ -95,6 +95,7 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
         surname: payload.surname,
         passwordHash,
         emailVerified: true,
+        createdCountry: context.country,
       },
       this.consentRows(command),
       identity,

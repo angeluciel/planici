@@ -15,5 +15,9 @@ export function toDomain(row: UserRow): User {
     emailVerifiedAt: row.emailVerifiedAt,
     passwordChangedAt: row.passwordChangedAt,
     lastLoginAt: row.lastLoginAt,
+    preferences: row.preferences,
+    phone: row.phone,
+    createdAt: row.createdAt,
+    createdCountry: row.createdCountry,
   });
 }

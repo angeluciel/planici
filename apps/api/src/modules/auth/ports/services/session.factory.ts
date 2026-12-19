@@ -76,7 +76,7 @@ export class SessionFactory {
       accessToken: access.token,
       refreshToken,
       expiresIn: access.expiresIn,
-      user: user.toPublic(),
+      user: user.toProfile(),
     };
   }
 }

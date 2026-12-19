@@ -39,10 +39,26 @@ export const AUTH_ERROR_CODES = [
 
 	// password recovery (SPEC-0012 §6)
 	"locale.invalid",
+
+	// profile (SPEC-0011 §6)
+	"name.max",
+	"surname.max",
+	"slug.max",
+	"currentPassword.required",
+	"currentPassword.invalid",
+	"email.unchanged",
+	"preferences.required",
+	"language.invalid",
+	"theme.invalid",
+	"timeFormat.invalid",
+	"phone.invalid",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 export type ApiErrorBody = {
 	error: AuthErrorCode | (string & {});
 	field?: string;
+	// documented extra fields (SPEC-0011 §7, api-convention "Extra fields")
+	remainingAttempts?: number;
+	retryAfterMinutes?: number;
 };

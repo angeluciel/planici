@@ -43,3 +43,29 @@ export class PasswordChangedEvent extends DomainEvent {
     super();
   }
 }
+
+/** The code of an e-mail change, sent to the new address (SPEC-0011 R7). */
+export class EmailChangeCodeRequestedEvent extends DomainEvent {
+  constructor(
+    readonly userId: string,
+    readonly newEmail: string,
+    readonly code: string,
+    readonly expiresInMinutes: number,
+    readonly language: LocaleInput,
+  ) {
+    super();
+  }
+}
+
+/** The account's e-mail changed; the old address is told (SPEC-0011 R19). */
+export class EmailChangedEvent extends DomainEvent {
+  constructor(
+    readonly userId: string,
+    readonly oldEmail: string,
+    readonly newEmail: string,
+    readonly language: LocaleInput,
+    readonly changedAt: Date,
+  ) {
+    super();
+  }
+}

@@ -61,7 +61,8 @@ export class RequestPasswordResetHandler implements ICommandHandler<RequestPassw
         user.name,
         token,
         this.config.passwordResetTtlMinutes,
-        command.locale,
+        // the preferred language wins over the page's (SPEC-0011 R13)
+        user.preferences.language ?? command.locale,
       ),
     );
   }

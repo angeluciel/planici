@@ -19,6 +19,10 @@ const user = User.fromProps({
   emailVerifiedAt: new Date(),
   passwordChangedAt: null,
   lastLoginAt: null,
+  preferences: {},
+  phone: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  createdCountry: null,
 });
 
 class Refused extends Error {}

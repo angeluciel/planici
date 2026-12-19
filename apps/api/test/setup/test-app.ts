@@ -9,6 +9,10 @@ import {
 } from '@modules/mail/mail.service.js';
 import { DomainExceptionFilter } from '@shared/http/domain-exception.filter.js';
 import { applyTrustedCallers } from '@shared/http/trusted-callers.js';
+import {
+  GOOGLE_VERIFIER,
+  type GoogleVerifier,
+} from '@modules/auth/ports/services/google-verifier.js';
 import { inject } from 'vitest';
 import { PG_POOL } from '@src/database/database.constants.js';
 import {
@@ -89,6 +93,8 @@ export type TestAppOptions = {
   legalVersions?: LegalVersions;
   // the TRUSTED_CALLERS value applied as `trust proxy` (SPEC-0009 P-5); 'loopback' when omitted
   trustedCallers?: string;
+  // replaces the GoogleVerifier provider (SPEC-0011 AC-0011-28); the real verifier runs when omitted
+  googleVerifier?: GoogleVerifier;
 };
 
 export async function createTestApp(
@@ -143,6 +149,10 @@ export async function createTestApp(
 
   if (options.legalVersions) {
     builder.overrideProvider(LEGAL_VERSIONS).useValue(options.legalVersions);
+  }
+
+  if (options.googleVerifier) {
+    builder.overrideProvider(GOOGLE_VERIFIER).useValue(options.googleVerifier);
   }
 
   const moduleRef = await builder.compile();

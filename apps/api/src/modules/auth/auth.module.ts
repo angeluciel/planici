@@ -1,4 +1,18 @@
 import { Module } from '@nestjs/common';
+import { ConfirmEmailChangeHandler } from './commands/confirm-email-change/confirm-email-change.handler.js';
+import { ConfirmEmailChangeHttpController } from './commands/confirm-email-change/confirm-email-change.http.controller.js';
+import { RequestEmailChangeHandler } from './commands/request-email-change/request-email-change.handler.js';
+import { RequestEmailChangeHttpController } from './commands/request-email-change/request-email-change.http.controller.js';
+import { UpdatePhoneHandler } from './commands/update-phone/update-phone.handler.js';
+import { UpdatePhoneHttpController } from './commands/update-phone/update-phone.http.controller.js';
+import { UpdatePreferencesHandler } from './commands/update-preferences/update-preferences.handler.js';
+import { UpdatePreferencesHttpController } from './commands/update-preferences/update-preferences.http.controller.js';
+import { UpdateProfileHandler } from './commands/update-profile/update-profile.handler.js';
+import { UpdateProfileHttpController } from './commands/update-profile/update-profile.http.controller.js';
+import { SendEmailChangeCodeHandler } from './event-handlers/send-email-change-code.handler.js';
+import { SendEmailChangedNoticeHandler } from './event-handlers/send-email-changed-notice.handler.js';
+import { EMAIL_CHANGE_REPOSITORY } from './ports/repositories/email-change.repository.js';
+import { DrizzleEmailChangeRepository } from './infrastructure/persistence/email-change.drizzle.repository.js';
 import { LoginHandler } from './commands/login/login.handler.js';
 import { LogoutHandler } from './commands/logout/logout.handler.js';
 import { RefreshSessionHandler } from './commands/refresh-session/refresh-session.handler.js';
@@ -52,6 +66,11 @@ const commandHandlers = [
   LogoutHandler,
   RequestPasswordResetHandler,
   ResetPasswordHandler,
+  UpdateProfileHandler,
+  UpdatePreferencesHandler,
+  UpdatePhoneHandler,
+  RequestEmailChangeHandler,
+  ConfirmEmailChangeHandler,
 ];
 
 const queryHandlers = [GetCurrentUserHandler, CheckAvailabilityHandler];
@@ -59,6 +78,8 @@ const queryHandlers = [GetCurrentUserHandler, CheckAvailabilityHandler];
 const eventHandlers = [
   SendVerificationEmailHandler,
   SendPasswordResetEmailHandler,
+  SendEmailChangeCodeHandler,
+  SendEmailChangedNoticeHandler,
 ];
 
 // As ports são linkadas nos adapters aqui
@@ -83,6 +104,10 @@ const adapters = [
     useClass: DrizzleLoginAttemptRepository,
   },
   {
+    provide: EMAIL_CHANGE_REPOSITORY,
+    useClass: DrizzleEmailChangeRepository,
+  },
+  {
     provide: TOKEN_SERVICE,
     useClass: JwtTokenService,
   },
@@ -103,6 +128,11 @@ const httpControllers = [
   RequestPasswordResetHttpController,
   GetCurrentUserHttpController,
   CheckAvailabilityHttpController,
+  UpdateProfileHttpController,
+  UpdatePreferencesHttpController,
+  UpdatePhoneHttpController,
+  RequestEmailChangeHttpController,
+  ConfirmEmailChangeHttpController,
 ];
 
 @Module({

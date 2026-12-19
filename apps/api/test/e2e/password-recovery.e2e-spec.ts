@@ -363,6 +363,21 @@ describe('password recovery', () => {
       );
     });
 
+    it('AC-0011-116 reset e-mail uses the preferred language', async () => {
+      await account(EMAIL);
+      await ctx.pool.query(
+        `update users set preferences = jsonb_build_object('language', 'en-US') where email = $1`,
+        [EMAIL],
+      );
+
+      await forgot({ email: EMAIL, locale: 'pt-BR' }).expect(202);
+      const message = await ctx.mailer.waitFor(EMAIL);
+
+      expect(message.subject).toBe('Planici | Password reset');
+      expect(message.html).toContain('Reset your Password');
+      expect(message.html).not.toContain('Troque sua senha');
+    });
+
     it('AC-0012-16 refuses an unsupported language', async () => {
       await account(EMAIL);
 

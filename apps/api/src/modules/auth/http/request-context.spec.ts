@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 import request from 'supertest';
 import { applyTrustedCallers } from '@shared/http/trusted-callers.js';
-import { contextOf, ipOf } from './request-context.js';
+import { contextOf, countryOf, ipOf } from './request-context.js';
 
 // The client address recorded with login attempts, e-mail codes, password
 // resets and the consent trail (SPEC-0009). Express resolves `request.ip`
@@ -16,6 +16,11 @@ class ProbeController {
   @Get('ip')
   ip(@Req() req: Request) {
     return { ip: ipOf(req) };
+  }
+
+  @Get('country')
+  country(@Req() req: Request) {
+    return { country: countryOf(req) };
   }
 
   @Get('context')
@@ -154,5 +159,48 @@ describe('ipOf normalization (R8)', () => {
 
   it('answers null when there is no address', () => {
     expect(ipOf(requestWith(undefined))).toBeNull();
+  });
+});
+
+describe('countryOf (SPEC-0011 R16)', () => {
+  let trusted: { app: INestApplication; url: string };
+  let untrusted: { app: INestApplication; url: string };
+
+  beforeAll(async () => {
+    trusted = await startProbe('loopback');
+    untrusted = await startProbe('198.51.100.0/24');
+  });
+
+  afterAll(async () => {
+    await trusted?.app.close();
+    await untrusted?.app.close();
+  });
+
+  const country = async (url: string, value?: string) => {
+    const call = request(url).get('/country');
+    const response = await (value === undefined
+      ? call
+      : call.set('X-Client-Country', value));
+
+    return response.body.country;
+  };
+
+  it('AC-0011-117 reads the country from a trusted caller', async () => {
+    expect(await country(trusted.url, 'PT')).toBe('PT');
+  });
+
+  it.each(['XX', 'T1', 'pt', 'PRT', 'P', '1A', ''])(
+    'AC-0011-117 stores null for "%s"',
+    async (value) => {
+      expect(await country(trusted.url, value)).toBeNull();
+    },
+  );
+
+  it('AC-0011-117 stores null when the header is missing', async () => {
+    expect(await country(trusted.url)).toBeNull();
+  });
+
+  it('AC-0011-117 ignores the header from a caller that is not trusted', async () => {
+    expect(await country(untrusted.url, 'PT')).toBeNull();
   });
 });

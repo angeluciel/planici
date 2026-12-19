@@ -1,6 +1,14 @@
-import { AccountInactiveError, NoPasswordSetError } from "./errors/auth.errors.js";
+import {
+  type Preferences,
+  type Profile,
+  toPreferences,
+} from '@planici/schemas';
+import {
+  AccountInactiveError,
+  NoPasswordSetError,
+} from './errors/auth.errors.js';
 
-export type UserStatus = "active" | "suspended" | "deleted"
+export type UserStatus = 'active' | 'suspended' | 'deleted';
 
 export type UserProps = {
   id: string;
@@ -15,7 +23,11 @@ export type UserProps = {
   emailVerifiedAt: Date | null;
   passwordChangedAt: Date | null;
   lastLoginAt: Date | null;
-}
+  preferences: unknown;
+  phone: string | null;
+  createdAt: Date;
+  createdCountry: string | null;
+};
 
 /**
  * The account aggregate.
@@ -51,7 +63,7 @@ export class User {
   get displayName(): string {
     return (
       this.props.displayName ??
-        `${this.props.name} ${this.props.surname}`.trim()
+      `${this.props.name} ${this.props.surname}`.trim()
     );
   }
 
@@ -65,6 +77,26 @@ export class User {
 
   get emailVerified(): boolean {
     return this.props.emailVerifiedAt !== null;
+  }
+
+  get preferences(): Preferences {
+    return toPreferences(this.props.preferences);
+  }
+
+  get phone(): string | null {
+    return this.props.phone;
+  }
+
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+
+  get createdCountry(): string | null {
+    return this.props.createdCountry;
+  }
+
+  get hasPassword(): boolean {
+    return this.props.passwordHash !== null;
   }
 
   get isActive(): boolean {
@@ -83,7 +115,8 @@ export class User {
     if (!this.props.passwordHash) throw new NoPasswordSetError();
   }
 
-  toPublic() {
+  /** SPEC-0011 §7: the account as the owner sees it (GET /auth/me and the session). */
+  toProfile(): Profile {
     return {
       id: this.id,
       email: this.email,
@@ -93,6 +126,11 @@ export class User {
       displayName: this.displayName,
       avatarUrl: this.avatarUrl,
       emailVerified: this.emailVerified,
+      hasPassword: this.hasPassword,
+      createdAt: this.createdAt.toISOString(),
+      preferences: this.preferences,
+      phone: this.phone,
+      createdCountry: this.createdCountry as Profile['createdCountry'],
     };
   }
 }

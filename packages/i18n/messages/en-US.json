@@ -83,13 +83,32 @@
 		"email": {
 			"required": "Enter your email address.",
 			"invalid": "Invalid email address.",
-			"taken": "An account with this email address already exists."
+			"taken": "An account with this email address already exists.",
+			"unchanged": "This is already your email."
 		},
 		"name": {
-			"required": "Enter your first name."
+			"required": "Enter your first name.",
+			"max": "First name must be at most 80 characters."
 		},
 		"surname": {
-			"required": "Enter your last name."
+			"required": "Enter your last name.",
+			"max": "Last name must be at most 80 characters."
+		},
+		"currentPassword": {
+			"required": "Enter your current password.",
+			"invalid": "Current password is incorrect."
+		},
+		"preferences": {
+			"required": "Choose an option."
+		},
+		"language": {
+			"invalid": "Unsupported language."
+		},
+		"theme": {
+			"invalid": "Invalid theme."
+		},
+		"timeFormat": {
+			"invalid": "Invalid time format."
 		},
 		"password": {
 			"required": "Enter a password.",
@@ -112,7 +131,8 @@
 		"slug": {
 			"required": "Enter a nickname.",
 			"pattern": "Use only lowercase letters, numbers, and hyphens.",
-			"taken": "This nickname is already in use."
+			"taken": "This nickname is already in use.",
+			"max": "Nickname must be at most 48 characters."
 		},
 		"terms": {
 			"required": "You must accept the terms to continue.",
@@ -689,6 +709,136 @@
 				"footer": "If you didn't request this code, you can safely ignore this email."
 			},
 			"slogan": "Because managing your plans should feel this easy."
+		},
+		"email-change-code": {
+			"subject": "Confirm your new email for Planici",
+			"preview": "Planici | Confirm your new email",
+			"body": {
+				"title": "Confirm your new email",
+				"subtitle": "We got a request to use this address on your Planici account. Enter the code below on your profile page. It's valid for {minutes, plural, one {# minute} other {# minutes}}.",
+				"footer": "If this wasn't you, ignore this email. Without the code, the address isn't linked to any account."
+			},
+			"slogan": "Because managing your plans should feel this easy."
+		},
+		"email-changed-notice": {
+			"subject": "Your Planici account email was changed",
+			"preview": "Planici | Your email was changed",
+			"body": {
+				"title": "Your email was changed",
+				"text": "On {date}, your Planici account email was changed to {maskedEmail}. This address no longer signs in to the account.",
+				"footer": "If this wasn't you, contact Planici support."
+			},
+			"slogan": "Because managing your plans should feel this easy."
+		}
+	},
+	"profile": {
+		"nav": {
+			"back": "Back to the app",
+			"title": "Profile",
+			"subtitle": "Your account details, security and preferences.",
+			"account": "Account",
+			"accountHint": "Personal details and email.",
+			"preferences": "Preferences",
+			"preferencesHint": "Appearance and time format."
+		},
+		"loading": "Loading your profile…",
+		"error": "We couldn't load your profile.",
+		"retry": "Try again",
+		"close": "Close",
+		"createdAt": "Account created on",
+		"personal": {
+			"title": "Personal details",
+			"subtitle": "How you appear to your team and in Planici's emails.",
+			"name": "First name",
+			"surname": "Last name",
+			"slug": "Nickname",
+			"editTitle": "Edit personal details",
+			"slugHint": "Shown to your team. Use lowercase letters, numbers and hyphens.",
+			"cancel": "Cancel",
+			"save": "Save",
+			"saving": "Saving"
+		},
+		"toast": {
+			"saved": "Details updated."
+		},
+		"validation": {
+			"max80": "Use at most 80 characters.",
+			"max48": "Use at most 48 characters.",
+			"phoneInvalid": "Enter a valid phone number for the selected country.",
+			"emailTaken": "This email is already in use.",
+			"passwordWrong": "Incorrect password.",
+			"codeWrong": "Wrong code. You have {count, plural, one {# attempt} other {# attempts}} left.",
+			"codeExpired": "This code expired. Ask for another one."
+		},
+		"email": {
+			"title": "Email",
+			"googleOnly": "Your account is managed by Google. To change your email, sign out and create a password with “Forgot password”.",
+			"changeTitle": "Change email",
+			"intro": "Your current email ({email}) keeps working until you confirm the code we'll send to the new address.",
+			"new": "New email",
+			"newHint": "We'll send a 6-digit code to this address.",
+			"currentPassword": "Current password",
+			"currentPasswordHint": "To confirm it's you.",
+			"showPassword": "Show password",
+			"hidePassword": "Hide password",
+			"cancel": "Cancel",
+			"sendCode": "Send code",
+			"sending": "Sending",
+			"locked": "Too many wrong passwords. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+			"codeTitle": "Confirm your new email",
+			"code": "Code",
+			"codeSent": "We sent a 6-digit code to {email}. It's valid for {minutes, plural, one {# minute} other {# minutes}}.",
+			"resendIn": "Didn't get it? You can ask for another code in {time}",
+			"notReceived": "Didn't get it?",
+			"resend": "Send another code",
+			"resentToast": "We sent a new code to {email}.",
+			"back": "Back",
+			"confirm": "Confirm",
+			"confirming": "Confirming",
+			"changedToast": "Email changed. Use the new email to sign in."
+		},
+		"phone": {
+			"title": "Phone",
+			"empty": "Not provided",
+			"country": "Country",
+			"number": "Number",
+			"hint": "Optional. Only you can see this number.",
+			"remove": "Remove phone",
+			"savedToast": "Phone saved.",
+			"removedToast": "Phone removed."
+		},
+		"language": {
+			"title": "Preferred language",
+			"ptBR": "Português (Brasil)",
+			"enUS": "English (US)"
+		},
+		"preferences": {
+			"title": "Preferences",
+			"subtitle": "How Planici looks to you. Applies to your account on any device.",
+			"back": "Preferences"
+		},
+		"appearance": {
+			"title": "Appearance",
+			"hint": "Light, dark or the same as your device.",
+			"subtitle": "Choose Planici's theme. \"System\" follows your device's theme.",
+			"system": "System",
+			"systemHint": "Follows your device's theme.",
+			"light": "Light",
+			"lightHint": "Light background.",
+			"dark": "Dark",
+			"darkHint": "Dark background."
+		},
+		"timeFormat": {
+			"title": "Time format",
+			"hint": "How times appear in the calendar.",
+			"subtitle": "How times appear in the calendar. Applies to your account on any device.",
+			"auto": "Automatic",
+			"autoHint": "Follows the account's language. E.g. {example}",
+			"h24": "24-hour",
+			"h24Hint": "E.g. 14:30",
+			"h12": "12-hour",
+			"h12Hint": "E.g. 2:30 PM",
+			"savedToast": "Time format saved."
 		}
 	},
 	"dashboard": {

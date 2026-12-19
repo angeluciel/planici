@@ -62,6 +62,18 @@ export class InvalidCredentialsError extends DomainError {
 export class AccountLockedError extends DomainError {
   readonly code = 'account.locked';
   readonly status = HttpStatus.TOO_MANY_REQUESTS;
+  /** `lockedUntil` adds `retryAfterMinutes` (ceil of the minutes left), SPEC-0011 R10. */
+  constructor(lockedUntil?: Date) {
+    super();
+    if (lockedUntil) {
+      this.extra = {
+        retryAfterMinutes: Math.max(
+          1,
+          Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000),
+        ),
+      };
+    }
+  }
 }
 
 export class AccountInactiveError extends DomainError {
@@ -79,6 +91,27 @@ export class NoPasswordSetError extends DomainError {
 export class InvalidCodeError extends DomainError {
   readonly code = 'code.invalid';
   readonly field = 'code';
+  constructor(remainingAttempts?: number) {
+    super();
+    if (remainingAttempts !== undefined) this.extra = { remainingAttempts };
+  }
+}
+
+/** The signed-in account has no password to prove with (SPEC-0011 R9). */
+export class NoCurrentPasswordError extends DomainError {
+  readonly code = 'account.no-password';
+  readonly status = HttpStatus.CONFLICT;
+  readonly field = 'currentPassword';
+}
+
+export class CurrentPasswordInvalidError extends DomainError {
+  readonly code = 'currentPassword.invalid';
+  readonly field = 'currentPassword';
+}
+
+export class EmailUnchangedError extends DomainError {
+  readonly code = 'email.unchanged';
+  readonly field = 'email';
 }
 
 export class ExpiredCodeError extends DomainError {

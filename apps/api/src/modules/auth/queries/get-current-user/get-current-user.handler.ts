@@ -22,6 +22,6 @@ export class GetCurrentUserHandler implements IQueryHandler<GetCurrentUserQuery>
 
     user.assertCanAuthenticate();
 
-    return user.toPublic();
+    return user.toProfile();
   }
 }

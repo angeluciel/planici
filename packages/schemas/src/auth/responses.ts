@@ -1,15 +1,8 @@
 import { z } from "zod";
+import { ProfileSchema } from "./profile.js";
+import type { AuthUserSchema } from "./user.js";
 
-export const AuthUserSchema = z.object({
-	id: z.uuid(),
-	email: z.email(),
-	name: z.string(),
-	surname: z.string(),
-	slug: z.string(),
-	displayName: z.string(),
-	avatarUrl: z.string().nullable(),
-	emailVerified: z.boolean(),
-});
+export { AuthUserSchema } from "./user.js";
 
 /**
  * what POST /auth/login, register and refresh return.
@@ -20,7 +13,8 @@ export const SessionResponseSchema = z.object({
 	accessToken: z.string(),
 	refreshToken: z.string(),
 	expiresIn: z.number().int().positive(),
-	user: AuthUserSchema,
+	// the Profile since SPEC-0011 1.2 (§7): a sign-in carries the preferences
+	user: ProfileSchema,
 });
 
 // POST /auth/email/verify
@@ -35,7 +29,7 @@ export const AvailabilityResponseSchema = z.object({
 });
 
 // GET /auth/me
-export const MeResponseSchema = AuthUserSchema;
+export const MeResponseSchema = ProfileSchema;
 
 export type AuthUser = z.infer<typeof AuthUserSchema>;
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;

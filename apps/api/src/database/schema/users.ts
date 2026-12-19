@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   jsonb,
   pgTable,
   text,
@@ -39,7 +40,13 @@ export const users = pgTable(
     passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
 
+    /** `{ language?, theme?, timeFormat? }`; unset keys use SPEC-0011 R15's defaults. */
     preferences: jsonb('preferences').notNull().default({}),
+
+    /** E.164, optional and unverified (SPEC-0011 R18). */
+    phone: text('phone'),
+    /** ISO 3166-1 alpha-2 the CDN reported at registration (SPEC-0011 R16). */
+    createdCountry: text('created_country'),
 
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
@@ -53,6 +60,10 @@ export const users = pgTable(
     // database (EmailSchema, SLUG_PATTERN), so a plain unique index is enough.
     uniqueIndex('idx_users_email').on(table.email),
     uniqueIndex('idx_users_slug').on(table.slug),
+    check(
+      'users_created_country_format',
+      sql`${table.createdCountry} ~ '^[A-Z]{2}$'`,
+    ),
   ],
 );
 

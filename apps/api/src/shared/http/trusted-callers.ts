@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import type { Request } from 'express';
 
 // SPEC-0009 R5: only the web app may state the client address. TRUSTED_CALLERS
 // lists the callers that count as the web app: `loopback`, IP addresses or
@@ -42,4 +43,19 @@ export function applyTrustedCallers(
     .getHttpAdapter()
     .getInstance()
     .set('trust proxy', parseTrustedCallers(value));
+}
+
+/**
+ * Whether the connection itself (the socket, never a stated header) comes from
+ * a trusted caller. Express compiles the `trust proxy` list into the
+ * `trust proxy fn` setting (the proxy-addr check it uses for `request.ip`);
+ * this applies that same check to the connecting address (SPEC-0011 R16).
+ */
+export function isTrustedCaller(request: Request): boolean {
+  const address = request.socket?.remoteAddress;
+  const trust = request.app.get('trust proxy fn') as
+    ((address: string, hop: number) => boolean) | undefined;
+  if (!address || typeof trust !== 'function') return false;
+
+  return trust(address, 0);
 }

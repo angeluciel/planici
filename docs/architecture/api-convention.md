@@ -50,6 +50,12 @@ Errors use this shape:
   are dot-separated. Omit it for failures that are not tied to a field.
 - The frontend translates the key. Do not add translated prose, an error array,
   a nested error object, or a `statusCode` property.
+- Extra fields: a specific key may carry documented scalar fields next to
+  `error` and `field`, when the message needs a number. Each one is listed in
+  the spec that adds it and in `ApiErrorBody` (`packages/schemas`). Current ones
+  (SPEC-0011 §7): `remainingAttempts` on `code.invalid` for an e-mail change
+  code, and `retryAfterMinutes` on `account.locked` for an e-mail change
+  request.
 - Expected failures use `DomainError` subclasses and the global
   `DomainExceptionFilter`. Unhandled failures return
   `500 { "error": "unexpected" }`.

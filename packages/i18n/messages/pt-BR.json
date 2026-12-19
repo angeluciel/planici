@@ -83,13 +83,32 @@
 		"email": {
 			"required": "Informe seu e-mail.",
 			"invalid": "E-mail inválido.",
-			"taken": "Já existe uma conta com esse e-mail."
+			"taken": "Já existe uma conta com esse e-mail.",
+			"unchanged": "Este já é o seu e-mail."
 		},
 		"name": {
-			"required": "Informe seu nome."
+			"required": "Informe seu nome.",
+			"max": "O nome deve ter no máximo 80 caracteres."
 		},
 		"surname": {
-			"required": "Informe seu sobrenome."
+			"required": "Informe seu sobrenome.",
+			"max": "O sobrenome deve ter no máximo 80 caracteres."
+		},
+		"currentPassword": {
+			"required": "Informe sua senha atual.",
+			"invalid": "Senha atual incorreta."
+		},
+		"preferences": {
+			"required": "Escolha uma opção."
+		},
+		"language": {
+			"invalid": "Idioma não suportado."
+		},
+		"theme": {
+			"invalid": "Tema inválido."
+		},
+		"timeFormat": {
+			"invalid": "Formato de hora inválido."
 		},
 		"password": {
 			"required": "Informe uma senha.",
@@ -112,7 +131,8 @@
 		"slug": {
 			"required": "Informe um apelido.",
 			"pattern": "Use apenas letras minúsculas, números e hifens.",
-			"taken": "Esse apelido já está em uso."
+			"taken": "Esse apelido já está em uso.",
+			"max": "O apelido deve ter no máximo 48 caracteres."
 		},
 		"terms": {
 			"required": "Você precisa aceitar os termos para continuar.",
@@ -689,6 +709,136 @@
 				"footer": "Se você não solicitou este código, pode ignorar este e-mail."
 			},
 			"slogan": "Planejar deveria ser simples assim."
+		},
+		"email-change-code": {
+			"subject": "Confirme seu novo e-mail no Planici",
+			"preview": "Planici | Confirme seu novo e-mail",
+			"body": {
+				"title": "Confirme seu novo e-mail",
+				"subtitle": "Recebemos um pedido para usar este endereço na sua conta Planici. Digite o código abaixo na página de perfil. Ele vale por {minutes, plural, one {# minuto} other {# minutos}}.",
+				"footer": "Se não foi você, ignore este e-mail. Sem o código, o endereço não é ligado a nenhuma conta."
+			},
+			"slogan": "Planejar deveria ser simples assim."
+		},
+		"email-changed-notice": {
+			"subject": "O e-mail da sua conta Planici foi trocado",
+			"preview": "Planici | Seu e-mail foi trocado",
+			"body": {
+				"title": "Seu e-mail foi trocado",
+				"text": "Em {date}, o e-mail da sua conta Planici foi trocado para {maskedEmail}. Este endereço não entra mais na conta.",
+				"footer": "Se não foi você, fale com o suporte do Planici."
+			},
+			"slogan": "Planejar deveria ser simples assim."
+		}
+	},
+	"profile": {
+		"nav": {
+			"back": "Voltar ao app",
+			"title": "Perfil",
+			"subtitle": "Seus dados de conta, segurança e preferências.",
+			"account": "Conta",
+			"accountHint": "Dados pessoais e e-mail.",
+			"preferences": "Preferências",
+			"preferencesHint": "Aparência e formato de hora."
+		},
+		"loading": "Carregando seu perfil…",
+		"error": "Não foi possível carregar seu perfil.",
+		"retry": "Tentar novamente",
+		"close": "Fechar",
+		"createdAt": "Conta criada em",
+		"personal": {
+			"title": "Dados pessoais",
+			"subtitle": "Como você aparece para a sua equipe e nos e-mails do Planici.",
+			"name": "Nome",
+			"surname": "Sobrenome",
+			"slug": "Apelido",
+			"editTitle": "Editar dados pessoais",
+			"slugHint": "Aparece para a sua equipe. Use letras minúsculas, números e hífens.",
+			"cancel": "Cancelar",
+			"save": "Salvar",
+			"saving": "Salvando"
+		},
+		"toast": {
+			"saved": "Dados atualizados."
+		},
+		"validation": {
+			"max80": "Use no máximo 80 caracteres.",
+			"max48": "Use no máximo 48 caracteres.",
+			"phoneInvalid": "Informe um telefone válido para o país escolhido.",
+			"emailTaken": "Esse e-mail já está em uso.",
+			"passwordWrong": "Senha incorreta.",
+			"codeWrong": "Código incorreto. Você tem mais {count, plural, one {# tentativa} other {# tentativas}}.",
+			"codeExpired": "Esse código expirou. Peça outro."
+		},
+		"email": {
+			"title": "E-mail",
+			"googleOnly": "Sua conta é gerenciada pela Google. Para trocar o e-mail, saia da conta e crie uma senha em “Esqueci minha senha”.",
+			"changeTitle": "Trocar e-mail",
+			"intro": "Seu e-mail atual ({email}) continua valendo até você confirmar o código que vamos mandar para o novo endereço.",
+			"new": "Novo e-mail",
+			"newHint": "Vamos mandar um código de 6 dígitos para esse endereço.",
+			"currentPassword": "Senha atual",
+			"currentPasswordHint": "Para confirmar que é você.",
+			"showPassword": "Mostrar senha",
+			"hidePassword": "Esconder senha",
+			"cancel": "Cancelar",
+			"sendCode": "Enviar código",
+			"sending": "Enviando",
+			"locked": "Muitas tentativas com a senha errada. Tente de novo em {minutes, plural, one {# minuto} other {# minutos}}.",
+			"codeTitle": "Confirme o novo e-mail",
+			"code": "Código",
+			"codeSent": "Mandamos um código de 6 dígitos para {email}. Ele vale por {minutes, plural, one {# minuto} other {# minutos}}.",
+			"resendIn": "Não recebeu? Você pode pedir outro código em {time}",
+			"notReceived": "Não recebeu?",
+			"resend": "Enviar outro código",
+			"resentToast": "Mandamos um novo código para {email}.",
+			"back": "Voltar",
+			"confirm": "Confirmar",
+			"confirming": "Confirmando",
+			"changedToast": "E-mail trocado. Use o novo e-mail para entrar."
+		},
+		"phone": {
+			"title": "Telefone",
+			"empty": "Não informado",
+			"country": "País",
+			"number": "Número",
+			"hint": "Opcional. Só você vê esse número.",
+			"remove": "Remover telefone",
+			"savedToast": "Telefone salvo.",
+			"removedToast": "Telefone removido."
+		},
+		"language": {
+			"title": "Língua preferida",
+			"ptBR": "Português (Brasil)",
+			"enUS": "English (US)"
+		},
+		"preferences": {
+			"title": "Preferências",
+			"subtitle": "Como o Planici aparece para você. Vale para a sua conta, em qualquer aparelho.",
+			"back": "Preferências"
+		},
+		"appearance": {
+			"title": "Aparência",
+			"hint": "Tema claro, escuro ou igual ao do aparelho.",
+			"subtitle": "Escolha o tema do Planici. \"Sistema\" segue o tema do seu aparelho.",
+			"system": "Sistema",
+			"systemHint": "Segue o tema do seu aparelho.",
+			"light": "Claro",
+			"lightHint": "Fundo claro.",
+			"dark": "Escuro",
+			"darkHint": "Fundo escuro."
+		},
+		"timeFormat": {
+			"title": "Formato de hora",
+			"hint": "Como os horários aparecem na agenda.",
+			"subtitle": "Como os horários aparecem na agenda. Vale para a sua conta, em qualquer aparelho.",
+			"auto": "Automático",
+			"autoHint": "Segue o idioma da conta. Ex.: {example}",
+			"h24": "24 horas",
+			"h24Hint": "Ex.: 14:30",
+			"h12": "12 horas",
+			"h12Hint": "Ex.: 2:30 PM",
+			"savedToast": "Formato de hora salvo."
 		}
 	},
 	"dashboard": {

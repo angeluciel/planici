@@ -43,6 +43,10 @@ const user = User.fromProps({
   emailVerifiedAt: new Date(),
   passwordChangedAt: null,
   lastLoginAt: null,
+  preferences: {},
+  phone: null,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  createdCountry: null,
 });
 
 const command = new LoginCommand(
@@ -89,13 +93,13 @@ describe('LoginHandler', () => {
         accessToken: 'a',
         refreshToken: 'b',
         expiresIn: 900,
-        user: user.toPublic(),
+        user: user.toProfile(),
       }),
       issueChecked: vi.fn().mockResolvedValue({
         accessToken: 'a',
         refreshToken: 'b',
         expiresIn: 900,
-        user: user.toPublic(),
+        user: user.toProfile(),
       }),
     } as unknown as SessionFactory;
 
@@ -210,6 +214,10 @@ describe('LoginHandler', () => {
         emailVerifiedAt: new Date(),
         passwordChangedAt: null,
         lastLoginAt: null,
+        preferences: {},
+        phone: null,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        createdCountry: null,
       }),
     );
 
@@ -324,6 +332,10 @@ describe('LoginHandler with Google', () => {
         emailVerifiedAt: new Date(),
         passwordChangedAt: null,
         lastLoginAt: null,
+        preferences: {},
+        phone: null,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        createdCountry: null,
       }),
     );
 

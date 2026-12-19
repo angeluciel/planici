@@ -3,7 +3,11 @@ import { Controller, Get, type INestApplication, Req } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 import request from 'supertest';
-import { applyTrustedCallers, parseTrustedCallers } from './trusted-callers.js';
+import {
+  applyTrustedCallers,
+  isTrustedCaller,
+  parseTrustedCallers,
+} from './trusted-callers.js';
 
 // SPEC-0009 P-5 (R5): TRUSTED_CALLERS says which callers may state the client
 // address. It is applied as Express `trust proxy`.
@@ -50,6 +54,11 @@ class ProbeController {
   @Get('ip')
   ip(@Req() req: Request) {
     return { ip: req.ip };
+  }
+
+  @Get('trusted')
+  trusted(@Req() req: Request) {
+    return { trusted: isTrustedCaller(req) };
   }
 }
 
@@ -99,4 +108,22 @@ describe('applyTrustedCallers', () => {
 
     expect(() => applyTrustedCallers(app as INestApplication, '*')).toThrow();
   });
+
+  it.each([
+    ['loopback', true],
+    ['127.0.0.1', true],
+    ['198.51.100.0/24', false],
+  ])(
+    'AC-0011-117 isTrustedCaller on the connecting address with %s is %s',
+    async (value, expected) => {
+      const url = await appTrusting(value);
+
+      // a stated address never makes the connection trusted
+      const response = await request(url)
+        .get('/trusted')
+        .set('X-Forwarded-For', '198.51.100.9');
+
+      expect(response.body).toEqual({ trusted: expected });
+    },
+  );
 });
