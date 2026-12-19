@@ -2,8 +2,8 @@
 id: SPEC-0011
 title: Perfil do profissional
 status: Approved # Draft | Review | Approved | Implemented | Superseded
-plan_status: Draft # Draft | Approved
-version: 1.1
+plan_status: Approved # Draft | Approved
+version: 1.3
 owner: Joao Izidoro
 satisfies: [RF-04, RN-01, RNF-15, RNF-16]
 depends_on: [SPEC-0008, SPEC-0009, SPEC-0012, SPEC-0014]
@@ -397,8 +397,9 @@ New and changed shapes, at field level. Breaking: no. Consumers: the web app (an
   when unset), `theme` (`"system"`, `"light"` or `"dark"`) and `timeFormat` (`"auto"`, `"24h"` or `"12h"`), with the
   defaults of R15 when unset; `phone` (string in E.164 form, or null, R18); `createdCountry` (two-letter country code,
   or null when unknown, R16). These fields are on the Profile only: the profile read and the update, preferences,
-  phone and confirm responses. Today the session `user` that sign-in, registration and renewal return has the same shape as the
-  Profile. It keeps today's fields, so the two shapes stop being identical.
+  phone and confirm responses. The session `user` that sign-in, registration and renewal return has this same Profile shape, so a
+  sign-in already carries the preferences and the web app needs no second read (owner decision, 2026-12-19, plan
+  review).
 - **Update profile** (new): request `name`, `surname`, `slug`, all three required strings with the rules of R4.
   Response 200 with the Profile.
 - **Update phone** (new): request `phone`, a string the user typed with its country's dialing code (for example
@@ -1748,7 +1749,7 @@ Examples:
 
 ## 11. Implementation plan
 
-Written by `/plan` on 2026-12-19 against spec version 1.0. `plan_status: Draft` until the owner approves it.
+Written by `/plan` on 2026-12-19 against spec version 1.1, revised after the plan review (spec version 1.2). Approved by the owner, 2026-12-19 (spec version 1.3).
 
 ### Scope
 
@@ -1769,6 +1770,7 @@ apps/api/drizzle/0011_*.sql
 apps/api/drizzle/meta/*
 apps/api/src/modules/auth/*
 apps/api/src/modules/mail/template/auth.template.ts
+apps/api/src/shared/errors/domain.error.ts
 apps/api/src/shared/http/domain-exception.filter.ts
 apps/api/src/shared/http/trusted-callers.ts
 apps/api/src/shared/http/trusted-callers.spec.ts
@@ -1777,11 +1779,16 @@ apps/api/test/e2e/profile*
 apps/api/test/e2e/password-recovery.e2e-spec.ts
 apps/api/test/setup/*
 apps/web/src/proxy.ts
-apps/web/src/app/[lang]/(private)/%40me/*
-apps/web/src/app/[lang]/(private)/me/*
-apps/web/src/app/[lang]/(private)/orgs/_components/account-menu.tsx
-apps/web/src/app/[lang]/(auth)/login/_components/login-form.tsx
-apps/web/src/app/[lang]/(auth)/register/*
+apps/web/src/app/?lang?/?private?/%40me/*
+apps/web/src/app/?lang?/?private?/me/*
+apps/web/src/app/?lang?/?private?/layout.tsx
+apps/web/src/app/?lang?/?private?/orgs/_components/org-switcher.tsx
+apps/web/src/app/?lang?/?private?/orgs/_components/header.tsx
+apps/web/src/app/?lang?/?private?/orgs/_components/shell.tsx
+apps/web/src/app/?lang?/?private?/orgs/?tenant?/tenant-gate.tsx
+apps/web/src/app/?lang?/?private?/orgs/_components/account-menu.tsx
+apps/web/src/app/?lang?/?auth?/login/_components/login-form.tsx
+apps/web/src/app/?lang?/?auth?/register/*
 apps/web/src/app/api/_lib/http.ts
 apps/web/src/app/api/_lib/client-address.ts
 apps/web/src/app/api/_lib/session.ts
@@ -1802,12 +1809,21 @@ apps/web/tests/account-menu.test.tsx
 apps/web/tests/not-found-page.test.tsx
 apps/web/tests/login-landing.test.tsx
 apps/web/tests/agenda-view.test.tsx
+apps/web/tests/agenda-harness.tsx
+apps/web/tests/org-menu.test.tsx
+apps/web/tests/shell-header.test.tsx
+apps/web/tests/bff-auth-routes.test.ts
+apps/web/tests/auth-session-route.test.ts
+apps/web/tests/not-found-proxy.test.ts
 apps/web/tests/proxy.test.ts
 apps/web/tests/stubs/*
 docs/architecture/api-convention.md
 docs/schema.dbml
 docs/specs/SPEC-0011-perfil-do-profissional.md
 ```
+
+`?lang?`, `?private?`, `?auth?` and `?tenant?` match the folders `[lang]`, `(private)`, `(auth)` and `[tenant]`: in
+the lock's glob a bracket is a character class, as in SPEC-0012 and SPEC-0013.
 
 Outside the lock, owner actions before `/implement` (repository rules forbid agents from editing `package.json` and
 the lockfile):
@@ -1829,14 +1845,19 @@ New file `src/auth/profile.ts`, exported from `src/auth/index.ts`:
   (`auto | 24h | 12h`), with the R15 defaults applied by `toPreferences(raw)` so a stored `{}` reads as
   `{ language: null, theme: "system", timeFormat: "auto" }`.
 - `ProfileSchema` = `AuthUserSchema` + `hasPassword`, `createdAt` (ISO date-time), `preferences`, `phone` (E.164
-  string or null), `createdCountry` (two capital letters or null). `MeResponseSchema` becomes `ProfileSchema`;
-  `AuthUserSchema`, embedded in `SessionResponseSchema`, is unchanged (§7).
+  string or null), `createdCountry` (two capital letters or null). `MeResponseSchema` becomes `ProfileSchema`, and
+  `SessionResponseSchema.user` becomes `ProfileSchema` too (§7 as amended in 1.2); `AuthUserSchema` stays exported
+  as the reduced shape for callers that need only it.
 - Requests: `UpdateProfileSchema` (`name`, `surname`, `slug`), `UpdatePreferencesSchema` (each field optional, at
   least one: `preferences.required`; values `language.invalid`, `theme.invalid`, `timeFormat.invalid`),
   `UpdatePhoneSchema` (`phone`: string or null; null or blank removes; otherwise parsed with `libphonenumber-js`
   `parsePhoneNumberWithError(value)` and `isValid()`, output `number` in E.164, anything else `phone.invalid`),
   `RequestEmailChangeSchema` (`email`: `EmailSchema`; `currentPassword`: `currentPassword.required`; optional
   `locale`), `ConfirmEmailChangeSchema` (`email`, `code`: `CodeSchema`).
+- `src/auth/phone.ts` wraps `libphonenumber-js` and is the only importer of it: `PhoneNumberSchema`,
+  `formatPhoneAsYouType(country, value)`, `phoneCountries()` (ISO code and dialing code) and `defaultPhoneCountry`
+  (`BR`). The web app imports these from `@planici/schemas`, so `libphonenumber-js` is a dependency of the schemas
+  package only (pnpm does not let `apps/web` import a package it does not declare).
 - `PhoneNumberSchema` is new and international. The client phone's Brazil-only `PhoneValueSchema` in
   `records/values.ts` is untouched.
 - `errors.ts`: add `name.max`, `surname.max`, `slug.max`, `currentPassword.required`, `currentPassword.invalid`,
@@ -1906,8 +1927,9 @@ All under the auth controller root (`/v1/auth`), `JwtAccessGuard`, user id from 
   compiled `proxy-addr` trust function used for `trust proxy`, and `countryOf(request)` applies it to the socket
   address. Valid values are two capital letters other than `XX` and `T1`; anything else is null.
   `RegisterUserCommand.context` gains `country`, stored in `created_country`.
-- `User` entity gains `preferences`, `phone`, `createdAt`, `createdCountry`; `toPublic()` stays (sessions),
-  `toProfile()` is new. Repository port gains `updateProfile`, `updatePreferences`, `updatePhone`,
+- `User` entity gains `preferences`, `phone`, `createdAt`, `createdCountry`; `toProfile()` is new and
+  `SessionFactory.respond` uses it, so sign-in, registration and renewal return the Profile (§7). `toPublic()` is
+  removed once nothing calls it. Repository port gains `updateProfile`, `updatePreferences`, `updatePhone`,
   `confirmEmailChange` (transactional); new port and adapter `EmailChangeRepository`.
 
 ### Web (`apps/web`, skill `figma-to-component`)
@@ -1919,12 +1941,26 @@ All under the auth controller root (`/v1/auth`), `JwtAccessGuard`, user id from 
   desktop only) and `_components/`. `proxy.ts` rewrites `/{L}/@me` and `/{L}/@me/...` to `/{L}/me...`; a direct
   `/{L}/me...` or `/{L}/%40me` request is rewritten to a path no page matches, so `[...rest]` shows the not-found
   page (AC-0011-07). `/@me` stays in the protected prefixes (AC-0011-05, -47).
-- Landing (R20). `REDIRECT_WHEN_AUTHENTICATED` becomes `/orgs`. The proxy reads the language from an `lang`
-  cookie (httpOnly, `SameSite=Lax`, session lifetime as the refresh cookie) and redirects signed-in visits to
-  `/{L}/orgs`, L = that cookie or the address language (AC-0011-114). The BFF sets the cookie whenever it receives a
-  Profile (`GET /api/auth/me`, preferences update, e-mail confirm) and at sign-in: `POST /api/auth/session` reads the
-  Profile once after a successful sign-in and answers `{ language }`. `login-form.tsx` pushes `next` (or `/orgs`)
-  under that language (AC-0011-06, -115). Sign-out clears the cookie.
+- Landing (R20). `REDIRECT_WHEN_AUTHENTICATED` becomes `/orgs`. The proxy reads the preferred language from a
+  `lang` cookie and redirects signed-in visits to `/{L}/orgs`, L = that cookie or the address language
+  (AC-0011-114). Owner decision (2026-12-19, plan review): the cookie is strictly necessary and needs no consent; it
+  is written only alongside a session (httpOnly, `SameSite=Lax`, the refresh cookie's lifetime) and deleted at
+  sign-out. `sessionResponse` in `_lib/session.ts` writes it from `user.preferences.language` on sign-in,
+  registration and renewal; the profile BFF routes write it from every Profile they return. When the language is
+  null the cookie is deleted, so the address language applies (R15). No second upstream call: the session `user`
+  is already the Profile (§7). `login-form.tsx` puts the returned `user` in the profile store and pushes `next` (or
+  `/orgs`) under L (AC-0011-06, -115).
+- Profile store. A new `(private)/layout.tsx` (client boundary inside the existing server layout chain) mounts
+  `ProfileProvider` from `lib/profile/`, above both `orgs/` and `me/`, so the account menu, the Agenda and the
+  profile pages share one copy (AC-0011-62, -86, -87, -96). It starts from the Profile the sign-in put in the store;
+  on a fresh page load it reads `GET /api/auth/me` once. `agenda-harness.tsx` wraps the Agenda in a
+  `ProfileProvider` seeded with a test Profile, so `agenda-view.test.tsx` can set the time format.
+- Profile header and "Voltar ao app" (AC-0011-09, -81). The last organization opened is the existing active
+  organization (`GET /api/tenants/active`, `getActiveTenant()`). `tenant-gate.tsx` exports its context as
+  `ActiveTenantContext` plus `useOptionalActiveTenant()` (null outside the gate); `OrgSwitcher` uses the optional
+  hook and falls back to the profile layout's value. `me/layout.tsx` reads the active organization once, provides
+  it, renders `Header` (desktop only) and points "Voltar ao app" at `/orgs/{tenant}`, or `/orgs` when there is none.
+  `shell.tsx` and `header.tsx` change only to accept being rendered outside `TenantGate`.
 - BFF routes (all through `route()`): `GET/PATCH /api/auth/me`, `PATCH /api/auth/me/preferences`,
   `PATCH /api/auth/me/phone`, `POST /api/auth/me/email/code` (adds the page `locale`), `POST /api/auth/me/email`.
   `http.ts` `ErrorBodySchema` keeps `remainingAttempts` and `retryAfterMinutes`. `register/route.ts` forwards
@@ -1938,8 +1974,8 @@ All under the auth controller root (`/v1/auth`), `JwtAccessGuard`, user id from 
   `auto` (AC-0011-96).
 - Components (`me/_components/`): `ProfileNav`, `PersonalDataRows`, `EditPersonalDataDialog`,
   `ChangeEmailDialog` (steps "Trocar e-mail" and "Confirme o novo e-mail", countdown, attempts, locked message),
-  `PhoneDialog` (country select with name and dialing code, `libphonenumber-js` `AsYouType` for display, client
-  check with the shared `PhoneNumberSchema`), `PreferenceOptions` (radio list with save-in-place and rollback).
+  `PhoneDialog` (country select with name and dialing code from `phoneCountries()`, display formatted with
+  `formatPhoneAsYouType`, client check with `PhoneNumberSchema`, all from `@planici/schemas`), `PreferenceOptions` (radio list with save-in-place and rollback).
   Dialogs use the shared `Dialog`, bottom sheet on phones. Country names come from `Intl.DisplayNames` in the
   interface language; no list is hand-written.
 - States and keys: every row of §8, with the keys listed there, added to `packages/i18n/messages/pt-BR.json` and
@@ -2026,13 +2062,13 @@ renders both new e-mails in both languages. The ACs map as follows (48 is retire
 | AC-0011-71 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-71 locale.invalid` |
 | AC-0011-72 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-72 registration refuses name over 80` |
 | AC-0011-73 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-73 rows only, no text input` |
-| AC-0011-74 | `apps/web/src/app/[lang]/(private)/me/_components/profile.stories.tsx` | `AC-0011-74 dialogs fit narrow and wide viewports` |
+| AC-0011-74 | `apps/web/src/app/?lang?/?private?/me/_components/profile.stories.tsx` | `AC-0011-74 dialogs fit narrow and wide viewports` |
 | AC-0011-75 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-75 email.taken toast on confirm` |
 | AC-0011-76 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-76 busy buttons` |
 | AC-0011-77 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-77 failure toasts` |
 | AC-0011-78 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-78 locked message with minutes` |
 | AC-0011-79 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-79 Enviar outro código sends one new code` |
-| AC-0011-80 | `apps/web/src/app/[lang]/(private)/me/_components/profile.stories.tsx` | `AC-0011-80 navigation at 1280px and 375px` |
+| AC-0011-80 | `apps/web/src/app/?lang?/?private?/me/_components/profile.stories.tsx` | `AC-0011-80 navigation at 1280px and 375px` |
 | AC-0011-81 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-81 Voltar ao app goes to the last organization` |
 | AC-0011-82 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-82 creation date and country` |
 | AC-0011-83 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-83 createdAt and default preferences` |
@@ -2087,7 +2123,8 @@ is not in the scope beyond the version bump listed as a follow-up.
    `update-phone`, creation country, reset language. Commit `feat(api): profile, preferences and phone [SPEC-0011]`.
 5. **API e-mail change**: request, confirm, error extras, both e-mails and templates. Commit
    `feat(api): change the account e-mail with a code [SPEC-0011]`.
-6. **Web BFF and landing**: BFF routes, country forwarding, `lang` cookie, proxy rewrite and landing, login landing.
+6. **Web BFF and landing**: BFF routes, country forwarding, `lang` cookie, proxy rewrite and landing, login landing, profile store and
+   private layout, the switcher outside `TenantGate`.
    Commit `feat(web): profile BFF routes and signed-in landing [SPEC-0011]`.
 7. **Web profile pages**: layout, Dados pessoais, dialogs, phone, preferences, account menu, time format, i18n.
    Commit `feat(web): profile pages [SPEC-0011]`.
@@ -2097,12 +2134,9 @@ is not in the scope beyond the version bump listed as a follow-up.
 - **`/@me` rewrite.** The plan relies on the proxy rewrite reaching `(private)/me` and on `/{L}/%40me` falling to
   `[...rest]`. Cheapest check: a spike in step 6 with the proxy test and one `next build` route table read before
   building pages.
-- **The `lang` cookie and consent.** SPEC-0008 decided that the theme lives in the browser only with consent. A
-  language cookie set only for signed-in accounts reads as strictly necessary for R20, but this is the owner's
-  call. If refused, the alternative is no cookie: the proxy lands on the address language and the `/orgs` page
-  redirects once to the preferred language (one extra round trip). Ask during the plan review.
-- **Sign-in makes a second upstream call** (`GET /me`) to learn the language. Adding `language` to the session `user`
-  would avoid it but contradicts §7 ("keeps today's fields"). Kept as planned unless the owner amends §7.
+- **Larger session body.** Sign-in, registration and renewal now return the Profile; every existing test fixture of
+  `SessionResponse` (`bff-auth-routes.test.ts`, API e2e helpers) must carry the new fields, which is why those files
+  are in scope. Renewal reads the user row it already loads, so no extra query.
 - **Trusted-caller check for the country.** Express exposes the compiled trust only through the app setting; if
   reading it is awkward, `trusted-callers.ts` compiles its own with `proxy-addr` (already an Express dependency).
   Checked by the `trusted-callers.spec.ts` case in step 4.
@@ -2151,3 +2185,5 @@ Evidence gathered 2026-11-27 while drafting and reviewing. It describes the code
 | 0.7 | 2026-12-19 | Owner answered every §9 question (Joao Izidoro, 2026-12-19); still Draft, not approved. Decided as proposed: Q1, Q2, Q5, Q7 to Q10, Q12, Q16 to Q18, Q20, Q21, Q24 to Q30. Changed from the proposals: Q3 adds an optional international phone (R18, §4.6); Q4 sets the Google-only copy "Sua conta é gerenciada pela Google…"; Q6 sends a notice to the old address (R19); Q11 lands signed-in visits on `/{L}/orgs`, as Supabase does (R20, §4.7); Q13 aligns the DBML in this work; Q15 and Q22 make the preferred language choose the language after sign-in and of the account e-mails (amends SPEC-0012 R11); Q23 shows the creation country from Cloudflare, never the address (R16). `assumption` tags removed. §2, §3, §4, §5, §6, §7, §8 updated; AC-0011-44, -59, -73, -82 amended; AC-0011-105 to -117 added. Follow-ups listed under §9. |
 | 1.0 | 2026-12-19 | 1.0 — approved by Joao Izidoro, 2026-12-19: version 0.7, after the spec review and re-check (2026-12-19) with every required change applied and every §9 question decided by the owner. The 0.7 additions (phone, notice e-mail, creation country, signed-in landing, preferred-language e-mails) were not reviewed again. Plan not yet written (`plan_status: Draft`). |
 | 1.1 | 2026-12-19 | Implementation plan (§11) drafted by `/plan`; `plan_status` stays Draft until the owner approves it. Behavior sections unchanged. |
+| 1.2 | 2026-12-19 | Plan review (2026-12-19, CHANGES REQUIRED): the 7 BLOCKING items applied; SHOULD-FIX items left as follow-ups. Owner decisions: the `lang` cookie is strictly necessary, written only with a session; the session `user` of sign-in, registration and renewal has the Profile shape, so a sign-in needs one call (§7 amended, the only behavior-section change). §11: bracket-safe scope globs; `domain.error.ts`; `(private)/layout.tsx` with the profile store; the switcher and "Voltar ao app" from the active organization; `libphonenumber-js` reached only through `@planici/schemas`; tests that the change breaks added to the scope. |
+| 1.3 | 2026-12-19 | 1.3 — plan approved by Joao Izidoro, 2026-12-19: §11 as revised in 1.2, after the plan review (2026-12-19, CHANGES REQUIRED) with its 7 BLOCKING items applied; no re-check run. Its 7 SHOULD-FIX items stay follow-ups. |
