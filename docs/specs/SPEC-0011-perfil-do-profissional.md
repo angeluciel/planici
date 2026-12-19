@@ -3,7 +3,7 @@ id: SPEC-0011
 title: Perfil do profissional
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Draft # Draft | Approved
-version: 1.0
+version: 1.1
 owner: Joao Izidoro
 satisfies: [RF-04, RN-01, RNF-15, RNF-16]
 depends_on: [SPEC-0008, SPEC-0009, SPEC-0012, SPEC-0014]
@@ -1748,12 +1748,381 @@ Examples:
 
 ## 11. Implementation plan
 
-Written by `/plan` after the spec is Approved. Empty until then, apart from the notes below.
+Written by `/plan` on 2026-12-19 against spec version 1.0. `plan_status: Draft` until the owner approves it.
+
+### Scope
 
 ```scope
+packages/schemas/src/common.ts
+packages/schemas/src/auth/*
+packages/schemas/src/index.ts
+packages/i18n/messages/*
+packages/transactional/emails/EmailChangeCodeEmail.tsx
+packages/transactional/emails/EmailChangedNoticeEmail.tsx
+packages/transactional/emails/PasswordResetEmail.tsx
+packages/transactional/src/*
+packages/transactional/tests/*
+apps/api/src/database/schema/users.ts
+apps/api/src/database/schema/email-change-requests.ts
+apps/api/src/database/schema/index.ts
+apps/api/drizzle/0011_*.sql
+apps/api/drizzle/meta/*
+apps/api/src/modules/auth/*
+apps/api/src/modules/mail/template/auth.template.ts
+apps/api/src/shared/http/domain-exception.filter.ts
+apps/api/src/shared/http/trusted-callers.ts
+apps/api/src/shared/http/trusted-callers.spec.ts
+apps/api/src/config/env.schema.ts
+apps/api/test/e2e/profile*
+apps/api/test/e2e/password-recovery.e2e-spec.ts
+apps/api/test/setup/*
+apps/web/src/proxy.ts
+apps/web/src/app/[lang]/(private)/%40me/*
+apps/web/src/app/[lang]/(private)/me/*
+apps/web/src/app/[lang]/(private)/orgs/_components/account-menu.tsx
+apps/web/src/app/[lang]/(auth)/login/_components/login-form.tsx
+apps/web/src/app/[lang]/(auth)/register/*
+apps/web/src/app/api/_lib/http.ts
+apps/web/src/app/api/_lib/client-address.ts
+apps/web/src/app/api/_lib/session.ts
+apps/web/src/app/api/auth/me/*
+apps/web/src/app/api/auth/session/route.ts
+apps/web/src/app/api/auth/register/route.ts
+apps/web/src/app/api/auth/password/forgot/route.ts
+apps/web/src/lib/api/me.ts
+apps/web/src/lib/api/profile.ts
+apps/web/src/lib/api/login.ts
+apps/web/src/lib/profile/*
+apps/web/src/lib/agenda/time-format.ts
+apps/web/src/components/consent/theme-consent-sync.tsx
+apps/web/tests/profile-*
+apps/web/tests/bff-profile-routes.test.ts
+apps/web/tests/bff-client-address.test.ts
+apps/web/tests/account-menu.test.tsx
+apps/web/tests/not-found-page.test.tsx
+apps/web/tests/login-landing.test.tsx
+apps/web/tests/agenda-view.test.tsx
+apps/web/tests/proxy.test.ts
+apps/web/tests/stubs/*
+docs/architecture/api-convention.md
+docs/schema.dbml
+docs/specs/SPEC-0011-perfil-do-profissional.md
 ```
 
+Outside the lock, owner actions before `/implement` (repository rules forbid agents from editing `package.json` and
+the lockfile):
+
+```bash
+pnpm --filter @planici/schemas add libphonenumber-js
+```
+
+The version bumps of SPEC-0008 (R5), SPEC-0012 (R11) and SPEC-0014 (time format), the SPEC-0013 privacy text and
+the RFC §2.7 and §6.2 edits listed in §9 are follow-ups, not part of this lock.
+
+### Contracts (`packages/schemas`, skill `api-contract`)
+
+New file `src/auth/profile.ts`, exported from `src/auth/index.ts`:
+
+- `NameSchema`, `SurnameSchema`, `SlugSchema` with the R4 rules and maximums 80, 80 and 48 (`name.max`, `surname.max`,
+  `slug.max`). `CreateUser` in `register.ts` reuses them, so registration refuses the same values (AC-0011-72).
+- `PreferencesSchema`: `language` (`LocaleSchema` or null), `theme` (`system | light | dark`), `timeFormat`
+  (`auto | 24h | 12h`), with the R15 defaults applied by `toPreferences(raw)` so a stored `{}` reads as
+  `{ language: null, theme: "system", timeFormat: "auto" }`.
+- `ProfileSchema` = `AuthUserSchema` + `hasPassword`, `createdAt` (ISO date-time), `preferences`, `phone` (E.164
+  string or null), `createdCountry` (two capital letters or null). `MeResponseSchema` becomes `ProfileSchema`;
+  `AuthUserSchema`, embedded in `SessionResponseSchema`, is unchanged (§7).
+- Requests: `UpdateProfileSchema` (`name`, `surname`, `slug`), `UpdatePreferencesSchema` (each field optional, at
+  least one: `preferences.required`; values `language.invalid`, `theme.invalid`, `timeFormat.invalid`),
+  `UpdatePhoneSchema` (`phone`: string or null; null or blank removes; otherwise parsed with `libphonenumber-js`
+  `parsePhoneNumberWithError(value)` and `isValid()`, output `number` in E.164, anything else `phone.invalid`),
+  `RequestEmailChangeSchema` (`email`: `EmailSchema`; `currentPassword`: `currentPassword.required`; optional
+  `locale`), `ConfirmEmailChangeSchema` (`email`, `code`: `CodeSchema`).
+- `PhoneNumberSchema` is new and international. The client phone's Brazil-only `PhoneValueSchema` in
+  `records/values.ts` is untouched.
+- `errors.ts`: add `name.max`, `surname.max`, `slug.max`, `currentPassword.required`, `currentPassword.invalid`,
+  `email.unchanged`, `preferences.required`, `language.invalid`, `theme.invalid`, `timeFormat.invalid`,
+  `phone.invalid`. `ApiErrorBody` gains the optional `remainingAttempts` and `retryAfterMinutes` (numbers).
+- Breaking: no. Every added response field is new; the request schemas are new. Consumers: `apps/api` (auth module)
+  and `apps/web` (BFF routes, profile pages, account menu, Agenda).
+- `docs/architecture/api-convention.md`: the error body section allows documented extra fields on specific keys and
+  lists the two above (§9 Q30).
+
+### Persistence (skill `drizzle-migration`)
+
+- `users`: add `phone text null` and `created_country text null` with a check `created_country ~ '^[A-Z]{2}$'`.
+  `preferences jsonb not null default '{}'` already exists and stores `{ language?, theme?, timeFormat? }`; no change
+  to the column.
+- New table `email_change_requests`: `id uuid pk`, `user_id uuid not null references users(id) on delete cascade`,
+  `new_email text not null`, `code_hash text not null`, `attempts integer not null default 0`, `expires_at
+  timestamptz not null`, `consumed_at timestamptz null`, `request_ip text null`, `created_at timestamptz not null
+  default now()`. Indexes: `idx_email_change_requests_user_id`, `idx_email_change_requests_new_email` (the R8 wait is
+  per address, across accounts, AC-0011-63), `idx_email_change_requests_expires_at`. Not tenant-scoped: account
+  data (§5), every query filters by `user_id` from the token.
+- Migration `0011_profile.sql` generated with `drizzle-kit generate` (never hand-edited meta). Additive only; no
+  backfill: old accounts keep `phone` and `created_country` null (R16 shows the date only).
+- Rollback (drop the table and both columns) loses stored phones, creation countries and pending e-mail change codes.
+  E-mail changes already confirmed stay, since they live in `users.email`. `docs/schema.dbml` is aligned in the same
+  step (§9 Q13): name, surname, slug, verification and password times, `preferences` keys, `phone`,
+  `created_country`, the new table.
+
+### API (`apps/api`, skill `cqrs-command`)
+
+All under the auth controller root (`/v1/auth`), `JwtAccessGuard`, user id from the token only (R2); no tenant guard,
+`X-Tenant-Id` ignored (R1, AC-0011-23). Suspended or deleted accounts answer 403 `account.inactive`
+(`assertCanAuthenticate`), a missing user 401 `token.invalid`.
+
+| Method and path | Slice | Success | Errors | ACs |
+| --- | --- | --- | --- | --- |
+| `GET /auth/me` | query `get-current-user` (changed: returns `User.toProfile()`) | 200 Profile | 401, 403 | 10, 83, 82, 111, 117 |
+| `PATCH /auth/me` | command `update-profile` | 200 Profile | 422, 409 `slug.taken`, 401, 403 | 11–23 |
+| `PATCH /auth/me/preferences` | command `update-preferences` (jsonb merge of the fields sent) | 200 Profile | 422, 401, 403 | 83, 84, 89–91 |
+| `PATCH /auth/me/phone` | command `update-phone` | 200 Profile | 422 `phone.invalid`, 401, 403 | 105–107, 111 |
+| `POST /auth/me/email/code` | command `request-email-change` | 202 | 422, 409, 400, 429, 401, 403 | 24, 29–35, 42–44, 63–66, 71 |
+| `POST /auth/me/email` | command `confirm-email-change` | 200 Profile | 422, 400, 409, 429, 401, 403 | 25–28, 36–41, 67–70, 98, 112, 113 |
+
+- `request-email-change`, in order: account has a password (`account.no-password`, 409) → per-account lockout read
+  from `login_attempts` (429 `account.locked` with `retryAfterMinutes` = ceil of the minutes left) → password check;
+  a wrong one calls `registerFailure` and answers 400 `currentPassword.invalid` (or 429 when that failure locks) →
+  `email.unchanged` → `email.taken` → R8 wait on the latest request for that address (`EMAIL_CODE_RESEND_SECONDS`,
+  separate table, so registration's wait is separate, §9 Q18) → store the hashed code, consuming the account's
+  earlier open requests (AC-0011-69) → publish `EmailChangeCodeRequestedEvent` with the language: preferred, else
+  `locale`, else pt-BR (R13).
+- `confirm-email-change`: the account's newest open request for that address; none, consumed or replaced → 400
+  `code.invalid` without `remainingAttempts`; expired → `code.expired`; attempts at `EMAIL_CODE_MAX_ATTEMPTS` → 429
+  `code.attempts`; wrong → increment and answer `code.invalid` with `remainingAttempts` = max − attempts, or 429 on
+  the 5th. Right → in one transaction: `email.taken` check, `users.email` set, `email_verified_at` set, request
+  consumed, `login_attempts` row of the old address cleared; then publish `EmailChangedEvent` (notice, R19). No
+  session is revoked (AC-0011-68).
+- `DomainError` gains an optional `extra` record. `InvalidCodeError` and `AccountLockedError` take it;
+  `domain-exception.filter.ts` spreads it into the body after `error` and `field`. Registration and sign-in errors
+  never set it, so their bodies are unchanged.
+- E-mails: `SendEmailChangeCodeHandler` and `SendEmailChangedNoticeHandler` with new templates in
+  `packages/transactional` (`EmailChangeCodeEmail`, `EmailChangedNoticeEmail`; masking `a***@domain` done in the
+  handler). Failures are logged by account id only, as SPEC-0012 R12 does.
+- Preferred language for the password reset (AC-0011-116): `RequestPasswordResetHandler` passes
+  `user.preferences.language ?? command.locale` to the event.
+- Creation country (R16, AC-0011-117): the web app forwards `X-Client-Country` (below). The API reads it in
+  `request-context.ts` only when the connection comes from a trusted caller: `trusted-callers.ts` exports the
+  compiled `proxy-addr` trust function used for `trust proxy`, and `countryOf(request)` applies it to the socket
+  address. Valid values are two capital letters other than `XX` and `T1`; anything else is null.
+  `RegisterUserCommand.context` gains `country`, stored in `created_country`.
+- `User` entity gains `preferences`, `phone`, `createdAt`, `createdCountry`; `toPublic()` stays (sessions),
+  `toProfile()` is new. Repository port gains `updateProfile`, `updatePreferences`, `updatePhone`,
+  `confirmEmailChange` (transactional); new port and adapter `EmailChangeRepository`.
+
+### Web (`apps/web`, skill `figma-to-component`)
+
+- Routes. The page folder moves from `(private)/%40me` to `(private)/me`, with `page.tsx` (Dados pessoais, the Conta
+  category on desktop, the category list on phones), `account/page.tsx`, `preferences/page.tsx`,
+  `preferences/appearance/page.tsx`, `preferences/time-format/page.tsx`, a `layout.tsx` with the profile navigation
+  (desktop side bar with "Voltar ao app", Perfil, Conta, Preferências; app header with the organization switcher on
+  desktop only) and `_components/`. `proxy.ts` rewrites `/{L}/@me` and `/{L}/@me/...` to `/{L}/me...`; a direct
+  `/{L}/me...` or `/{L}/%40me` request is rewritten to a path no page matches, so `[...rest]` shows the not-found
+  page (AC-0011-07). `/@me` stays in the protected prefixes (AC-0011-05, -47).
+- Landing (R20). `REDIRECT_WHEN_AUTHENTICATED` becomes `/orgs`. The proxy reads the language from an `lang`
+  cookie (httpOnly, `SameSite=Lax`, session lifetime as the refresh cookie) and redirects signed-in visits to
+  `/{L}/orgs`, L = that cookie or the address language (AC-0011-114). The BFF sets the cookie whenever it receives a
+  Profile (`GET /api/auth/me`, preferences update, e-mail confirm) and at sign-in: `POST /api/auth/session` reads the
+  Profile once after a successful sign-in and answers `{ language }`. `login-form.tsx` pushes `next` (or `/orgs`)
+  under that language (AC-0011-06, -115). Sign-out clears the cookie.
+- BFF routes (all through `route()`): `GET/PATCH /api/auth/me`, `PATCH /api/auth/me/preferences`,
+  `PATCH /api/auth/me/phone`, `POST /api/auth/me/email/code` (adds the page `locale`), `POST /api/auth/me/email`.
+  `http.ts` `ErrorBodySchema` keeps `remainingAttempts` and `retryAfterMinutes`. `register/route.ts` forwards
+  `X-Client-Country` from `resolveClientCountry(headers)` in `client-address.ts`: `cf-ipcountry` only when the hop
+  checks that already decide `cf-connecting-ip` pass (SPEC-0009 R2); never from the browser's own header.
+- Profile data: `lib/profile/` holds a client provider and hook (`useProfile`) that loads `GET /api/auth/me` once
+  per private layout, exposes `update*` calls and keeps the account menu e-mail, theme and time format in step
+  (AC-0011-62). Theme: when the profile loads, its `theme` is applied with `next-themes` `setTheme`; the account menu
+  and "Aparência" write both (AC-0011-86, -87). `theme-consent-sync.tsx` keeps SPEC-0008's browser-only storage when
+  signed out. `useTimeFormat()` reads `preferences.timeFormat` and falls back to `defaultHour12(locale)` for
+  `auto` (AC-0011-96).
+- Components (`me/_components/`): `ProfileNav`, `PersonalDataRows`, `EditPersonalDataDialog`,
+  `ChangeEmailDialog` (steps "Trocar e-mail" and "Confirme o novo e-mail", countdown, attempts, locked message),
+  `PhoneDialog` (country select with name and dialing code, `libphonenumber-js` `AsYouType` for display, client
+  check with the shared `PhoneNumberSchema`), `PreferenceOptions` (radio list with save-in-place and rollback).
+  Dialogs use the shared `Dialog`, bottom sheet on phones. Country names come from `Intl.DisplayNames` in the
+  interface language; no list is hand-written.
+- States and keys: every row of §8, with the keys listed there, added to `packages/i18n/messages/pt-BR.json` and
+  `en-US.json` (`profile.*`, `emails.email-change-code.*`, `emails.email-changed-notice.*`, the new
+  `validation.*` keys for §6's new error keys).
+
+### Tests
+
+Unit tests per handler (`*.handler.spec.ts` next to each new command) cover ordering and the extra error fields;
+`trusted-callers.spec.ts` covers the exported trust function; `packages/transactional/tests/account-emails.test.ts`
+renders both new e-mails in both languages. The ACs map as follows (48 is retired):
+
+| AC | Test file | Test name |
+| --- | --- | --- |
+| AC-0011-01 | `apps/web/tests/account-menu.test.tsx` | `AC-0011-01 opens the profile from the menu` |
+| AC-0011-02 | `apps/web/tests/profile-proxy.test.ts` | `AC-0011-02 /@me reaches the profile page` |
+| AC-0011-03 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-03 en-US labels` |
+| AC-0011-04 | `apps/web/tests/not-found-page.test.tsx` | `AC-0011-04 Ir ao perfil goes to /@me` |
+| AC-0011-05 | `apps/web/tests/profile-proxy.test.ts` | `AC-0011-05 signed-out visit to every profile address goes to sign-in with next` |
+| AC-0011-06 | `apps/web/tests/login-landing.test.tsx` | `AC-0011-06 returns to next=/@me after sign-in` |
+| AC-0011-07 | `apps/web/tests/profile-proxy.test.ts` | `AC-0011-07 /%40me shows the not-found page` |
+| AC-0011-08 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-08 profile without an organization` |
+| AC-0011-09 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-09 Voltar ao app without an organization goes to /orgs` |
+| AC-0011-10 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-10 reads the own profile with hasPassword` |
+| AC-0011-11 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-11 updates name, surname and apelido` |
+| AC-0011-12 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-12 trims name and surname` |
+| AC-0011-13 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-13 name.required` |
+| AC-0011-14 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-14 surname.required` |
+| AC-0011-15 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-15 slug.required` |
+| AC-0011-16 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-16 slug.pattern` |
+| AC-0011-17 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-17 max lengths` |
+| AC-0011-18 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-18 slug.taken` |
+| AC-0011-19 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-19 keeps the own apelido` |
+| AC-0011-20 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-20 ignores ids in the body` |
+| AC-0011-21 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-21 token.invalid on every profile action` |
+| AC-0011-22 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-22 account.inactive on update` |
+| AC-0011-23 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-23 ignores an organization header` |
+| AC-0011-24 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-24 request answers 202 and sends one code e-mail` |
+| AC-0011-25 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-25 confirm changes the e-mail` |
+| AC-0011-26 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-26 new address signs in` |
+| AC-0011-27 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-27 old address no longer signs in` |
+| AC-0011-28 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-28 linked Google keeps signing in` |
+| AC-0011-29 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-29 currentPassword.invalid counts toward the lockout` |
+| AC-0011-30 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-30 currentPassword.required` |
+| AC-0011-31 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-31 account.no-password` |
+| AC-0011-32 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-32 email.taken on request` |
+| AC-0011-33 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-33 email.unchanged` |
+| AC-0011-34 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-34 email.invalid` |
+| AC-0011-35 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-35 code.rate-limited within the wait` |
+| AC-0011-36 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-36 code.invalid with remainingAttempts` |
+| AC-0011-37 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-37 code.expired` |
+| AC-0011-38 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-38 code.attempts after five wrong codes` |
+| AC-0011-39 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-39 another account's code is code.invalid` |
+| AC-0011-40 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-40 replaced code is code.invalid` |
+| AC-0011-41 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-41 email.taken on confirm` |
+| AC-0011-42 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-42 token.invalid on request and confirm` |
+| AC-0011-43 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-43 account.locked with retryAfterMinutes` |
+| AC-0011-44 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-44 code e-mail language` |
+| AC-0011-45 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-45 loading placeholders` |
+| AC-0011-46 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-46 load error` |
+| AC-0011-47 | `apps/web/tests/profile-proxy.test.ts` | `AC-0011-47 signed-out /@me goes to sign-in` |
+| AC-0011-49 | `apps/web/tests/profile-dialogs.test.tsx` | `AC-0011-49 saving state` |
+| AC-0011-50 | `apps/web/tests/profile-dialogs.test.tsx` | `AC-0011-50 saved: dialog closes, toast, rows updated` |
+| AC-0011-51 | `apps/web/tests/profile-dialogs.test.tsx` | `AC-0011-51 name.required under Nome` |
+| AC-0011-52 | `apps/web/tests/profile-dialogs.test.tsx` | `AC-0011-52 slug.taken under Apelido` |
+| AC-0011-53 | `apps/web/tests/profile-dialogs.test.tsx` | `AC-0011-53 save failure toasts` |
+| AC-0011-54 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-54 Trocar e-mail opens with the current address` |
+| AC-0011-55 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-55 code step after Enviar código` |
+| AC-0011-56 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-56 countdown` |
+| AC-0011-57 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-57 confirm closes and updates the row` |
+| AC-0011-58 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-58 wrong password under Senha atual` |
+| AC-0011-59 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-59 Google-only E-mail row` |
+| AC-0011-60 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-60 wrong code with 4 attempts left` |
+| AC-0011-61 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-61 Fechar keeps the e-mail` |
+| AC-0011-62 | `apps/web/tests/account-menu.test.tsx` | `AC-0011-62 menu e-mail after an e-mail change` |
+| AC-0011-63 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-63 wait is per address across accounts` |
+| AC-0011-64 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-64 new request after the wait` |
+| AC-0011-65 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-65 account.inactive on request and confirm` |
+| AC-0011-66 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-66 stores the client address` |
+| AC-0011-67 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-67 password reset after the change` |
+| AC-0011-68 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-68 other sessions keep renewing` |
+| AC-0011-69 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-69 code dies with a newer request` |
+| AC-0011-70 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-70 code is single use` |
+| AC-0011-71 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-71 locale.invalid` |
+| AC-0011-72 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-72 registration refuses name over 80` |
+| AC-0011-73 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-73 rows only, no text input` |
+| AC-0011-74 | `apps/web/src/app/[lang]/(private)/me/_components/profile.stories.tsx` | `AC-0011-74 dialogs fit narrow and wide viewports` |
+| AC-0011-75 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-75 email.taken toast on confirm` |
+| AC-0011-76 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-76 busy buttons` |
+| AC-0011-77 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-77 failure toasts` |
+| AC-0011-78 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-78 locked message with minutes` |
+| AC-0011-79 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-79 Enviar outro código sends one new code` |
+| AC-0011-80 | `apps/web/src/app/[lang]/(private)/me/_components/profile.stories.tsx` | `AC-0011-80 navigation at 1280px and 375px` |
+| AC-0011-81 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-81 Voltar ao app goes to the last organization` |
+| AC-0011-82 | `apps/web/tests/profile-page.test.tsx` | `AC-0011-82 creation date and country` |
+| AC-0011-83 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-83 createdAt and default preferences` |
+| AC-0011-84 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-84 partial preferences update` |
+| AC-0011-85 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-85 language switches the address` |
+| AC-0011-86 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-86 account theme applies on a new browser` |
+| AC-0011-87 | `apps/web/tests/account-menu.test.tsx` | `AC-0011-87 menu theme is stored in the account` |
+| AC-0011-88 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-88 time format 24 horas` |
+| AC-0011-89 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-89 preference value errors` |
+| AC-0011-90 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-90 preferences.required` |
+| AC-0011-91 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-91 preferences 401 and 403` |
+| AC-0011-92 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-92 time format save failure keeps the check` |
+| AC-0011-93 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-93 Voltar keeps the values` |
+| AC-0011-94 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-94 1 attempt left` |
+| AC-0011-95 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-95 expired code message` |
+| AC-0011-96 | `apps/web/tests/agenda-view.test.tsx` | `AC-0011-96 uses the account time format` |
+| AC-0011-97 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-97 out of attempts` |
+| AC-0011-98 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-98 fifth wrong code has no remainingAttempts` |
+| AC-0011-99 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-99 preference page load error` |
+| AC-0011-100 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-100 preferences loading placeholders` |
+| AC-0011-101 | `apps/web/tests/profile-preferences.test.tsx` | `AC-0011-101 save failure keeps the current choice` |
+| AC-0011-102 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-102 email.required under Novo e-mail` |
+| AC-0011-103 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-103 code format messages` |
+| AC-0011-104 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-104 code.rate-limited toast` |
+| AC-0011-105 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-105 sets the phone in E.164` |
+| AC-0011-106 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-106 removes the phone` |
+| AC-0011-107 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-107 phone.invalid` |
+| AC-0011-108 | `apps/web/tests/profile-phone.test.tsx` | `AC-0011-108 saves the phone` |
+| AC-0011-109 | `apps/web/tests/profile-phone.test.tsx` | `AC-0011-109 removes the phone` |
+| AC-0011-110 | `apps/web/tests/profile-phone.test.tsx` | `AC-0011-110 invalid number sends nothing` |
+| AC-0011-111 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-111 phone is visible only to the account` |
+| AC-0011-112 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-112 notice to the old address in the preferred language` |
+| AC-0011-113 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-113 no notice on a wrong code` |
+| AC-0011-114 | `apps/web/tests/profile-proxy.test.ts` | `AC-0011-114 signed-in landing goes to /{L}/orgs` |
+| AC-0011-115 | `apps/web/tests/login-landing.test.tsx` | `AC-0011-115 sign-in opens in the preferred language` |
+| AC-0011-116 | `apps/api/test/e2e/password-recovery.e2e-spec.ts` | `AC-0011-116 reset e-mail uses the preferred language` |
+| AC-0011-117 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-117 creation country from the trusted CDN data` |
+
+Deferred checks: none. Every AC is verifiable once this plan's steps land. This plan also verifies SPEC-0014's
+time-format setting, which SPEC-0014 left to this spec (AC-0011-96); SPEC-0014's own ACs are not changed, so its file
+is not in the scope beyond the version bump listed as a follow-up.
+
+### Sequence
+
+1. **Contracts**: `profile.ts`, error keys, `ProfileSchema`, register maximums, `api-convention.md`. Build
+   `@planici/schemas`. Commit `feat(schemas): add profile contracts [SPEC-0011]`.
+2. **Schema and migration**: `users` columns, `email_change_requests`, `0011_profile.sql`, `docs/schema.dbml`.
+   Commit `feat(api): store phone, creation country and e-mail change requests [SPEC-0011]`.
+3. **Failing tests** (test-author): the API e2e files, BFF tests and web tests of the table above, red for the right
+   reason. Commit `test: add SPEC-0011 acceptance tests [SPEC-0011]`.
+4. **API profile and preferences**: entity, repository, `get-current-user`, `update-profile`, `update-preferences`,
+   `update-phone`, creation country, reset language. Commit `feat(api): profile, preferences and phone [SPEC-0011]`.
+5. **API e-mail change**: request, confirm, error extras, both e-mails and templates. Commit
+   `feat(api): change the account e-mail with a code [SPEC-0011]`.
+6. **Web BFF and landing**: BFF routes, country forwarding, `lang` cookie, proxy rewrite and landing, login landing.
+   Commit `feat(web): profile BFF routes and signed-in landing [SPEC-0011]`.
+7. **Web profile pages**: layout, Dados pessoais, dialogs, phone, preferences, account menu, time format, i18n.
+   Commit `feat(web): profile pages [SPEC-0011]`.
+
+### Risks
+
+- **`/@me` rewrite.** The plan relies on the proxy rewrite reaching `(private)/me` and on `/{L}/%40me` falling to
+  `[...rest]`. Cheapest check: a spike in step 6 with the proxy test and one `next build` route table read before
+  building pages.
+- **The `lang` cookie and consent.** SPEC-0008 decided that the theme lives in the browser only with consent. A
+  language cookie set only for signed-in accounts reads as strictly necessary for R20, but this is the owner's
+  call. If refused, the alternative is no cookie: the proxy lands on the address language and the `/orgs` page
+  redirects once to the preferred language (one extra round trip). Ask during the plan review.
+- **Sign-in makes a second upstream call** (`GET /me`) to learn the language. Adding `language` to the session `user`
+  would avoid it but contradicts §7 ("keeps today's fields"). Kept as planned unless the owner amends §7.
+- **Trusted-caller check for the country.** Express exposes the compiled trust only through the app setting; if
+  reading it is awkward, `trusted-callers.ts` compiles its own with `proxy-addr` (already an Express dependency).
+  Checked by the `trusted-callers.spec.ts` case in step 4.
+- **Phone validation size.** `libphonenumber-js` metadata adds about 80 kB min to the web bundle where the dialog
+  loads. Use the `min` metadata and load the dialog lazily; check the build output size in step 7.
+- **Lockout shared with sign-in.** Wrong current passwords count toward the sign-in lockout of the same address
+  (§9 Q7). A test confirms that four sign-in failures and one wrong current password lock both.
+- **Locale of the reset e-mail.** SPEC-0012's tests assert the request `locale` decides; AC-0011-116 changes that
+  for accounts with a preferred language. Existing SPEC-0012 cases have no preferred language, so they should stay
+  green; the e2e run in step 4 confirms it.
+
+### New dependencies
+
+- `libphonenumber-js` in `@planici/schemas` (used by the API and the web app through the shared schema): R18 needs
+  "a valid number for the chosen country" for any country; the repository has only a Brazil-only check, and
+  writing per-country numbering plans by hand is not reasonable. MIT, no runtime dependencies. The owner installs it
+  (command above).
+
 ### Notes for /plan (evidence, not a plan)
+
 
 Evidence gathered 2026-11-27 while drafting and reviewing. It describes the code as built and decides nothing.
 
@@ -1781,3 +2150,4 @@ Evidence gathered 2026-11-27 while drafting and reviewing. It describes the code
 | 0.6 | 2026-12-19 | Spec re-check (0.5) required changes applied; still Draft, nothing approved. AC-0011-43 expects `retryAfterMinutes`. The Agenda time format is in §2 scope, SPEC-0014 joins `depends_on`, and SPEC-0014 needs a version bump on approval. New §9 Q30: the extra error-body fields (`remainingAttempts`, `retryAfterMinutes`) need `api-convention.md` amended or another delivery. |
 | 0.7 | 2026-12-19 | Owner answered every §9 question (Joao Izidoro, 2026-12-19); still Draft, not approved. Decided as proposed: Q1, Q2, Q5, Q7 to Q10, Q12, Q16 to Q18, Q20, Q21, Q24 to Q30. Changed from the proposals: Q3 adds an optional international phone (R18, §4.6); Q4 sets the Google-only copy "Sua conta é gerenciada pela Google…"; Q6 sends a notice to the old address (R19); Q11 lands signed-in visits on `/{L}/orgs`, as Supabase does (R20, §4.7); Q13 aligns the DBML in this work; Q15 and Q22 make the preferred language choose the language after sign-in and of the account e-mails (amends SPEC-0012 R11); Q23 shows the creation country from Cloudflare, never the address (R16). `assumption` tags removed. §2, §3, §4, §5, §6, §7, §8 updated; AC-0011-44, -59, -73, -82 amended; AC-0011-105 to -117 added. Follow-ups listed under §9. |
 | 1.0 | 2026-12-19 | 1.0 — approved by Joao Izidoro, 2026-12-19: version 0.7, after the spec review and re-check (2026-12-19) with every required change applied and every §9 question decided by the owner. The 0.7 additions (phone, notice e-mail, creation country, signed-in landing, preferred-language e-mails) were not reviewed again. Plan not yet written (`plan_status: Draft`). |
+| 1.1 | 2026-12-19 | Implementation plan (§11) drafted by `/plan`; `plan_status` stays Draft until the owner approves it. Behavior sections unchanged. |
