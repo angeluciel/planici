@@ -3,7 +3,7 @@ id: SPEC-0011
 title: Perfil do profissional
 status: Approved # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.3
+version: 1.5
 owner: Joao Izidoro
 satisfies: [RF-04, RN-01, RNF-15, RNF-16]
 depends_on: [SPEC-0008, SPEC-0009, SPEC-0012, SPEC-0014]
@@ -1851,7 +1851,8 @@ New file `src/auth/profile.ts`, exported from `src/auth/index.ts`:
 - Requests: `UpdateProfileSchema` (`name`, `surname`, `slug`), `UpdatePreferencesSchema` (each field optional, at
   least one: `preferences.required`; values `language.invalid`, `theme.invalid`, `timeFormat.invalid`),
   `UpdatePhoneSchema` (`phone`: string or null; null or blank removes; otherwise parsed with `libphonenumber-js`
-  `parsePhoneNumberWithError(value)` and `isValid()`, output `number` in E.164, anything else `phone.invalid`),
+  `parsePhoneNumberWithError(value)` and `isValid()`, output `number` in E.164, anything else `phone.invalid`;
+  optional `country`, a supported ISO code: when sent, the parsed number's country must equal it, else `phone.invalid`),
   `RequestEmailChangeSchema` (`email`: `EmailSchema`; `currentPassword`: `currentPassword.required`; optional
   `locale`), `ConfirmEmailChangeSchema` (`email`, `code`: `CodeSchema`).
 - `src/auth/phone.ts` wraps `libphonenumber-js` and is the only importer of it: `PhoneNumberSchema`,
@@ -2011,7 +2012,7 @@ renders both new e-mails in both languages. The ACs map as follows (48 is retire
 | AC-0011-19 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-19 keeps the own apelido` |
 | AC-0011-20 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-20 ignores ids in the body` |
 | AC-0011-21 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-21 token.invalid on every profile action` |
-| AC-0011-22 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-22 account.inactive on update` |
+| AC-0011-22 | `apps/api/src/modules/auth/commands/update-profile/update-profile.handler.spec.ts` | `AC-0011-22 account.inactive on update, nothing written` |
 | AC-0011-23 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-23 ignores an organization header` |
 | AC-0011-24 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-24 request answers 202 and sends one code e-mail` |
 | AC-0011-25 | `apps/api/test/e2e/profile-email-change.e2e-spec.ts` | `AC-0011-25 confirm changes the e-mail` |
@@ -2094,7 +2095,7 @@ renders both new e-mails in both languages. The ACs map as follows (48 is retire
 | AC-0011-103 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-103 code format messages` |
 | AC-0011-104 | `apps/web/tests/profile-email-change.test.tsx` | `AC-0011-104 code.rate-limited toast` |
 | AC-0011-105 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-105 sets the phone in E.164` |
-| AC-0011-106 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-106 removes the phone` |
+| AC-0011-106 | `apps/api/src/modules/auth/commands/update-phone/update-phone.handler.spec.ts` | `AC-0011-106 removes the phone` |
 | AC-0011-107 | `apps/api/test/e2e/profile.e2e-spec.ts` | `AC-0011-107 phone.invalid` |
 | AC-0011-108 | `apps/web/tests/profile-phone.test.tsx` | `AC-0011-108 saves the phone` |
 | AC-0011-109 | `apps/web/tests/profile-phone.test.tsx` | `AC-0011-109 removes the phone` |
@@ -2187,3 +2188,5 @@ Evidence gathered 2026-11-27 while drafting and reviewing. It describes the code
 | 1.1 | 2026-12-19 | Implementation plan (§11) drafted by `/plan`; `plan_status` stays Draft until the owner approves it. Behavior sections unchanged. |
 | 1.2 | 2026-12-19 | Plan review (2026-12-19, CHANGES REQUIRED): the 7 BLOCKING items applied; SHOULD-FIX items left as follow-ups. Owner decisions: the `lang` cookie is strictly necessary, written only with a session; the session `user` of sign-in, registration and renewal has the Profile shape, so a sign-in needs one call (§7 amended, the only behavior-section change). §11: bracket-safe scope globs; `domain.error.ts`; `(private)/layout.tsx` with the profile store; the switcher and "Voltar ao app" from the active organization; `libphonenumber-js` reached only through `@planici/schemas`; tests that the change breaks added to the scope. |
 | 1.3 | 2026-12-19 | 1.3 — plan approved by Joao Izidoro, 2026-12-19: §11 as revised in 1.2, after the plan review (2026-12-19, CHANGES REQUIRED) with its 7 BLOCKING items applied; no re-check run. Its 7 SHOULD-FIX items stay follow-ups. |
+| 1.4 | 2026-12-19 | Owner request after /review (2026-12-19): R18 enforced per country — `PATCH /auth/me/phone` takes an optional `country` (the dialog always sends it) and refuses a number of another country that shares the dialing code with `phone.invalid`; no AC text changed. Test map: AC-0011-22 and AC-0011-106 moved from e2e to handler unit tests (`update-profile.handler.spec.ts`, `update-phone.handler.spec.ts`). |
+| 1.5 | 2026-12-19 | Implemented (/done, 2026-12-19): all 116 active ACs verified by tests (AC-0011-48 retired; no deferred checks). Contracts, migration 0011 (`users.phone`, `users.created_country`, `email_change_requests`), the `/v1/auth/me` routes, the e-mail change and notice e-mails, the `/@me` pages, preferences, phone, the `lang` cookie and the signed-in landing on `/orgs`. Review PASS. Status stays Approved until the owner accepts the behavior on a running system. |

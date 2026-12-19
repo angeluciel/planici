@@ -3,7 +3,7 @@ id: SPEC-0012
 title: Recuperação de senha
 status: Implemented # Draft | Review | Approved | Implemented | Superseded
 plan_status: Approved # Draft | Approved
-version: 1.5
+version: 1.6
 owner: Joao Izidoro
 satisfies: [RF-03, RN-26, RNF-08, RNF-10]
 depends_on: [SPEC-0009]
@@ -707,7 +707,7 @@ And   the form stays with "ana@example.com" filled in
 AC-0012-47
 Given a browser signed in as Ana
 When  it opens the pt-BR "Esqueci minha senha" page
-Then  it is sent to /pt-BR/@me instead
+Then  it is sent to /pt-BR/orgs instead
 ```
 
 ### "Nova senha" page
@@ -1037,7 +1037,7 @@ Every test name starts with the AC ID shown.
 | AC-0012-44 | F | shows the rate-limit alert and keeps the address |
 | AC-0012-45 | F | shows the network alert and keeps the address |
 | AC-0012-46 | F | shows the unexpected alert and keeps the address |
-| AC-0012-47 | P | sends a signed-in browser from forgot-password to /pt-BR/@me |
+| AC-0012-47 | P | sends a signed-in browser from forgot-password to /pt-BR/orgs |
 | AC-0012-48 | P | lets a signed-out browser through to reset-password with its token |
 | | N | shows both fields, the three unmet criteria and the submit |
 | AC-0012-49 | N | marks each criterion as the person types |
@@ -1132,3 +1132,4 @@ None.
 | 1.3 | 2026-12-10 | Plan approved by Joao Izidoro, 2026-12-10: §11 as revised in 1.2, after the plan review (2026-12-10, verdict APPROVE), with P-1 to P-9 decided as written. `plan_status` Approved. `/implement` waits for SPEC-0009 to be Implemented (R-1). |
 | 1.4 | 2026-12-18 | Implemented on `main`, uncommitted (base f74986f): §11 steps 1 to 5. All 70 ACs (AC-0012-01 to AC-0012-70) pass in the api unit and e2e tests and the web tests; none deferred. Review 2026-12-17 FAIL on one scope item (an out-of-scope formatting change), discarded; re-check PASS. M-1 run against a local production build: both pages `200`, only `/reset-password` sends `Referrer-Policy: no-referrer`. M-2 not yet run (Chrome and Firefox on the dev stack, Google sign-in after a reset); M-3 waits for the deploy. Status stays Approved until the owner accepts the behavior on a running system. |
 | 1.5 | 2026-12-18 | Implemented: accepted by Joao Izidoro, 2026-12-18, after testing the flow on a running system (M-2). No AC deferred. Still open outside this spec: M-3 (real inbox) after the deploy, and §11 R-4 (`/{lang}/@me` has no page until SPEC-0011). |
+| 1.6 | 2026-12-19 | Amended by SPEC-0011 (R20, approved by Joao Izidoro, 2026-12-19; this change approved by the owner, 2026-12-19): AC-0012-47 sends a signed-in browser to /pt-BR/orgs, where every signed-in visit to the sign-in pages now lands, instead of /pt-BR/@me. Built and verified by SPEC-0011. |
